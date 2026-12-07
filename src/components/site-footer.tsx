@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FrdBadge, Logo } from "@/components/brand";
+import { site } from "@/lib/site";
 
 export function SiteFooter() {
   return (
@@ -13,7 +14,9 @@ export function SiteFooter() {
         </nav>
         <div className="flex flex-col items-center gap-1 md:items-end">
           <FrdBadge />
-          <span className="text-xs text-slate-400">© {new Date().getFullYear()} جميع الحقوق محفوظة</span>
+          <span className="text-xs text-slate-400">
+            الإصدار v{site.version} · © {new Date().getFullYear()} جميع الحقوق محفوظة
+          </span>
         </div>
       </div>
     </footer>

@@ -7,6 +7,7 @@ import "@fontsource/ibm-plex-sans-arabic/700.css";
 import "./globals.css";
 import { site } from "@/lib/site";
 import { getServerLang } from "@/lib/i18n-server";
+import { PwaRegisterAndBanner } from "@/components/pwa-install";
 
 export const metadata: Metadata = {
   title: { default: `${site.name} | ${site.tagline}`, template: `%s | ${site.name}` },
@@ -51,7 +52,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="min-h-screen font-sans">{children}</body>
+      <body className="min-h-screen font-sans">
+        {children}
+        <PwaRegisterAndBanner />
+      </body>
     </html>
   );
 }

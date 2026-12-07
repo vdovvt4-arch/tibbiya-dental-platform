@@ -1,6 +1,7 @@
 export const site = {
   name: "طبية",
   nameEn: "Tibbiya",
+  version: "2.0.0",
   tagline: "منصة كلية طب الأسنان",
   university: "جامعة أهل البيت",
   college: "كلية طب الأسنان",
