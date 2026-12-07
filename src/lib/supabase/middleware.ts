@@ -61,9 +61,28 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
-  // التحقق المحلي السريع عبر JWT Claims بدلاً من طلب شبكي في كل تنقل
-  const { data: claimsData } = await supabase.auth.getClaims();
-  const isAuthed = Boolean(claimsData?.claims?.sub);
+  // التحقق من الجلسة فعلياً عند /login و /dashboard لمنع أي حلقة توجيه بعد تسجيل الخروج
+  const needsLiveCheck = path === "/login" || path === "/dashboard";
+  let isAuthed = false;
+
+  if (needsLiveCheck) {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    isAuthed = Boolean(user);
+
+    if (!isAuthed) {
+      for (const cookie of request.cookies.getAll()) {
+        if (cookie.name.startsWith("sb-")) {
+          response.cookies.delete(cookie.name);
+        }
+      }
+    }
+  } else {
+    // التحقق المحلي السريع عبر JWT Claims بدلاً من طلب شبكي في كل تنقل
+    const { data: claimsData } = await supabase.auth.getClaims();
+    isAuthed = Boolean(claimsData?.claims?.sub);
+  }
 
   if (!isAuthed && isProtected) {
     const url = request.nextUrl.clone();
