@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { Logo, FrdBadge, ToothIcon } from "@/components/brand";
 import { SiteFooter } from "@/components/site-footer";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { LandingHeader } from "@/components/landing-header";
 import { buttonClass } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth";
 import { site, absenceDefaults } from "@/lib/site";
@@ -36,24 +36,8 @@ export default async function HomePage() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      {/* الشريط العلوي */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/80 backdrop-blur">
-        <div className="mx-auto flex h-18 max-w-7xl items-center justify-between px-6">
-          <Logo />
-          <nav className="hidden items-center gap-8 text-sm font-medium text-slate-600 md:flex">
-            <a href="#features" className="hover:text-brand-600">المميزات</a>
-            <a href="#roles" className="hover:text-brand-600">للطلاب والأساتذة</a>
-            <a href="#stages" className="hover:text-brand-600">المراحل</a>
-            <Link href="/policy" className="hover:text-brand-600">سياسة الاستخدام</Link>
-          </nav>
-          <div className="flex items-center gap-2.5">
-            <ThemeToggle showLabel />
-            <Link href={user ? "/dashboard" : "/login"} className={buttonClass("primary", "md")}>
-              {user ? "لوحتي" : "تسجيل الدخول"}
-            </Link>
-          </div>
-        </div>
-      </header>
+      {/* الشريط العلوي المتجاوب */}
+      <LandingHeader signedIn={!!user} />
 
       <main className="flex-1">
         {/* البطل */}

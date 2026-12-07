@@ -56,7 +56,7 @@ export function NotificationsBell({ notifications }: { notifications: Notificati
       {open && (
         <>
           <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
-          <div className="absolute left-0 z-40 mt-2 w-80 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl sm:w-96">
+          <div className="fixed inset-x-4 top-18 z-40 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl sm:absolute sm:inset-x-auto sm:top-auto sm:left-0 sm:mt-2 sm:w-96">
             <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
               <span className="font-bold text-slate-900">الإشعارات</span>
               {unreadCount > 0 && (

@@ -13,10 +13,21 @@ export const metadata: Metadata = {
   applicationName: site.name,
   authors: [{ name: site.company }],
   metadataBase: new URL(site.url),
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: site.name,
+  },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1e5eff",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#1e5eff" },
+    { media: "(prefers-color-scheme: dark)", color: "#060d1f" },
+  ],
 };
 
 const themeInitScript = `
