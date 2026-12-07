@@ -2649,3 +2649,7 @@ begin
     (2, v_ghist_pr, 'ط¹ظ„ظ… ط§ظ„ط£ظ†ط³ط¬ط© ط§ظ„ط¹ط§ظ… (ط¹ظ…ظ„ظٹ) â€” General Histology', 'practical', 'A1+A2', 'ط§ظ„ط«ظ„ط§ط«ط§ط،', '1:00-2:30', 'ظ…ط®طھط¨ط± ط§ظ„ط£ظ†ط³ط¬ط©', null),
     (2, v_ohist_pr, 'ط¹ظ„ظ… ط§ظ„ط£ظ†ط³ط¬ط© ط§ظ„ظپظ…ظˆظٹط© (ط¹ظ…ظ„ظٹ) â€” Oral Histology', 'practical', 'B1+B2', 'ط§ظ„ط«ظ„ط§ط«ط§ط،', '1:00-2:30', 'ظ…ط®طھط¨ط± ط§ظ„ط£ظ†ط³ط¬ط© ط§ظ„ظپظ…ظˆظٹط©', null);
 end $$;
+grant usage on schema public to service_role;
+grant all privileges on all tables in schema public to service_role;
+grant all privileges on all sequences in schema public to service_role;
+grant execute on all functions in schema public to service_role;

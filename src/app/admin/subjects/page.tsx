@@ -1,9 +1,10 @@
+import Link from "next/link";
 import type { Metadata } from "next";
-import { BookOpen, FlaskConical, Plus, Trash2 } from "lucide-react";
+import { BookOpen, FileText, FlaskConical, Plus, Trash2 } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { AppShell, PageTitle } from "@/components/app-shell";
 import { Badge, Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { demoStages, demoSubjects } from "@/lib/demo";
 import { adminCreateSubject, adminDeleteSubject, adminToggleCourseType } from "./actions";
 
@@ -23,6 +24,7 @@ export default async function AdminSubjectsPage() {
             name_en: s.name_en ?? null,
             course_type: s.course_type ?? "theory",
             enrollments: [{ count: s.enrolledCount }],
+            lectures: [{ count: s.lectureCount }],
             teacher_subjects: [
               { profiles: { full_name: s.teacherName, academic_title: null, teacher_status: "approved" } },
             ],
@@ -34,7 +36,7 @@ export default async function AdminSubjectsPage() {
         supabase
           .from("subjects")
           .select(
-            "id, stage_id, name, name_en, course_type, enrollments(count), teacher_subjects(profiles(full_name, academic_title, teacher_status))",
+            "id, stage_id, name, name_en, course_type, enrollments(count), lectures(count), teacher_subjects(profiles(full_name, academic_title, teacher_status))",
           )
           .order("course_type", { ascending: false })
           .order("name"),
@@ -47,6 +49,7 @@ export default async function AdminSubjectsPage() {
     name_en?: string | null;
     course_type?: "theory" | "practical";
     enrollments: { count: number }[];
+    lectures: { count: number }[];
     teacher_subjects: {
       profiles: { full_name: string | null; academic_title: string | null; teacher_status: string | null } | null;
     }[];
@@ -144,6 +147,7 @@ export default async function AdminSubjectsPage() {
                             <Badge tone={isPractical ? "green" : "brand"}>
                               {isPractical ? "عملي / عيادة" : "نظري"}
                             </Badge>
+                            <Badge tone="brand">{sub.lectures?.[0]?.count ?? 0} محاضرة</Badge>
                             <Badge tone="slate">{sub.enrollments[0]?.count ?? 0} طالب</Badge>
                           </div>
                           <p className="mt-1 text-xs text-slate-500">
@@ -153,7 +157,10 @@ export default async function AdminSubjectsPage() {
                           </p>
                         </div>
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Link href={`/admin/subjects/${sub.id}`} className={buttonClass("secondary", "sm")}>
+                            <FileText className="size-3.5" /> الملفات ({sub.lectures?.[0]?.count ?? 0})
+                          </Link>
                           <form action={adminToggleCourseType}>
                             <input type="hidden" name="id" value={sub.id} />
                             <input type="hidden" name="next" value={isPractical ? "theory" : "practical"} />

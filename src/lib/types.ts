@@ -47,6 +47,7 @@ export interface Subject {
   has_practical: boolean;
   course_type?: CourseType;
   parent_subject_id?: string | null;
+  lecture_count?: number;
 }
 
 export interface LectureFile {

@@ -22,15 +22,24 @@ export function StageExplorer({
   subjects,
   stage2Schedule = [],
   signedIn,
+  userRole = null,
 }: {
   stages: Stage[];
   subjects: Subject[];
   stage2Schedule?: CollegeScheduleItem[];
   signedIn: boolean;
+  userRole?: "student" | "teacher" | "admin" | null;
 }) {
   const defaultStage = stages.some((s) => s.id === 2) ? 2 : (stages[0]?.id ?? 1);
   const [activeStage, setActiveStage] = useState<number>(defaultStage);
   const [typeFilter, setTypeFilter] = useState<"all" | "theory" | "practical">("all");
+
+  function subjectHref(subjectId: string) {
+    if (!signedIn) return "/login";
+    if (userRole === "admin") return `/admin/subjects/${subjectId}`;
+    if (userRole === "teacher") return "/teacher";
+    return `/student/subjects/${subjectId}`;
+  }
 
   const stageSubjects = subjects.filter((s) => s.stage_id === activeStage);
   const currentSubjects = stageSubjects.filter((s) => {
@@ -133,7 +142,7 @@ export function StageExplorer({
           return (
             <Link
               key={sub.id}
-              href={signedIn ? `/student/subjects/${sub.id}` : "/login"}
+              href={subjectHref(sub.id)}
               className={cn(
                 "group relative flex flex-col justify-between overflow-hidden rounded-3xl border bg-white p-6 transition-all duration-200 hover:-translate-y-1.5 hover:shadow-xl",
                 isPractical
@@ -158,9 +167,14 @@ export function StageExplorer({
                   >
                     {isPractical ? <FlaskConical className="size-6" /> : <BookOpen className="size-6" />}
                   </span>
-                  <Badge tone={isPractical ? "green" : "brand"}>
-                    {isPractical ? "عملي / عيادة" : "نظري"}
-                  </Badge>
+                  <div className="flex flex-wrap items-center justify-end gap-1.5">
+                    {(sub.lecture_count ?? 0) > 0 && (
+                      <Badge tone="amber">{sub.lecture_count} ملف</Badge>
+                    )}
+                    <Badge tone={isPractical ? "green" : "brand"}>
+                      {isPractical ? "عملي / عيادة" : "نظري"}
+                    </Badge>
+                  </div>
                 </div>
                 <h3 className="mt-4 text-lg font-extrabold text-slate-900 group-hover:text-brand-700">
                   {sub.name}
@@ -207,6 +221,7 @@ export function StageExplorer({
           <TimetableBoard
             items={stage2Schedule}
             signedIn={signedIn}
+            isAdmin={userRole === "admin"}
             title="الجدول الأسبوعي الرسمي للمرحلة الثانية (2026 - 2027)"
           />
         </div>

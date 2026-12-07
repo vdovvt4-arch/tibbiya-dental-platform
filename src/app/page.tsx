@@ -76,7 +76,7 @@ const journeySteps = [
 ];
 
 export default async function HomePage() {
-  const [{ user }, publicData, lang] = await Promise.all([
+  const [{ user, profile }, publicData, lang] = await Promise.all([
     getCurrentUser(),
     getPublicLandingData(),
     getServerLang(),
@@ -231,6 +231,7 @@ export default async function HomePage() {
           subjects={subjects}
           stage2Schedule={stage2Schedule}
           signedIn={!!user}
+          userRole={profile?.role ?? null}
         />
 
         {/* المميزات (Bento Grid) */}

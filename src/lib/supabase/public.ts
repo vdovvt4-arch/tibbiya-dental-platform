@@ -16,7 +16,7 @@ export const getPublicLandingData = unstable_cache(
       return {
         stats: { students: 320, teachers: 18, subjects: demoSubjects.length, lectures: 42 },
         stages: demoStages,
-        subjects: demoSubjects,
+        subjects: demoSubjects.map((s) => ({ ...s, lecture_count: s.lectureCount })),
         stage2Schedule: demoSchedule.map((s, i) => ({
           id: `demo-sch-${i}`,
           stage_id: 2,
@@ -33,12 +33,13 @@ export const getPublicLandingData = unstable_cache(
       };
     }
 
-    const supabase = createSupabaseClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    );
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+    const supabase = createSupabaseClient(url, key, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
 
-    const [{ data: statsData }, { data: stagesData }, { data: subjectsData }, { data: scheduleData }] =
+    const [{ data: statsData }, { data: stagesData }, { data: subjectsData }, { data: scheduleData }, { data: lecRows }] =
       await Promise.all([
         supabase.rpc("get_platform_stats"),
         supabase.from("stages").select("id, name").order("id"),
@@ -52,7 +53,18 @@ export const getPublicLandingData = unstable_cache(
           .select("id, stage_id, subject_id, subject_name, course_type, section, day_of_week, time_slot, room, instructor_name, created_at")
           .eq("stage_id", 2)
           .order("time_slot"),
+        supabase.from("lectures").select("subject_id").eq("published", true),
       ]);
+
+    const lecCountMap = new Map<string, number>();
+    for (const row of lecRows ?? []) {
+      lecCountMap.set(row.subject_id, (lecCountMap.get(row.subject_id) ?? 0) + 1);
+    }
+
+    const enrichedSubjects = (subjectsData?.length ? subjectsData : demoSubjects).map((sub) => ({
+      ...sub,
+      lecture_count: lecCountMap.get(sub.id) ?? 0,
+    })) as Subject[];
 
     const s = (statsData && typeof statsData === "object" ? statsData : {}) as Record<string, unknown>;
 
@@ -60,14 +72,14 @@ export const getPublicLandingData = unstable_cache(
       stats: {
         students: Number(s.students ?? 0),
         teachers: Number(s.teachers ?? 0),
-        subjects: Number(s.subjects ?? subjectsData?.length ?? 69),
+        subjects: Number(s.subjects ?? enrichedSubjects.length ?? 69),
         lectures: Number(s.lectures ?? 0),
       },
       stages: (stagesData?.length ? stagesData : demoStages) as Stage[],
-      subjects: (subjectsData?.length ? subjectsData : demoSubjects) as Subject[],
+      subjects: enrichedSubjects,
       stage2Schedule: (scheduleData ?? []) as CollegeScheduleItem[],
     };
   },
-  ["public-landing-data-v4"],
-  { revalidate: 60 },
+  ["public-landing-data-v5"],
+  { revalidate: 30 },
 );

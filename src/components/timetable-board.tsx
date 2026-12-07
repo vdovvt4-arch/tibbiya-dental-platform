@@ -80,7 +80,9 @@ export function TimetableBoard({
     const isPractical = item.course_type === "practical";
     const isBoth = item.course_type === "both";
     const href = isAdmin
-      ? "/admin/subjects"
+      ? item.subject_id
+        ? `/admin/subjects/${item.subject_id}`
+        : "/admin/subjects"
       : item.subject_id
         ? signedIn
           ? `/student/subjects/${item.subject_id}`
