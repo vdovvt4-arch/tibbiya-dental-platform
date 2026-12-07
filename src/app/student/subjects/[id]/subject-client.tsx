@@ -291,85 +291,124 @@ export function StudentSubjectClient({
             </Card>
           ) : (
             <div className="space-y-4">
-              {filteredLectures.map((lec) => {
-                const studied = studiedIds.includes(lec.id);
+              {Object.entries(
+                filteredLectures.reduce<Record<string, StudentLectureItem[]>>((acc, lec) => {
+                  const key = lec.week ? `الأسبوع ${lec.week}` : "محاضرات عامة";
+                  (acc[key] ??= []).push(lec);
+                  return acc;
+                }, {}),
+              ).map(([unitTitle, unitLectures], unitIdx) => {
+                const unitDone = unitLectures.filter((l) => studiedIds.includes(l.id)).length;
                 return (
-                <Card key={lec.id} className={cn("space-y-4 transition", studied && "border-emerald-200 bg-emerald-50/20")}>
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-lg font-bold text-slate-900">{lec.title}</h3>
-                        {lec.week && <Badge tone="brand">الأسبوع {lec.week}</Badge>}
-                        <Badge tone={lec.is_practical ? "green" : "slate"}>
-                          {lec.is_practical ? "عملي" : "نظري"}
-                        </Badge>
-                        {lec.visibility === "private" && (
-                          <Badge tone="amber"><Lock className="size-3" /> محاضرة خاصة</Badge>
-                        )}
+                  <details
+                    key={unitTitle}
+                    open={unitIdx === 0 || !!search.trim()}
+                    className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs"
+                  >
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-slate-50/70 px-5 py-4 transition hover:bg-brand-50/50">
+                      <div className="flex items-center gap-3">
+                        <span className="grid size-8 place-items-center rounded-xl bg-brand-600 text-xs font-bold text-white">
+                          {unitIdx + 1}
+                        </span>
+                        <div>
+                          <p className="font-bold text-slate-900">{unitTitle}</p>
+                          <p className="text-xs text-slate-500">
+                            {unitLectures.length} محاضرة · منجز {unitDone}/{unitLectures.length}
+                          </p>
+                        </div>
                       </div>
-                      {lec.description && (
-                        <p className="mt-2 text-sm leading-6 text-slate-600">{lec.description}</p>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => toggleStudied(lec.id)}
-                      className={cn(
-                        "inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition",
-                        studied
-                          ? "bg-emerald-600 text-white"
-                          : "border border-slate-200 bg-white text-slate-600 hover:border-brand-300 hover:text-brand-700",
-                      )}
-                    >
-                      {studied ? <CheckCircle2 className="size-4" /> : <Circle className="size-4" />}
-                      {studied ? "تمت المذاكرة" : "تحديد كمذاكرة"}
-                    </button>
-                  </div>
+                      <span className="text-slate-400 transition group-open:rotate-180">⌄</span>
+                    </summary>
 
-                  {lec.lecture_files.length === 0 ? (
-                    <p className="text-xs text-slate-400">لم تُرفق ملفات بعد.</p>
-                  ) : (
-                    <div className="space-y-2 border-t border-slate-100 pt-3">
-                      {lec.lecture_files.map((f) => {
-                        const canPreview = !f.external_url && previewKind(f.file_name, f.mime_type) !== null;
+                    <div className="divide-y divide-slate-100 p-4">
+                      {unitLectures.map((lec) => {
+                        const studied = studiedIds.includes(lec.id);
                         return (
                           <div
-                            key={f.id}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-3.5 py-2.5 text-sm"
+                            key={lec.id}
+                            className={cn(
+                              "space-y-3 py-4 first:pt-1 last:pb-1",
+                              studied && "rounded-xl bg-emerald-50/25 px-3",
+                            )}
                           >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <FileText className="size-4 shrink-0 text-brand-600" />
-                              <span className="truncate font-medium text-slate-800">{f.file_name}</span>
-                              {f.size_bytes && (
-                                <span className="text-xs text-slate-400">({formatBytes(f.size_bytes)})</span>
-                              )}
-                            </div>
-                            <div className="flex items-center gap-2">
-                              {canPreview && (
-                                <Button
-                                  size="sm"
-                                  variant="secondary"
-                                  disabled={loadingFileId === f.id}
-                                  onClick={() => handleFileAction(f, "preview")}
-                                >
-                                  <Eye className="size-3.5" /> معاينة
-                                </Button>
-                              )}
-                              <Button
-                                size="sm"
-                                variant="white"
-                                disabled={loadingFileId === f.id}
-                                onClick={() => handleFileAction(f, "download")}
+                            <div className="flex flex-wrap items-start justify-between gap-3">
+                              <div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <h3 className="text-base font-bold text-slate-900">{lec.title}</h3>
+                                  <Badge tone={lec.is_practical ? "green" : "slate"}>
+                                    {lec.is_practical ? "عملي" : "نظري"}
+                                  </Badge>
+                                  {lec.visibility === "private" && (
+                                    <Badge tone="amber"><Lock className="size-3" /> محاضرة خاصة</Badge>
+                                  )}
+                                </div>
+                                {lec.description && (
+                                  <p className="mt-1.5 text-sm leading-6 text-slate-600">{lec.description}</p>
+                                )}
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => toggleStudied(lec.id)}
+                                className={cn(
+                                  "inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition",
+                                  studied
+                                    ? "bg-emerald-600 text-white"
+                                    : "border border-slate-200 bg-white text-slate-600 hover:border-brand-300 hover:text-brand-700",
+                                )}
                               >
-                                <Download className="size-3.5" /> تحميل
-                              </Button>
+                                {studied ? <CheckCircle2 className="size-4" /> : <Circle className="size-4" />}
+                                {studied ? "تمت المذاكرة" : "تحديد كمذاكرة"}
+                              </button>
                             </div>
+
+                            {lec.lecture_files.length === 0 ? (
+                              <p className="text-xs text-slate-400">لم تُرفق ملفات بعد.</p>
+                            ) : (
+                              <div className="space-y-2">
+                                {lec.lecture_files.map((f) => {
+                                  const canPreview = !f.external_url && previewKind(f.file_name, f.mime_type) !== null;
+                                  return (
+                                    <div
+                                      key={f.id}
+                                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-3.5 py-2.5 text-sm"
+                                    >
+                                      <div className="flex min-w-0 items-center gap-2.5">
+                                        <FileText className="size-4 shrink-0 text-brand-600" />
+                                        <span className="truncate font-medium text-slate-800">{f.file_name}</span>
+                                        {f.size_bytes && (
+                                          <span className="text-xs text-slate-400">({formatBytes(f.size_bytes)})</span>
+                                        )}
+                                      </div>
+                                      <div className="flex items-center gap-2">
+                                        {canPreview && (
+                                          <Button
+                                            size="sm"
+                                            variant="secondary"
+                                            disabled={loadingFileId === f.id}
+                                            onClick={() => handleFileAction(f, "preview")}
+                                          >
+                                            <Eye className="size-3.5" /> معاينة
+                                          </Button>
+                                        )}
+                                        <Button
+                                          size="sm"
+                                          variant="white"
+                                          disabled={loadingFileId === f.id}
+                                          onClick={() => handleFileAction(f, "download")}
+                                        >
+                                          <Download className="size-3.5" /> تحميل
+                                        </Button>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
                           </div>
                         );
                       })}
                     </div>
-                  )}
-                </Card>
+                  </details>
                 );
               })}
             </div>
