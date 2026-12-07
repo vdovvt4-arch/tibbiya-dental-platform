@@ -1,0 +1,26 @@
+export const site = {
+  name: "طبية",
+  nameEn: "Tibbiya",
+  tagline: "منصة كلية طب الأسنان",
+  university: "جامعة أهل البيت",
+  college: "كلية طب الأسنان",
+  description:
+    "منصة طبية التعليمية لطلاب كلية طب الأسنان – جامعة أهل البيت: المحاضرات، الحضور والغياب، والدرجات في مكان واحد ومجاناً.",
+  company: "FRD",
+  companyLine: "مقدَّم من شركة FRD",
+  deanship: "العمادة",
+  url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+};
+
+/** حدود الغياب (عدد الغيابات في المادة) — قابلة للتعديل من العمادة */
+export const absenceDefaults = { firstWarning: 3, finalWarning: 6 };
+
+export const sections = ["A", "B", "C", "D"] as const;
+
+export const academicTitles = [
+  "مدرس مساعد",
+  "مدرس",
+  "أستاذ مساعد",
+  "أستاذ",
+  "طبيب مقيم",
+] as const;

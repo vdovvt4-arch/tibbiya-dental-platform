@@ -1,0 +1,18 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { requireUser } from "@/lib/auth";
+
+const schema = z.object({
+  stage_id: z.coerce.number().int().min(1).max(5),
+  name: z.string().trim().min(2).max(120),
+});
+
+export async function addSubject(formData: FormData) {
+  const { supabase } = await requireUser("teacher");
+  const parsed = schema.safeParse({ stage_id: formData.get("stage_id"), name: formData.get("name") });
+  if (!parsed.success) return;
+  await supabase.rpc("teacher_add_subject", { p_stage_id: parsed.data.stage_id, p_name: parsed.data.name });
+  revalidatePath("/teacher");
+}

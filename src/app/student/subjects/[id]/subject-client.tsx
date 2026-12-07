@@ -1,0 +1,481 @@
+"use client";
+
+import { useState } from "react";
+import {
+  AlertTriangle,
+  Bell,
+  BookOpen,
+  CalendarCheck,
+  ChartColumn,
+  Download,
+  Eye,
+  FileText,
+  Lock,
+  Search,
+  X,
+} from "lucide-react";
+import { Badge, Card, StatCard } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { getAbsenceWarning } from "@/lib/absence";
+import type {
+  AbsenceThresholds,
+  Announcement,
+  AttendanceRecord,
+  AttendanceSession,
+  Grade,
+  GradeCategory,
+  GradeItem,
+  LectureFile,
+} from "@/lib/types";
+import { getStudentFileUrl } from "./actions";
+
+export interface StudentLectureItem {
+  id: string;
+  title: string;
+  description: string | null;
+  week: number | null;
+  is_practical: boolean;
+  visibility: "public" | "private";
+  created_at: string;
+  lecture_files: LectureFile[];
+}
+
+const categoryLabels: Record<GradeCategory, string> = {
+  daily: "يومي",
+  monthly: "شهري",
+  practical: "عملي / سريري",
+  midterm: "نصف السنة",
+  final: "نهائي",
+};
+
+const statusInfo = {
+  present: { label: "حاضر", tone: "green" as const },
+  absent: { label: "غائب", tone: "red" as const },
+  excused: { label: "مجاز", tone: "amber" as const },
+  late: { label: "متأخر", tone: "amber" as const },
+};
+
+function formatBytes(bytes: number | null) {
+  if (!bytes) return "";
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function previewKind(fileName: string, mime: string | null): "pdf" | "image" | "video" | null {
+  const ext = fileName.split(".").pop()?.toLowerCase() ?? "";
+  if (mime === "application/pdf" || ext === "pdf") return "pdf";
+  if (mime?.startsWith("image/") || ["png", "jpg", "jpeg", "webp", "gif"].includes(ext)) return "image";
+  if (mime?.startsWith("video/") || ["mp4", "webm"].includes(ext)) return "video";
+  return null;
+}
+
+export function StudentSubjectClient({
+  lectures,
+  sessions,
+  records,
+  thresholds,
+  gradeItems,
+  grades,
+  announcements,
+}: {
+  lectures: StudentLectureItem[];
+  sessions: AttendanceSession[];
+  records: AttendanceRecord[];
+  thresholds: AbsenceThresholds;
+  gradeItems: GradeItem[];
+  grades: Grade[];
+  announcements: Announcement[];
+}) {
+  const [tab, setTab] = useState<"lectures" | "attendance" | "grades" | "announcements">("lectures");
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<"all" | "theory" | "practical" | "private">("all");
+  const [preview, setPreview] = useState<{ url: string; name: string; kind: "pdf" | "image" | "video" } | null>(null);
+  const [loadingFileId, setLoadingFileId] = useState<string | null>(null);
+
+  const recordMap = new Map(records.map((r) => [r.session_id, r]));
+  const presentCount = records.filter((r) => r.status === "present" || r.status === "late").length;
+  const absentCount = records.filter((r) => r.status === "absent").length;
+  const excusedCount = records.filter((r) => r.status === "excused").length;
+  const warning = getAbsenceWarning(absentCount, thresholds);
+
+  const gradeMap = new Map(grades.map((g) => [g.grade_item_id, g]));
+  let earnedSum = 0;
+  let maxSum = 0;
+  for (const item of gradeItems) {
+    const g = gradeMap.get(item.id);
+    if (g && g.score !== null) {
+      earnedSum += Number(g.score);
+      maxSum += Number(item.max_score);
+    }
+  }
+
+  async function handleFileAction(file: LectureFile, mode: "preview" | "download") {
+    setLoadingFileId(file.id);
+    const res = await getStudentFileUrl(file.storage_path);
+    setLoadingFileId(null);
+    if (!res.url) {
+      alert(res.error ?? "تعذر فتح الملف");
+      return;
+    }
+    const kind = previewKind(file.file_name, file.mime_type);
+    if (mode === "preview" && kind) {
+      setPreview({ url: res.url, name: file.file_name, kind });
+    } else {
+      window.open(res.url, "_blank", "noopener,noreferrer");
+    }
+  }
+
+  const filteredLectures = lectures.filter((l) => {
+    if (filter === "theory" && l.is_practical) return false;
+    if (filter === "practical" && !l.is_practical) return false;
+    if (filter === "private" && l.visibility !== "private") return false;
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      return (
+        l.title.toLowerCase().includes(q) ||
+        (l.description ?? "").toLowerCase().includes(q) ||
+        l.lecture_files.some((f) => f.file_name.toLowerCase().includes(q))
+      );
+    }
+    return true;
+  });
+
+  return (
+    <div className="space-y-6">
+      {/* تبويبات المادة */}
+      <div className="flex gap-2 overflow-x-auto border-b border-slate-200 pb-px">
+        {(
+          [
+            { key: "lectures", label: `المحاضرات (${lectures.length})`, icon: BookOpen },
+            { key: "attendance", label: `الحضور والغياب (${absentCount} غياب)`, icon: CalendarCheck },
+            { key: "grades", label: `الدرجات (${gradeItems.length})`, icon: ChartColumn },
+            { key: "announcements", label: `الإعلانات (${announcements.length})`, icon: Bell },
+          ] as const
+        ).map(({ key, label, icon: Icon }) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setTab(key)}
+            className={cn(
+              "inline-flex shrink-0 cursor-pointer items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition",
+              tab === key
+                ? "border-brand-600 text-brand-700"
+                : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700",
+            )}
+          >
+            <Icon className="size-4" />
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {/* المحاضرات */}
+      {tab === "lectures" && (
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative min-w-60 flex-1 max-w-md">
+              <Search className="pointer-events-none absolute top-3 right-3.5 size-4 text-slate-400" />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="ابحث في محاضرات المادة..."
+                className="input pr-10"
+              />
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  ["all", "الكل"],
+                  ["theory", "نظري"],
+                  ["practical", "عملي"],
+                  ["private", "خاصة بي"],
+                ] as const
+              ).map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setFilter(k)}
+                  className={cn(
+                    "cursor-pointer rounded-xl px-3 py-2 text-xs font-semibold transition",
+                    filter === k
+                      ? "bg-brand-600 text-white"
+                      : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {filteredLectures.length === 0 ? (
+            <Card className="py-12 text-center text-slate-500">
+              <BookOpen className="mx-auto mb-3 size-10 text-slate-300" />
+              لا توجد محاضرات متاحة حالياً.
+            </Card>
+          ) : (
+            <div className="space-y-4">
+              {filteredLectures.map((lec) => (
+                <Card key={lec.id} className="space-y-4">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-lg font-bold text-slate-900">{lec.title}</h3>
+                      {lec.week && <Badge tone="brand">الأسبوع {lec.week}</Badge>}
+                      <Badge tone={lec.is_practical ? "green" : "slate"}>
+                        {lec.is_practical ? "عملي" : "نظري"}
+                      </Badge>
+                      {lec.visibility === "private" && (
+                        <Badge tone="amber"><Lock className="size-3" /> محاضرة خاصة</Badge>
+                      )}
+                    </div>
+                    {lec.description && (
+                      <p className="mt-2 text-sm leading-6 text-slate-600">{lec.description}</p>
+                    )}
+                  </div>
+
+                  {lec.lecture_files.length === 0 ? (
+                    <p className="text-xs text-slate-400">لم تُرفق ملفات بعد.</p>
+                  ) : (
+                    <div className="space-y-2 border-t border-slate-100 pt-3">
+                      {lec.lecture_files.map((f) => {
+                        const canPreview = previewKind(f.file_name, f.mime_type) !== null;
+                        return (
+                          <div
+                            key={f.id}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-3.5 py-2.5 text-sm"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <FileText className="size-4 shrink-0 text-brand-600" />
+                              <span className="truncate font-medium text-slate-800">{f.file_name}</span>
+                              {f.size_bytes && (
+                                <span className="text-xs text-slate-400">({formatBytes(f.size_bytes)})</span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-2">
+                              {canPreview && (
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  disabled={loadingFileId === f.id}
+                                  onClick={() => handleFileAction(f, "preview")}
+                                >
+                                  <Eye className="size-3.5" /> معاينة
+                                </Button>
+                              )}
+                              <Button
+                                size="sm"
+                                variant="white"
+                                disabled={loadingFileId === f.id}
+                                onClick={() => handleFileAction(f, "download")}
+                              >
+                                <Download className="size-3.5" /> تحميل
+                              </Button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </Card>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* الحضور والغياب */}
+      {tab === "attendance" && (
+        <div className="space-y-6">
+          {warning.level !== "none" && (
+            <div
+              className={cn(
+                "flex items-start gap-3 rounded-2xl border p-4",
+                warning.level === "final"
+                  ? "border-red-200 bg-red-50 text-red-800"
+                  : "border-amber-200 bg-amber-50 text-amber-900",
+              )}
+            >
+              <AlertTriangle className="mt-0.5 size-5 shrink-0" />
+              <div>
+                <p className="font-bold">{warning.label}</p>
+                <p className="mt-0.5 text-sm">
+                  {warning.level === "final"
+                    ? "وصلت إلى حد الإنذار النهائي في هذه المادة، يرجى مراجعة أستاذ المادة أو العمادة."
+                    : `لديك ${absentCount} غيابات — الإنذار النهائي يصدر عند ${thresholds.final_warning} غيابات.`}
+                </p>
+              </div>
+            </div>
+          )}
+
+          <div className="grid gap-4 sm:grid-cols-3">
+            <StatCard label="مرات الحضور" value={presentCount} icon={<CalendarCheck className="size-6" />} />
+            <StatCard
+              label="الغيابات"
+              value={absentCount}
+              icon={<AlertTriangle className="size-6" />}
+              hint={`أولي: ${thresholds.first_warning} · نهائي: ${thresholds.final_warning}`}
+            />
+            <StatCard label="إجازات رسمية" value={excusedCount} icon={<BookOpen className="size-6" />} />
+          </div>
+
+          <Card>
+            <h3 className="font-bold text-slate-900">سجل الجلسات</h3>
+            {sessions.length === 0 ? (
+              <p className="py-8 text-center text-sm text-slate-500">لا توجد جلسات حضور مسجلة بعد.</p>
+            ) : (
+              <div className="mt-4 divide-y divide-slate-100">
+                {sessions.map((s) => {
+                  const rec = recordMap.get(s.id);
+                  return (
+                    <div key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                      <div>
+                        <p className="font-medium text-slate-900">{s.title}</p>
+                        <p className="text-xs text-slate-400">
+                          {s.session_date} · {s.is_practical ? "عملي" : "نظري"}
+                          {s.section ? ` · شعبة ${s.section}` : ""}
+                        </p>
+                      </div>
+                      {rec ? (
+                        <Badge tone={statusInfo[rec.status].tone}>{statusInfo[rec.status].label}</Badge>
+                      ) : s.is_open ? (
+                        <Badge tone="brand">مفتوحة الآن</Badge>
+                      ) : (
+                        <Badge tone="slate">لم يُسجّل</Badge>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </Card>
+        </div>
+      )}
+
+      {/* الدرجات */}
+      {tab === "grades" && (
+        <div className="space-y-6">
+          {maxSum > 0 && (
+            <Card className="flex flex-wrap items-center justify-between gap-4 bg-gradient-to-l from-brand-600 to-brand-900 text-white">
+              <div>
+                <p className="text-sm text-brand-100">مجموع درجاتك المنشورة في هذه المادة</p>
+                <p className="mt-1 text-3xl font-bold">
+                  {earnedSum} <span className="text-lg font-normal text-brand-200">/ {maxSum}</span>
+                </p>
+              </div>
+              <div className="rounded-2xl bg-white/15 px-5 py-3 text-center">
+                <p className="text-xs text-brand-100">النسبة</p>
+                <p className="text-2xl font-bold">{Math.round((earnedSum / maxSum) * 100)}%</p>
+              </div>
+            </Card>
+          )}
+
+          <Card>
+            <h3 className="font-bold text-slate-900">بنود التقييم المنشورة</h3>
+            {gradeItems.length === 0 ? (
+              <p className="py-8 text-center text-sm text-slate-500">لم ينشر الأستاذ درجات لهذه المادة بعد.</p>
+            ) : (
+              <div className="mt-4 divide-y divide-slate-100">
+                {gradeItems.map((item) => {
+                  const g = gradeMap.get(item.id);
+                  return (
+                    <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3.5">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-slate-900">{item.title}</span>
+                          <Badge tone="brand">{categoryLabels[item.category]}</Badge>
+                        </div>
+                        {g?.note && <p className="mt-1 text-xs text-slate-500">ملاحظة: {g.note}</p>}
+                      </div>
+                      <div className="text-left">
+                        {g && g.score !== null ? (
+                          <span className="text-lg font-bold text-brand-700">
+                            {g.score} <span className="text-xs font-normal text-slate-400">/ {item.max_score}</span>
+                          </span>
+                        ) : (
+                          <Badge tone="slate">قيد الرصد</Badge>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </Card>
+        </div>
+      )}
+
+      {/* الإعلانات */}
+      {tab === "announcements" && (
+        <div className="space-y-4">
+          {announcements.length === 0 ? (
+            <Card className="py-12 text-center text-slate-500">
+              <Bell className="mx-auto mb-3 size-10 text-slate-300" />
+              لا توجد إعلانات لهذه المادة حالياً.
+            </Card>
+          ) : (
+            announcements.map((a) => (
+              <Card key={a.id}>
+                <h3 className="font-bold text-slate-900">{a.title}</h3>
+                <p className="mt-1 text-xs text-slate-400">
+                  {new Date(a.created_at).toLocaleDateString("ar-IQ", {
+                    year: "numeric",
+                    month: "short",
+                    day: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </p>
+                <p className="mt-3 whitespace-pre-line text-sm leading-7 text-slate-700">{a.body}</p>
+              </Card>
+            ))
+          )}
+        </div>
+      )}
+
+      {/* نافذة معاينة الملفات */}
+      {preview && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-4 backdrop-blur-xs">
+          <div className="flex h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
+              <span className="truncate font-bold text-slate-900">{preview.name}</span>
+              <div className="flex items-center gap-2">
+                <a
+                  href={preview.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-xl bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-100"
+                >
+                  فتح في نافذة جديدة
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setPreview(null)}
+                  className="cursor-pointer rounded-xl p-1.5 text-slate-500 hover:bg-slate-100"
+                >
+                  <X className="size-5" />
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 bg-slate-100">
+              {preview.kind === "pdf" && (
+                <iframe src={preview.url} title={preview.name} className="h-full w-full" />
+              )}
+              {preview.kind === "image" && (
+                <div className="grid h-full place-items-center overflow-auto p-4">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={preview.url} alt={preview.name} className="max-h-full rounded-xl shadow" />
+                </div>
+              )}
+              {preview.kind === "video" && (
+                <div className="grid h-full place-items-center bg-black p-4">
+                  <video src={preview.url} controls className="max-h-full w-full max-w-4xl rounded-xl" />
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

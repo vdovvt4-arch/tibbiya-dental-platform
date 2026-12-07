@@ -1,0 +1,176 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import Link from "next/link";
+import { GraduationCap, Plus, Presentation, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { academicTitles, sections } from "@/lib/site";
+import type { Stage, Subject } from "@/lib/types";
+import { completeOnboarding, type OnboardingState } from "./actions";
+
+type Row = { key: number; stage: number; name: string };
+
+export function OnboardingForm({
+  defaultName,
+  defaultPhone = "",
+  stages,
+  subjects,
+}: {
+  defaultName: string;
+  defaultPhone?: string;
+  stages: Stage[];
+  subjects: Subject[];
+}) {
+  const [role, setRole] = useState<"student" | "teacher">("student");
+  const [rows, setRows] = useState<Row[]>([{ key: 1, stage: 1, name: "" }]);
+  const [state, action, pending] = useActionState<OnboardingState, FormData>(completeOnboarding, undefined);
+
+  const updateRow = (key: number, patch: Partial<Row>) =>
+    setRows((r) => r.map((x) => (x.key === key ? { ...x, ...patch } : x)));
+
+  return (
+    <form action={action} className="space-y-8">
+      <input type="hidden" name="role" value={role} />
+
+      {/* نوع الحساب */}
+      <div>
+        <p className="label">نوع الحساب</p>
+        <div className="grid grid-cols-2 gap-3">
+          {(
+            [
+              { v: "student", t: "طالب", d: "أتابع محاضراتي ودرجاتي", Icon: GraduationCap },
+              { v: "teacher", t: "أستاذ", d: "أنشر المحاضرات وأدير المادة", Icon: Presentation },
+            ] as const
+          ).map(({ v, t, d, Icon }) => (
+            <button
+              type="button"
+              key={v}
+              onClick={() => setRole(v)}
+              className={cn(
+                "flex flex-col items-start gap-2 rounded-2xl border-2 p-4 text-right transition cursor-pointer",
+                role === v ? "border-brand-600 bg-brand-50" : "border-slate-200 hover:border-brand-200",
+              )}
+            >
+              <Icon className={cn("size-7", role === v ? "text-brand-600" : "text-slate-400")} />
+              <span className="font-bold text-slate-900">{t}</span>
+              <span className="text-xs text-slate-500">{d}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* الاسم */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        {role === "teacher" && (
+          <div>
+            <label className="label" htmlFor="academic_title">اللقب العلمي</label>
+            <select id="academic_title" name="academic_title" className="input">
+              <option value="">— اختر —</option>
+              {academicTitles.map((t) => (
+                <option key={t}>{t}</option>
+              ))}
+            </select>
+          </div>
+        )}
+        <div className={role === "teacher" ? "sm:col-span-2" : "sm:col-span-3"}>
+          <label className="label" htmlFor="full_name">الاسم الكامل</label>
+          <input id="full_name" name="full_name" required minLength={3} defaultValue={defaultName} className="input" />
+        </div>
+        <div className="sm:col-span-3">
+          <label className="label" htmlFor="phone">رقم الهاتف</label>
+          <input id="phone" name="phone" type="tel" dir="ltr" defaultValue={defaultPhone} placeholder="+964 770 000 0000" className="input text-right" />
+        </div>
+      </div>
+
+      {role === "student" ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="label" htmlFor="stage_id">المرحلة</label>
+            <select id="stage_id" name="stage_id" required className="input">
+              {stages.map((s) => (
+                <option key={s.id} value={s.id}>{s.name}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="label" htmlFor="section">الشعبة</label>
+            <select id="section" name="section" className="input">
+              {sections.map((s) => (
+                <option key={s} value={s}>شعبة {s}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+      ) : (
+        <div>
+          <p className="label">المواد التي تدرّسها</p>
+          <p className="-mt-1 mb-3 text-xs text-slate-500">اكتب اسم المادة أو اختر من الاقتراحات. إذا لم تكن موجودة ستُضاف تلقائياً.</p>
+          <div className="space-y-3">
+            {rows.map((row) => (
+              <div key={row.key} className="flex gap-2">
+                <select
+                  name="subject_stage"
+                  value={row.stage}
+                  onChange={(e) => updateRow(row.key, { stage: Number(e.target.value) })}
+                  className="input w-40 shrink-0"
+                >
+                  {stages.map((s) => (
+                    <option key={s.id} value={s.id}>{s.name}</option>
+                  ))}
+                </select>
+                <input
+                  name="subject_name"
+                  list={`subjects-${row.stage}`}
+                  value={row.name}
+                  onChange={(e) => updateRow(row.key, { name: e.target.value })}
+                  placeholder="مثال: التعويضات"
+                  className="input"
+                />
+                {rows.length > 1 && (
+                  <Button type="button" variant="danger" size="md" className="px-3"
+                    onClick={() => setRows((r) => r.filter((x) => x.key !== row.key))} aria-label="حذف">
+                    <Trash2 className="size-4" />
+                  </Button>
+                )}
+              </div>
+            ))}
+          </div>
+          {rows.length < 10 && (
+            <Button type="button" variant="secondary" size="sm" className="mt-3"
+              onClick={() => setRows((r) => [...r, { key: Date.now(), stage: r.at(-1)?.stage ?? 1, name: "" }])}>
+              <Plus className="size-4" /> إضافة مادة أخرى
+            </Button>
+          )}
+          {stages.map((s) => (
+            <datalist key={s.id} id={`subjects-${s.id}`}>
+              {subjects.filter((x) => x.stage_id === s.id).map((x) => (
+                <option key={x.id} value={x.name} />
+              ))}
+            </datalist>
+          ))}
+          <p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
+            ⏳ سيكون حسابك بانتظار موافقة <strong>العمادة</strong> قبل أن تتمكن من النشر.
+          </p>
+        </div>
+      )}
+
+      <label className="flex items-start gap-3 rounded-xl border border-slate-200 p-4 text-sm">
+        <input type="checkbox" name="accept_policy" required className="mt-1 size-4 accent-brand-600" />
+        <span className="leading-6 text-slate-600">
+          قرأت وأوافق على{" "}
+          <Link href="/policy" target="_blank" className="font-semibold text-brand-600 hover:underline">
+            سياسة الاستخدام والخصوصية
+          </Link>{" "}
+          الخاصة بمنصة طبية.
+        </span>
+      </label>
+
+      {state?.error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{state.error}</p>}
+
+      <Button type="submit" size="lg" className="w-full" disabled={pending}>
+        {pending ? "جارٍ الحفظ..." : "إكمال التسجيل"}
+      </Button>
+    </form>
+  );
+}
