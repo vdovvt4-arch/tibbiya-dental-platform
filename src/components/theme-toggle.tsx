@@ -2,33 +2,54 @@
 
 import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
+import { cn } from "@/lib/utils";
 
-export function ThemeToggle() {
+export function setAppTheme(mode: "light" | "dark") {
+  document.documentElement.classList.toggle("dark", mode === "dark");
+  localStorage.setItem("tibbiya_theme", mode);
+  window.dispatchEvent(new CustomEvent("tibbiya-theme-change", { detail: mode }));
+}
+
+export function ThemeToggle({
+  showLabel = false,
+  className,
+}: {
+  showLabel?: boolean;
+  className?: string;
+}) {
   const [dark, setDark] = useState(false);
 
   useEffect(() => {
-    const saved = localStorage.getItem("tibbiya_theme");
-    const isDark = saved === "dark";
-    setDark(isDark);
-    document.documentElement.classList.toggle("dark", isDark);
+    const sync = () => {
+      setDark(document.documentElement.classList.contains("dark"));
+    };
+    sync();
+    window.addEventListener("tibbiya-theme-change", sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener("tibbiya-theme-change", sync);
+      window.removeEventListener("storage", sync);
+    };
   }, []);
 
   function toggle() {
-    const next = !dark;
-    setDark(next);
-    document.documentElement.classList.toggle("dark", next);
-    localStorage.setItem("tibbiya_theme", next ? "dark" : "light");
+    setAppTheme(dark ? "light" : "dark");
   }
 
   return (
     <button
       type="button"
       onClick={toggle}
-      className="grid size-10 cursor-pointer place-items-center rounded-xl text-slate-600 transition hover:bg-brand-50 hover:text-brand-700"
-      aria-label={dark ? "الوضع النهاري" : "الوضع الليلي"}
+      className={cn(
+        "inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200/80 bg-white/80 text-slate-600 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700",
+        showLabel ? "h-10 px-3.5 text-xs font-semibold" : "size-10",
+        className,
+      )}
+      aria-label={dark ? "التبديل للوضع النهاري" : "التبديل للوضع الليلي"}
       title={dark ? "الوضع النهاري" : "الوضع الليلي"}
     >
-      {dark ? <Sun className="size-5 text-amber-500" /> : <Moon className="size-5" />}
+      {dark ? <Sun className="size-4.5 text-amber-400" /> : <Moon className="size-4.5" />}
+      {showLabel && <span>{dark ? "نهاري" : "ليلي"}</span>}
     </button>
   );
 }

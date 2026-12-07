@@ -17,6 +17,7 @@
    - `supabase/migrations/20261207000000_init.sql`
    - `supabase/migrations/20261207000001_features_rpc.sql`
    - `supabase/migrations/20261207000002_phone_auth.sql`
+   - `supabase/migrations/20261207000003_user_settings.sql`
 
 ### 2. تفعيل تسجيل الدخول بـ Google
 1. في **Google Cloud Console** ← APIs & Services ← Credentials ← Create OAuth client ID (Web application).

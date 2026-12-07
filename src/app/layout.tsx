@@ -19,9 +19,25 @@ export const viewport: Viewport = {
   themeColor: "#1e5eff",
 };
 
+const themeInitScript = `
+(function() {
+  try {
+    var saved = localStorage.getItem('tibbiya_theme');
+    if (saved === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  } catch (e) {}
+})();
+`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ar" dir="rtl">
+    <html lang="ar" dir="rtl" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body className="min-h-screen font-sans">{children}</body>
     </html>
   );

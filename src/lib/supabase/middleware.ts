@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { DEMO_COOKIE, isDemoAvailable } from "@/lib/demo";
 
-const PROTECTED = ["/dashboard", "/student", "/teacher", "/admin", "/onboarding", "/pending", "/policy/accept"];
+const PROTECTED = ["/dashboard", "/student", "/teacher", "/admin", "/settings", "/onboarding", "/pending", "/policy/accept"];
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });

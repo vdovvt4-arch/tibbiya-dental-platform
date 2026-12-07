@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getCurrentUser } from "@/lib/auth";
 import { Logo, FrdBadge } from "@/components/brand";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Card } from "@/components/ui/card";
 import { OnboardingForm } from "./onboarding-form";
 import type { Stage, Subject } from "@/lib/types";
@@ -23,7 +24,10 @@ export default async function OnboardingPage() {
       <div className="mx-auto max-w-2xl px-6 py-10">
         <div className="flex items-center justify-between">
           <Logo />
-          <FrdBadge />
+          <div className="flex items-center gap-3">
+            <ThemeToggle showLabel />
+            <FrdBadge />
+          </div>
         </div>
         <Card className="mt-10 p-8">
           <h1 className="text-2xl font-bold text-slate-900">لنكمل حسابك</h1>

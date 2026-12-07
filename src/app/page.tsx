@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Logo, FrdBadge, ToothIcon } from "@/components/brand";
 import { SiteFooter } from "@/components/site-footer";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { buttonClass } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth";
 import { site, absenceDefaults } from "@/lib/site";
@@ -45,9 +46,12 @@ export default async function HomePage() {
             <a href="#stages" className="hover:text-brand-600">المراحل</a>
             <Link href="/policy" className="hover:text-brand-600">سياسة الاستخدام</Link>
           </nav>
-          <Link href={user ? "/dashboard" : "/login"} className={buttonClass("primary", "md")}>
-            {user ? "لوحتي" : "تسجيل الدخول"}
-          </Link>
+          <div className="flex items-center gap-2.5">
+            <ThemeToggle showLabel />
+            <Link href={user ? "/dashboard" : "/login"} className={buttonClass("primary", "md")}>
+              {user ? "لوحتي" : "تسجيل الدخول"}
+            </Link>
+          </div>
         </div>
       </header>
 

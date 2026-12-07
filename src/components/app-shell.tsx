@@ -13,6 +13,7 @@ import {
   FileText,
   Bell,
   Settings,
+  UserCog,
 } from "lucide-react";
 import { Logo, FrdBadge } from "@/components/brand";
 import { NotificationsBell } from "@/components/notifications-bell";
@@ -34,6 +35,7 @@ const nav: Record<UserRole, NavItem[]> = {
     { href: "/student/grades", label: "درجاتي", icon: ChartColumn },
     { href: "/student/schedule", label: "الجدول الأسبوعي", icon: CalendarDays },
     { href: "/student/quizzes", label: "بنك الأسئلة", icon: ClipboardCheck },
+    { href: "/settings", label: "إعدادات الحساب", icon: UserCog },
   ],
   teacher: [
     { href: "/teacher", label: "الرئيسية", icon: LayoutDashboard },
@@ -41,13 +43,15 @@ const nav: Record<UserRole, NavItem[]> = {
     { href: "/teacher/lectures", label: "المحاضرات", icon: BookOpen },
     { href: "/teacher/attendance", label: "الحضور والغياب", icon: CalendarCheck },
     { href: "/teacher/grades", label: "الدرجات", icon: ChartColumn },
+    { href: "/settings", label: "إعدادات الحساب", icon: UserCog },
   ],
   admin: [
     { href: "/admin", label: "لوحة العمادة", icon: LayoutDashboard },
     { href: "/admin#teachers", label: "توثيق الأساتذة", icon: Users },
     { href: "/admin/subjects", label: "المواد والمراحل", icon: Library },
     { href: "/admin/announcements", label: "الإعلانات", icon: Bell },
-    { href: "/admin/settings", label: "الإعدادات والتدقيق", icon: Settings },
+    { href: "/admin/settings", label: "إعدادات الكلية والتدقيق", icon: Settings },
+    { href: "/settings", label: "إعدادات حسابي", icon: UserCog },
     { href: "/policy", label: "سياسة الاستخدام", icon: FileText },
   ],
 };
@@ -138,18 +142,24 @@ export async function AppShell({
             <div className="flex items-center gap-2">
               <ThemeToggle />
               <NotificationsBell notifications={notifications} />
-              <div className="mr-1 text-left leading-tight">
-                <p className="text-sm font-semibold text-slate-900">
-                  {profile.academic_title ? `${profile.academic_title} ` : ""}{profile.full_name}
-                </p>
-                <p className="text-xs text-slate-500">{roleLabel[profile.role]}</p>
-              </div>
-              {profile.avatar_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={profile.avatar_url} alt="" className="size-10 rounded-full ring-2 ring-brand-100" referrerPolicy="no-referrer" />
-              ) : (
-                <span className="grid size-10 place-items-center rounded-full bg-brand-600 font-bold text-white">{initials}</span>
-              )}
+              <Link
+                href="/settings"
+                className="flex items-center gap-2.5 rounded-xl px-2 py-1 transition hover:bg-slate-100"
+                title="إعدادات الحساب"
+              >
+                <div className="text-left leading-tight">
+                  <p className="text-sm font-semibold text-slate-900">
+                    {profile.academic_title ? `${profile.academic_title} ` : ""}{profile.full_name}
+                  </p>
+                  <p className="text-xs text-slate-500">{roleLabel[profile.role]}</p>
+                </div>
+                {profile.avatar_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={profile.avatar_url} alt="" className="size-10 rounded-full object-cover ring-2 ring-brand-100" referrerPolicy="no-referrer" />
+                ) : (
+                  <span className="grid size-10 place-items-center rounded-full bg-brand-600 font-bold text-white">{initials}</span>
+                )}
+              </Link>
               <form action={signOut}>
                 <button className="grid size-10 cursor-pointer place-items-center rounded-xl text-slate-500 hover:bg-red-50 hover:text-red-600" aria-label="تسجيل الخروج" title="تسجيل الخروج">
                   <LogOut className="size-5" />

@@ -4,6 +4,12 @@ export type LectureVisibility = "public" | "private";
 export type AttendanceStatus = "present" | "absent" | "excused" | "late";
 export type GradeCategory = "daily" | "monthly" | "practical" | "midterm" | "final";
 
+export interface NotificationPrefs {
+  announcements: boolean;
+  grades: boolean;
+  attendance: boolean;
+}
+
 export interface Profile {
   id: string;
   email: string | null;
@@ -15,6 +21,8 @@ export interface Profile {
   stage_id: number | null;
   section: string | null;
   teacher_status: TeacherStatus | null;
+  bio?: string | null;
+  notification_prefs?: NotificationPrefs | null;
   onboarded: boolean;
   created_at: string;
 }

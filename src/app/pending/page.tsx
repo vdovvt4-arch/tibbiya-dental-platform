@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Clock, XCircle } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { Logo, FrdBadge } from "@/components/brand";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { signOut } from "@/app/auth/actions";
@@ -20,7 +21,10 @@ export default async function PendingPage() {
   return (
     <div className="grid min-h-screen place-items-center bg-gradient-to-b from-brand-50 to-slate-50 p-6">
       <div className="w-full max-w-md text-center">
-        <Logo className="justify-center" />
+        <div className="flex items-center justify-between">
+          <Logo />
+          <ThemeToggle showLabel />
+        </div>
         <Card className="mt-8 p-10">
           {rejected ? (
             <XCircle className="mx-auto size-16 text-red-500" />

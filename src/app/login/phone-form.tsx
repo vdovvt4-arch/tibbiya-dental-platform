@@ -33,8 +33,11 @@ export function PhoneLoginForm({ next = "/dashboard" }: { next?: string }) {
     e.preventDefault();
     setError(null);
 
-    const normalized = normalizeIraqiPhone(phone);
-    if (!/^\+\d{10,15}$/.test(normalized)) {
+    const rawTrimmed = phone.trim();
+    const isEmailInput = rawTrimmed.includes("@") && mode === "signin";
+    const normalized = isEmailInput ? rawTrimmed.toLowerCase() : normalizeIraqiPhone(rawTrimmed);
+
+    if (!isEmailInput && !/^\+\d{10,15}$/.test(normalized)) {
       setError("أدخل رقم هاتف صحيحاً (مثال: 07701234567)");
       return;
     }
@@ -43,7 +46,7 @@ export function PhoneLoginForm({ next = "/dashboard" }: { next?: string }) {
       return;
     }
 
-    const emailIdentifier = phoneToAuthIdentifier(normalized);
+    const emailIdentifier = isEmailInput ? normalized : phoneToAuthIdentifier(normalized);
     const supabase = createClient();
     setLoading(true);
 

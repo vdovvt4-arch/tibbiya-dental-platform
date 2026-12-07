@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Eye, GraduationCap, Presentation, ShieldCheck } from "lucide-react";
 import { Logo, FrdBadge } from "@/components/brand";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { GoogleButton } from "./google-button";
 import { PhoneLoginForm } from "./phone-form";
 import { safeNext } from "@/lib/utils";
@@ -22,7 +23,10 @@ export default async function LoginPage({
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       <div className="flex flex-col justify-between p-8 md:p-12">
-        <Logo />
+        <div className="flex items-center justify-between">
+          <Logo />
+          <ThemeToggle showLabel />
+        </div>
         <div className="mx-auto w-full max-w-sm py-10">
           <h1 className="text-3xl font-bold text-slate-900">أهلاً بك في {site.name} 👋</h1>
           <p className="mt-3 leading-7 text-slate-500">

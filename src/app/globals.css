@@ -23,28 +23,88 @@ html {
 }
 
 body {
-  @apply bg-slate-50 text-slate-800 antialiased transition-colors;
+  @apply bg-slate-50 text-slate-800 antialiased transition-colors duration-200;
+}
+
+/* =====================================================================
+   الوضع الليلي الشامل للمنصة (Dark Mode — Deep Blue Medical Theme)
+   ===================================================================== */
+html.dark {
+  color-scheme: dark;
 }
 
 html.dark body {
-  background-color: #060e24;
+  background-color: #060d1f;
   color: #e2e8f0;
 }
 
+/* تدرجات الصفحات الرئيسية والعامة */
+html.dark .from-brand-50 {
+  --tw-gradient-from: #091534 !important;
+}
+html.dark .via-white {
+  --tw-gradient-via: #060d1f !important;
+}
+html.dark .to-white,
+html.dark .to-slate-50 {
+  --tw-gradient-to: #060d1f !important;
+}
+
+/* الأسطح والبطاقات */
 html.dark aside,
-html.dark header,
 html.dark footer,
 html.dark .bg-white {
-  background-color: #0b1636 !important;
-  border-color: #1e293b !important;
+  background-color: #0d1833 !important;
+  border-color: #1c2d54 !important;
   color: #e2e8f0;
 }
 
-html.dark .bg-slate-50 {
-  background-color: #0f1d42 !important;
+html.dark header,
+html.dark .bg-white\/80 {
+  background-color: rgb(10 20 45 / 0.88) !important;
+  border-color: #1c2d54 !important;
 }
 
-html.dark .text-slate-900 {
+html.dark .bg-slate-50,
+html.dark .bg-slate-50\/70 {
+  background-color: #112042 !important;
+}
+
+html.dark .bg-slate-100 {
+  background-color: #172a54 !important;
+  color: #cbd5e1 !important;
+}
+
+/* الخلفيات الملونة الفاتحة في الوضع الليلي */
+html.dark .bg-brand-50,
+html.dark .bg-brand-50\/40,
+html.dark .bg-brand-50\/50,
+html.dark .bg-brand-50\/60,
+html.dark .bg-brand-50\/70 {
+  background-color: rgb(30 94 255 / 0.16) !important;
+}
+
+html.dark .bg-emerald-50,
+html.dark .bg-emerald-50\/40 {
+  background-color: rgb(16 185 129 / 0.15) !important;
+  color: #6ee7b7 !important;
+}
+
+html.dark .bg-amber-50,
+html.dark .bg-amber-50\/40,
+html.dark .bg-amber-50\/60 {
+  background-color: rgb(245 158 11 / 0.15) !important;
+  color: #fcd34d !important;
+}
+
+html.dark .bg-red-50 {
+  background-color: rgb(239 68 68 / 0.16) !important;
+  color: #fca5a5 !important;
+}
+
+/* النصوص */
+html.dark .text-slate-900,
+html.dark .text-slate-800 {
   color: #f8fafc !important;
 }
 
@@ -53,11 +113,58 @@ html.dark .text-slate-600 {
   color: #cbd5e1 !important;
 }
 
-html.dark .border-slate-200,
-html.dark .border-slate-100 {
-  border-color: #1e293b !important;
+html.dark .text-slate-500,
+html.dark .text-slate-400 {
+  color: #94a3b8 !important;
 }
 
+html.dark .text-brand-700,
+html.dark .text-brand-800,
+html.dark .text-brand-900 {
+  color: #93c5fd !important;
+}
+
+html.dark .text-emerald-700,
+html.dark .text-emerald-800,
+html.dark .text-emerald-900 {
+  color: #6ee7b7 !important;
+}
+
+html.dark .text-amber-700,
+html.dark .text-amber-800,
+html.dark .text-amber-900 {
+  color: #fcd34d !important;
+}
+
+html.dark .text-red-600,
+html.dark .text-red-700,
+html.dark .text-red-800,
+html.dark .text-red-900 {
+  color: #fca5a5 !important;
+}
+
+/* الحدود والفواصل */
+html.dark .border-slate-200,
+html.dark .border-slate-200\/80,
+html.dark .border-slate-200\/70,
+html.dark .border-slate-100,
+html.dark .border-brand-100,
+html.dark .border-brand-200 {
+  border-color: #1e3363 !important;
+}
+
+html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-slate-200\/60 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #192b52 !important;
+}
+
+html.dark .ring-slate-200,
+html.dark .ring-brand-200,
+html.dark .ring-brand-100 {
+  --tw-ring-color: #26427d !important;
+}
+
+/* الشبكة الخلفية */
 .bg-grid {
   background-image:
     linear-gradient(to right, rgb(30 94 255 / 0.06) 1px, transparent 1px),
@@ -65,15 +172,28 @@ html.dark .border-slate-100 {
   background-size: 40px 40px;
 }
 
+html.dark .bg-grid {
+  background-image:
+    linear-gradient(to right, rgb(93 140 255 / 0.1) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(93 140 255 / 0.1) 1px, transparent 1px);
+}
+
+/* الحقول والمدخلات */
 .input {
   @apply w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none transition
     placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-100;
 }
 
-html.dark .input {
-  background-color: #0f1d42;
-  border-color: #334155;
-  color: #f8fafc;
+html.dark .input,
+html.dark select,
+html.dark textarea {
+  background-color: #0b152e !important;
+  border-color: #253b6e !important;
+  color: #f8fafc !important;
+}
+
+html.dark .input::placeholder {
+  color: #64748b !important;
 }
 
 .label {
