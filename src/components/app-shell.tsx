@@ -83,20 +83,20 @@ export async function AppShell({
 
         <div className="flex min-w-0 flex-1 flex-col">
           {/* الشريط العلوي المتجاوب */}
-          <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white/85 px-4 backdrop-blur md:h-18 md:px-6">
-            <div className="flex items-center gap-2.5 lg:hidden">
+          <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-2 border-b border-slate-200/80 bg-white/88 px-3 backdrop-blur-xl dark:border-slate-800 dark:bg-[#081024]/88 sm:gap-3 sm:px-4 md:h-18 md:px-6">
+            <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5 lg:hidden">
               <MobileDrawerButton profile={profile} roleLabel={roleLabel[profile.role]} lang={lang} />
-              <Logo lang={lang} />
+              <Logo lang={lang} className="min-w-0 flex-1" />
             </div>
             <div className="hidden lg:block" />
 
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="flex shrink-0 items-center gap-1 sm:gap-2">
               <ThemeToggle />
               <NotificationsBell notifications={notifications} />
 
               <Link
                 href="/settings"
-                className="flex items-center gap-2.5 rounded-xl px-1.5 py-1 transition hover:bg-slate-100 sm:px-2"
+                className="flex items-center gap-2 rounded-xl p-1 transition hover:bg-slate-100 dark:hover:bg-slate-800 sm:gap-2.5 sm:px-2 sm:py-1"
                 title="إعدادات الحساب"
               >
                 <div className="hidden text-left leading-tight sm:block">

@@ -267,10 +267,16 @@ html.dark .bg-slate-100\/90 {
   background-color: rgba(30, 46, 84, 0.9);
 }
 
+html.dark .odd\:bg-white:nth-child(odd) {
+  background-color: #0b152d;
+}
+html.dark .even\:bg-slate-50\/40:nth-child(even) {
+  background-color: #0f1d3d;
+}
+
 html.dark .bg-brand-50,
 html.dark .bg-brand-50\/70,
 html.dark .bg-brand-50\/75,
-html.dark .bg-brand-50\/80,
 html.dark .bg-blue-50,
 html.dark .bg-blue-50\/70 {
   background-color: rgba(30, 94, 255, 0.16);

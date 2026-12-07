@@ -44,7 +44,7 @@ export function Logo({ className, light = false, lang = "ar" }: { className?: st
         <span className={cn("block text-xl font-bold tracking-tight sm:text-2xl", light ? "text-white" : "text-slate-900")}>
           {t.brandName}
         </span>
-        <span className={cn("block max-w-[152px] truncate text-[10px] sm:max-w-none sm:text-[11px]", light ? "text-brand-100" : "text-slate-500")}>
+        <span className={cn("block truncate text-[10px] sm:text-[11px]", light ? "text-brand-100" : "text-slate-500")}>
           {t.brandSub}
         </span>
       </span>
