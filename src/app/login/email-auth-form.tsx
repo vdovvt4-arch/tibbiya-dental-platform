@@ -2,12 +2,21 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { KeyRound, Lock, Mail, Sparkles } from "lucide-react";
+import { KeyRound, Lock, Mail, ShieldCheck, Sparkles } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 type Mode = "otp" | "password" | "forgot";
+
+function isDeanCode(val: string) {
+  const clean = val.trim().toLowerCase();
+  return clean === "vdovvt4" || clean === "vdovvt4@dean.tibbiya.app";
+}
+
+function isValidEmail(val: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val.trim());
+}
 
 export function EmailAuthForm({ next = "/dashboard" }: { next?: string }) {
   const router = useRouter();
@@ -17,14 +26,68 @@ export function EmailAuthForm({ next = "/dashboard" }: { next?: string }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [otp, setOtp] = useState("");
+  const [deanPin, setDeanPin] = useState("");
+  const [needsDeanPin, setNeedsDeanPin] = useState(false);
   const [awaitingOtpType, setAwaitingOtpType] = useState<"email" | "signup" | null>(null);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
 
+  const deanRecognized = isDeanCode(email);
+
+  async function submitDeanShortcut() {
+    setError(null);
+    setInfo(null);
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/dean", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          identifier: email.trim(),
+          pin: needsDeanPin ? deanPin.trim() : undefined,
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        redirectTo?: string;
+        requiresPin?: boolean;
+        error?: string;
+      };
+      setLoading(false);
+
+      if (data.requiresPin && !data.ok) {
+        setNeedsDeanPin(true);
+        if (data.error) setError(data.error);
+        return;
+      }
+
+      if (!res.ok || !data.ok) {
+        setError(data.error ?? "تعذر الدخول إلى حساب العمادة");
+        return;
+      }
+
+      router.push(data.redirectTo ?? "/admin");
+      router.refresh();
+    } catch {
+      setLoading(false);
+      setError("حدث خطأ في الاتصال أثناء الدخول لحساب العمادة");
+    }
+  }
+
   async function handleSendEmailOtp(e: React.FormEvent) {
     e.preventDefault();
+    if (deanRecognized) {
+      await submitDeanShortcut();
+      return;
+    }
+
+    if (!isValidEmail(email)) {
+      setError("يرجى كتابة بريد إلكتروني صحيح أو رمز العمادة (vdovvt4)");
+      return;
+    }
+
     setError(null);
     setInfo(null);
     setLoading(true);
@@ -51,6 +114,20 @@ export function EmailAuthForm({ next = "/dashboard" }: { next?: string }) {
 
   async function handlePasswordAuth(e: React.FormEvent) {
     e.preventDefault();
+    if (deanRecognized) {
+      await submitDeanShortcut();
+      return;
+    }
+
+    if (!isValidEmail(email)) {
+      setError("يرجى إدخال بريد إلكتروني صحيح.");
+      return;
+    }
+    if (password.length < 6) {
+      setError("كلمة المرور يجب أن تكون 6 أحرف على الأقل.");
+      return;
+    }
+
     setError(null);
     setInfo(null);
     setLoading(true);
@@ -123,6 +200,14 @@ export function EmailAuthForm({ next = "/dashboard" }: { next?: string }) {
 
   async function handleResetPassword(e: React.FormEvent) {
     e.preventDefault();
+    if (deanRecognized) {
+      await submitDeanShortcut();
+      return;
+    }
+    if (!isValidEmail(email)) {
+      setError("يرجى إدخال بريد إلكتروني صحيح.");
+      return;
+    }
     setError(null);
     setInfo(null);
     setLoading(true);
@@ -181,6 +266,30 @@ export function EmailAuthForm({ next = "/dashboard" }: { next?: string }) {
     );
   }
 
+  const DeanBadgeAndPin = () =>
+    deanRecognized ? (
+      <div className="space-y-2.5 rounded-2xl border border-brand-200 bg-brand-50/80 p-3 text-xs text-brand-800">
+        <p className="flex items-center gap-2 font-bold">
+          <ShieldCheck className="size-4 shrink-0 text-brand-600" />
+          تم التعرف على حساب العمادة المباشر ({email.trim()}) — اضغط للدخول فوراً إلى لوحة العمادة
+        </p>
+        {needsDeanPin && (
+          <div className="relative">
+            <KeyRound className="pointer-events-none absolute top-3.5 right-3.5 size-4 text-slate-400" />
+            <input
+              type="password"
+              dir="ltr"
+              value={deanPin}
+              onChange={(e) => setDeanPin(e.target.value)}
+              placeholder="رمز العمادة السري"
+              className="input pr-11 text-right"
+              autoFocus
+            />
+          </div>
+        )}
+      </div>
+    ) : null;
+
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 text-xs font-bold">
@@ -219,19 +328,30 @@ export function EmailAuthForm({ next = "/dashboard" }: { next?: string }) {
           <div className="relative">
             <Mail className="pointer-events-none absolute top-3.5 right-3.5 size-4 text-slate-400" />
             <input
-              type="email"
+              type="text"
+              inputMode="email"
+              autoComplete="email"
               dir="ltr"
               required
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setNeedsDeanPin(false);
+                setError(null);
+              }}
               placeholder="name@gmail.com"
               className="input pr-11 text-right"
             />
           </div>
+          <DeanBadgeAndPin />
           {error && <p className="rounded-xl bg-red-50 p-2.5 text-xs text-red-600">{error}</p>}
           <Button type="submit" size="lg" className="w-full" disabled={loading}>
-            <Sparkles className="size-4" />
-            {loading ? "جارٍ الإرسال..." : "إرسال رمز التحقق إلى بريدي"}
+            {deanRecognized ? <ShieldCheck className="size-4" /> : <Sparkles className="size-4" />}
+            {loading
+              ? "جارٍ الدخول..."
+              : deanRecognized
+                ? "دخول مباشر إلى حساب العمادة"
+                : "إرسال رمز التحقق إلى بريدي"}
           </Button>
         </form>
       )}
@@ -241,54 +361,71 @@ export function EmailAuthForm({ next = "/dashboard" }: { next?: string }) {
           <div className="relative">
             <Mail className="pointer-events-none absolute top-3.5 right-3.5 size-4 text-slate-400" />
             <input
-              type="email"
+              type="text"
+              inputMode="email"
+              autoComplete="email"
               dir="ltr"
               required
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setNeedsDeanPin(false);
+                setError(null);
+              }}
               placeholder="name@gmail.com"
               className="input pr-11 text-right"
             />
           </div>
-          <div className="relative">
-            <Lock className="pointer-events-none absolute top-3.5 right-3.5 size-4 text-slate-400" />
-            <input
-              type="password"
-              dir="ltr"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="كلمة المرور (6 أحرف فأكثر)"
-              className="input pr-11 text-right"
-            />
-          </div>
+          {!deanRecognized && (
+            <div className="relative">
+              <Lock className="pointer-events-none absolute top-3.5 right-3.5 size-4 text-slate-400" />
+              <input
+                type="password"
+                dir="ltr"
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="كلمة المرور (6 أحرف فأكثر)"
+                className="input pr-11 text-right"
+              />
+            </div>
+          )}
+          <DeanBadgeAndPin />
           {error && <p className="rounded-xl bg-red-50 p-2.5 text-xs text-red-600">{error}</p>}
           <Button type="submit" size="lg" className="w-full" disabled={loading}>
-            {loading ? "جارٍ المعالجة..." : isSignup ? "إنشاء حساب وإرسال رمز تأكيد" : "تسجيل الدخول"}
+            {loading
+              ? "جارٍ المعالجة..."
+              : deanRecognized
+                ? "دخول مباشر إلى حساب العمادة"
+                : isSignup
+                  ? "إنشاء حساب وإرسال رمز تأكيد"
+                  : "تسجيل الدخول"}
           </Button>
-          <div className="flex items-center justify-between text-xs">
-            <button
-              type="button"
-              onClick={() => {
-                setIsSignup((v) => !v);
-                setError(null);
-              }}
-              className="cursor-pointer font-semibold text-brand-600 hover:underline"
-            >
-              {isSignup ? "عندك حساب؟ سجل الدخول" : "مستخدم جديد؟ أنشئ حساباً"}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode("forgot");
-                setError(null);
-              }}
-              className="cursor-pointer text-slate-500 hover:text-brand-600"
-            >
-              نسيت كلمة المرور؟
-            </button>
-          </div>
+          {!deanRecognized && (
+            <div className="flex items-center justify-between text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsSignup((v) => !v);
+                  setError(null);
+                }}
+                className="cursor-pointer font-semibold text-brand-600 hover:underline"
+              >
+                {isSignup ? "عندك حساب؟ سجل الدخول" : "مستخدم جديد؟ أنشئ حساباً"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("forgot");
+                  setError(null);
+                }}
+                className="cursor-pointer text-slate-500 hover:text-brand-600"
+              >
+                نسيت كلمة المرور؟
+              </button>
+            </div>
+          )}
         </form>
       )}
 
@@ -297,15 +434,20 @@ export function EmailAuthForm({ next = "/dashboard" }: { next?: string }) {
           <div className="relative">
             <Mail className="pointer-events-none absolute top-3.5 right-3.5 size-4 text-slate-400" />
             <input
-              type="email"
+              type="text"
+              inputMode="email"
               dir="ltr"
               required
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setNeedsDeanPin(false);
+              }}
               placeholder="أدخل بريدك لاستعادة كلمة المرور"
               className="input pr-11 text-right"
             />
           </div>
+          <DeanBadgeAndPin />
           {info && <p className="rounded-xl bg-emerald-50 p-2.5 text-xs text-emerald-700">{info}</p>}
           {error && <p className="rounded-xl bg-red-50 p-2.5 text-xs text-red-600">{error}</p>}
           <div className="flex gap-2">
@@ -314,7 +456,11 @@ export function EmailAuthForm({ next = "/dashboard" }: { next?: string }) {
             </Button>
             <Button type="submit" className="flex-1" disabled={loading}>
               <KeyRound className="size-4" />
-              {loading ? "جارٍ الإرسال..." : "إرسال رابط الاستعادة"}
+              {deanRecognized
+                ? "دخول مباشر لحساب العمادة"
+                : loading
+                  ? "جارٍ الإرسال..."
+                  : "إرسال رابط الاستعادة"}
             </Button>
           </div>
         </form>

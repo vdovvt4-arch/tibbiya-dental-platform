@@ -13,12 +13,14 @@ import {
   ChevronRight,
   ClipboardCheck,
   FileText,
+  GraduationCap,
   LayoutDashboard,
   Library,
   LogOut,
   Menu,
   QrCode,
   Settings,
+  Star,
   Upload,
   UserCog,
   Users,
@@ -46,7 +48,9 @@ type IconName =
   | "import"
   | "bell"
   | "cog"
-  | "policy";
+  | "policy"
+  | "star"
+  | "graduation";
 
 const iconMap: Record<IconName, React.ComponentType<{ className?: string }>> = {
   dashboard: LayoutDashboard,
@@ -64,6 +68,8 @@ const iconMap: Record<IconName, React.ComponentType<{ className?: string }>> = {
   bell: Bell,
   cog: Settings,
   policy: FileText,
+  star: Star,
+  graduation: GraduationCap,
 };
 
 export interface NavEntry {
@@ -81,6 +87,7 @@ function getRoleNavItems(role: UserRole, lang: Lang): NavEntry[] {
     return [
       { href: "/student", label: t.home, shortLabel: t.home, icon: "dashboard", group: "main", bottom: true },
       { href: "/student#subjects", label: t.mySubjects, shortLabel: t.mySubjectsShort, icon: "subjects", group: "main", bottom: true },
+      { href: "/favorites", label: t.favorites, shortLabel: t.favorites, icon: "star", group: "main" },
       { href: "/student/attendance", label: t.qrAttendance, shortLabel: t.qrShort, icon: "qr", group: "main", bottom: true },
       { href: "/student/absences", label: t.absences, icon: "absences", group: "main" },
       { href: "/student/grades", label: t.grades, shortLabel: t.gradesShort, icon: "grades", group: "main", bottom: true },
@@ -93,18 +100,23 @@ function getRoleNavItems(role: UserRole, lang: Lang): NavEntry[] {
     return [
       { href: "/teacher", label: t.home, shortLabel: t.home, icon: "dashboard", group: "main", bottom: true },
       { href: "/teacher#subjects", label: t.teacherSubjects, shortLabel: t.teacherSubjects, icon: "library", group: "main" },
+      { href: "/teacher/students", label: t.teacherStudents, shortLabel: t.teacherStudents, icon: "users", group: "main" },
       { href: "/teacher/lectures", label: t.teacherLectures, shortLabel: t.teacherLectures, icon: "lectures", group: "main", bottom: true },
       { href: "/teacher/attendance", label: t.teacherAttendance, shortLabel: t.qrShort, icon: "absences", group: "main", bottom: true },
       { href: "/teacher/grades", label: t.teacherGrades, shortLabel: t.teacherGrades, icon: "grades", group: "main", bottom: true },
+      { href: "/favorites", label: t.favorites, shortLabel: t.favorites, icon: "star", group: "tools" },
       { href: "/settings", label: t.settings, icon: "settings", group: "tools" },
     ];
   }
   return [
     { href: "/admin", label: t.adminHome, shortLabel: t.adminHomeShort, icon: "dashboard", group: "main", bottom: true },
     { href: "/admin#teachers", label: t.adminTeachers, icon: "users", group: "main" },
+    { href: "/admin/students", label: t.adminStudents, shortLabel: t.adminStudentsShort, icon: "graduation", group: "main", bottom: true },
     { href: "/admin/subjects", label: t.adminSubjects, shortLabel: t.adminSubjectsShort, icon: "library", group: "main", bottom: true },
-    { href: "/admin/import", label: t.adminImport, shortLabel: t.adminImportShort, icon: "import", group: "main", bottom: true },
+    { href: "/admin/schedule", label: t.adminSchedule, icon: "schedule", group: "main" },
+    { href: "/admin/import", label: t.adminImport, shortLabel: t.adminImportShort, icon: "import", group: "main" },
     { href: "/admin/announcements", label: t.adminAnnouncements, shortLabel: t.adminAnnouncements, icon: "bell", group: "main", bottom: true },
+    { href: "/favorites", label: t.favorites, shortLabel: t.favorites, icon: "star", group: "tools" },
     { href: "/admin/settings", label: t.adminSettings, icon: "cog", group: "tools" },
     { href: "/settings", label: t.adminMySettings, icon: "settings", group: "tools" },
     { href: "/policy", label: t.policy, icon: "policy", group: "tools" },

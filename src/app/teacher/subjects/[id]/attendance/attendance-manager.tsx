@@ -50,6 +50,7 @@ export function AttendanceManager({
   subjectId,
   subjectName,
   hasPractical,
+  courseType = "theory",
   students,
   sessions,
   records,
@@ -58,6 +59,7 @@ export function AttendanceManager({
   subjectId: string;
   subjectName: string;
   hasPractical: boolean;
+  courseType?: "theory" | "practical";
   students: AttendanceStudent[];
   sessions: AttendanceSession[];
   records: AttendanceRecord[];
@@ -72,7 +74,7 @@ export function AttendanceManager({
   const [showNew, setShowNew] = useState(sessions.length === 0);
   const [title, setTitle] = useState(`محاضرة ${sessions.length + 1}`);
   const [sessionDate, setSessionDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [isPractical, setIsPractical] = useState(false);
+  const [isPractical, setIsPractical] = useState(courseType === "practical");
   const [section, setSection] = useState<string>("");
   const [formError, setFormError] = useState<string | null>(null);
 

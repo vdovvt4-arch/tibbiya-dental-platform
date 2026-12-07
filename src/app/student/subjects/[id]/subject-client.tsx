@@ -4,12 +4,14 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
+  Award,
   Bell,
   BookOpen,
   CalendarCheck,
   ChartColumn,
   CheckCircle2,
   Circle,
+  ClipboardList,
   Download,
   Eye,
   FileText,
@@ -19,10 +21,13 @@ import {
   Phone,
   Search,
   Send,
+  Star,
   X,
 } from "lucide-react";
 import { Badge, Card, StatCard } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { FavoriteButton } from "@/components/favorite-button";
+import { doctorBadgeMeta } from "@/lib/college";
 import { cn } from "@/lib/utils";
 import { getAbsenceWarning } from "@/lib/absence";
 import type {
@@ -30,11 +35,14 @@ import type {
   Announcement,
   AttendanceRecord,
   AttendanceSession,
+  DoctorTask,
+  DoctorTaskStatus,
   Grade,
   GradeCategory,
   GradeItem,
   LectureFile,
   SubjectMessage,
+  TeacherStudentNote,
 } from "@/lib/types";
 import { getStudentFileUrl, sendStudentSubjectMessage } from "./actions";
 
@@ -97,6 +105,10 @@ export function StudentSubjectClient({
   grades,
   announcements,
   messages,
+  favoriteLectureIds = [],
+  doctorNotes = [],
+  doctorTasks = [],
+  doctorTaskStatuses = [],
 }: {
   subjectId: string;
   studentId: string;
@@ -109,18 +121,24 @@ export function StudentSubjectClient({
   grades: Grade[];
   announcements: Announcement[];
   messages: SubjectMessage[];
+  favoriteLectureIds?: string[];
+  doctorNotes?: TeacherStudentNote[];
+  doctorTasks?: DoctorTask[];
+  doctorTaskStatuses?: DoctorTaskStatus[];
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [tab, setTab] = useState<"lectures" | "attendance" | "grades" | "announcements" | "messages">("lectures");
+  const [tab, setTab] = useState<"lectures" | "attendance" | "grades" | "tasks" | "announcements" | "messages">("lectures");
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<"all" | "theory" | "practical" | "private">("all");
+  const [filter, setFilter] = useState<"all" | "favorites" | "private">("all");
   const [preview, setPreview] = useState<{ url: string; name: string; kind: "pdf" | "image" | "video" } | null>(null);
   const [loadingFileId, setLoadingFileId] = useState<string | null>(null);
   const [msgText, setMsgText] = useState("");
   const [msgError, setMsgError] = useState<string | null>(null);
   const [studiedIds, setStudiedIds] = useState<string[]>([]);
   const [activeLectureId, setActiveLectureId] = useState<string | null>(lectures[0]?.id ?? null);
+  const favLectureSet = new Set(favoriteLectureIds);
+  const taskStatusMap = new Map(doctorTaskStatuses.map((s) => [s.task_id, s]));
 
   useEffect(() => {
     try {
@@ -183,8 +201,7 @@ export function StudentSubjectClient({
   }
 
   const filteredLectures = lectures.filter((l) => {
-    if (filter === "theory" && l.is_practical) return false;
-    if (filter === "practical" && !l.is_practical) return false;
+    if (filter === "favorites" && !favLectureSet.has(l.id)) return false;
     if (filter === "private" && l.visibility !== "private") return false;
     if (search.trim()) {
       const q = search.toLowerCase();
@@ -206,6 +223,7 @@ export function StudentSubjectClient({
             { key: "lectures", label: `المحاضرات (${lectures.length})`, icon: BookOpen },
             { key: "attendance", label: `الحضور والغياب (${absentCount} غياب)`, icon: CalendarCheck },
             { key: "grades", label: `الدرجات (${gradeItems.length})`, icon: ChartColumn },
+            { key: "tasks", label: `توجيهات وتكليفات الدكتور (${doctorNotes.length + doctorTasks.length})`, icon: ClipboardList },
             { key: "announcements", label: `الإعلانات (${announcements.length})`, icon: Bell },
             { key: "messages", label: `التواصل مع الدكتور (${messages.length})`, icon: MessageSquare },
           ] as const
@@ -263,8 +281,7 @@ export function StudentSubjectClient({
               {(
                 [
                   ["all", "الكل"],
-                  ["theory", "نظري"],
-                  ["practical", "عملي"],
+                  ["favorites", "المفضلة ⭐"],
                   ["private", "خاصة بي"],
                 ] as const
               ).map(([k, label]) => (
@@ -353,6 +370,9 @@ export function StudentSubjectClient({
                                     <Circle className={cn("size-4 shrink-0", selected ? "text-brand-200" : "text-slate-300")} />
                                   )}
                                   <span className="truncate font-semibold">{lec.title}</span>
+                                  {favLectureSet.has(lec.id) && (
+                                    <Star className="size-3.5 shrink-0 fill-amber-400 text-amber-400" />
+                                  )}
                                 </span>
                                 <span className={cn("shrink-0 text-[10px]", selected ? "text-brand-100" : "text-slate-400")}>
                                   {lec.lecture_files.length} ملف
@@ -369,14 +389,20 @@ export function StudentSubjectClient({
                 {/* منصة الدرس النشط */}
                 <Card className="flex h-fit flex-col justify-between space-y-5 lg:col-span-7">
                   <div className="space-y-3 border-b border-slate-100 pb-4">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {activeLecture.week && <Badge tone="brand">الأسبوع {activeLecture.week}</Badge>}
-                      <Badge tone={activeLecture.is_practical ? "green" : "slate"}>
-                        {activeLecture.is_practical ? "عملي" : "نظري"}
-                      </Badge>
-                      {activeLecture.visibility === "private" && (
-                        <Badge tone="amber"><Lock className="size-3" /> محاضرة خاصة</Badge>
-                      )}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {activeLecture.week && <Badge tone="brand">الأسبوع {activeLecture.week}</Badge>}
+                        {activeLecture.visibility === "private" && (
+                          <Badge tone="amber"><Lock className="size-3" /> محاضرة خاصة</Badge>
+                        )}
+                      </div>
+                      <FavoriteButton
+                        key={activeLecture.id}
+                        itemType="lecture"
+                        itemId={activeLecture.id}
+                        initialFavorited={favLectureSet.has(activeLecture.id)}
+                        label="حفظ بالمفضلة"
+                      />
                     </div>
                     <h2 className="text-xl font-extrabold text-slate-900">{activeLecture.title}</h2>
                     {activeLecture.description && (
@@ -573,6 +599,79 @@ export function StudentSubjectClient({
                           <Badge tone="slate">قيد الرصد</Badge>
                         )}
                       </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </Card>
+        </div>
+      )}
+
+      {/* توجيهات وتكليفات الدكتور */}
+      {tab === "tasks" && (
+        <div className="space-y-6">
+          {doctorNotes.length > 0 && (
+            <Card className="space-y-3 border-brand-200 bg-brand-50/40">
+              <h3 className="flex items-center gap-2 font-bold text-slate-900">
+                <Award className="size-5 text-brand-600" />
+                تقييمات وملاحظات الدكتور الخاصة بك
+              </h3>
+              <div className="space-y-3">
+                {doctorNotes.map((n) => (
+                  <div key={n.id} className="rounded-2xl border border-slate-100 bg-white p-4">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {n.badge && doctorBadgeMeta[n.badge] && (
+                        <Badge tone={doctorBadgeMeta[n.badge].tone}>{doctorBadgeMeta[n.badge].label}</Badge>
+                      )}
+                      {Number(n.bonus_points) > 0 && (
+                        <Badge tone="green">+{n.bonus_points} نقاط بونص</Badge>
+                      )}
+                    </div>
+                    {n.note && <p className="mt-2 text-sm text-slate-700">{n.note}</p>}
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
+
+          <Card>
+            <h3 className="flex items-center gap-2 font-bold text-slate-900">
+              <ClipboardList className="size-5 text-emerald-600" />
+              الواجبات والتكليفات المطلوبة
+            </h3>
+            {doctorTasks.length === 0 ? (
+              <p className="py-8 text-center text-sm text-slate-500">لا توجد تكليفات مخصصة لك حالياً.</p>
+            ) : (
+              <div className="mt-4 space-y-3">
+                {doctorTasks.map((tk) => {
+                  const st = taskStatusMap.get(tk.id);
+                  const statusText =
+                    st?.status === "completed"
+                      ? { label: "مكتمل ✓", tone: "green" as const }
+                      : st?.status === "needs_revision"
+                        ? { label: "يحتاج مراجعة", tone: "red" as const }
+                        : st?.status === "excused"
+                          ? { label: "معفى", tone: "brand" as const }
+                          : { label: "قيد المتابعة", tone: "amber" as const };
+                  return (
+                    <div key={tk.id} className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <h4 className="font-bold text-slate-900">{tk.title}</h4>
+                          {tk.description && <p className="mt-1 text-sm text-slate-600">{tk.description}</p>}
+                          <div className="mt-2 flex flex-wrap gap-2 text-xs text-slate-500">
+                            {tk.due_date && <span>تاريخ التسليم: {tk.due_date}</span>}
+                            {tk.max_points && <span>· الدرجة القصوى: {tk.max_points}</span>}
+                          </div>
+                        </div>
+                        <Badge tone={statusText.tone}>{statusText.label}</Badge>
+                      </div>
+                      {st?.feedback && (
+                        <p className="mt-2.5 rounded-xl bg-white p-2.5 text-xs text-slate-700">
+                          ملاحظة الدكتور: {st.feedback}
+                        </p>
+                      )}
                     </div>
                   );
                 })}

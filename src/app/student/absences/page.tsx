@@ -28,7 +28,7 @@ export default async function StudentAbsencesPage() {
 
   const [{ data: enrollments }, { data: sessions }, { data: records }, thresholds] = isDemo
     ? [
-        { data: demoSubjects.map((s) => ({ subject: { id: s.id, name: s.name, has_practical: s.has_practical } })) },
+        { data: demoSubjects.map((s) => ({ subject: { id: s.id, name: s.name, has_practical: s.has_practical, course_type: s.course_type ?? "theory" } })) },
         { data: demoSessions },
         { data: demoAttendanceRecords },
         demoThresholds,
@@ -36,7 +36,7 @@ export default async function StudentAbsencesPage() {
     : await Promise.all([
         supabase
           .from("enrollments")
-          .select("subject:subjects(id, name, has_practical)")
+          .select("subject:subjects(id, name, has_practical, course_type)")
           .eq("student_id", profile.id),
         supabase
           .from("attendance_sessions")
@@ -49,10 +49,10 @@ export default async function StudentAbsencesPage() {
         getAbsenceThresholds(supabase),
       ]);
 
-  type SubjectRow = { subject: { id: string; name: string; has_practical: boolean } | null };
+  type SubjectRow = { subject: { id: string; name: string; has_practical: boolean; course_type?: "theory" | "practical" } | null };
   const subjects = ((enrollments ?? []) as unknown as SubjectRow[])
     .map((e) => e.subject)
-    .filter((s): s is { id: string; name: string; has_practical: boolean } => s !== null);
+    .filter((s): s is { id: string; name: string; has_practical: boolean; course_type?: "theory" | "practical" } => s !== null);
 
   const allSessions = (sessions ?? []) as AttendanceSession[];
   const allRecords = (records ?? []) as AttendanceRecord[];
@@ -120,12 +120,17 @@ export default async function StudentAbsencesPage() {
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <Link
-                    href={`/student/subjects/${sub.id}`}
-                    className="text-lg font-bold text-slate-900 hover:text-brand-600"
-                  >
-                    {sub.name}
-                  </Link>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href={`/student/subjects/${sub.id}`}
+                      className="text-lg font-bold text-slate-900 hover:text-brand-600"
+                    >
+                      {sub.name}
+                    </Link>
+                    <Badge tone={sub.course_type === "practical" ? "green" : "brand"}>
+                      {sub.course_type === "practical" ? "عملي" : "نظري"}
+                    </Badge>
+                  </div>
                   <p className="mt-1 text-xs text-slate-500">
                     حضور: {sub.present} · غياب: {sub.absent} · إجازات: {sub.excused}
                   </p>

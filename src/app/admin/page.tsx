@@ -1,11 +1,25 @@
+import Link from "next/link";
 import type { Metadata } from "next";
-import { BookOpen, Check, GraduationCap, Library, Presentation, X } from "lucide-react";
+import {
+  Bell,
+  BookOpen,
+  CalendarDays,
+  Check,
+  GraduationCap,
+  Library,
+  Presentation,
+  Settings,
+  Sliders,
+  Upload,
+  Users,
+  X,
+} from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { AppShell, PageTitle } from "@/components/app-shell";
 import { Card, StatCard, Badge } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { setTeacherStatus } from "./actions";
-import { site } from "@/lib/site";
+import { Button, buttonClass } from "@/components/ui/button";
+import { setTeacherStatus, adminManageTeacher } from "./actions";
+import { academicTitles, site } from "@/lib/site";
 import { demoLectures, demoPendingTeachers, demoSubjects } from "@/lib/demo";
 
 export const metadata: Metadata = { title: "لوحة العمادة" };
@@ -16,8 +30,15 @@ export default async function AdminHome() {
   const count = (q: PromiseLike<{ count: number | null }>) => q.then((r) => r.count ?? 0);
 
   type StageStat = { stage_id: number; stage_name: string; students_count: number };
+  type SubOpt = {
+    id: string;
+    name: string;
+    stage_id: number;
+    course_type?: "theory" | "practical";
+    stages: { name: string } | null;
+  };
 
-  const [students, teachers, subjectsCount, lecturesCount, { data: teacherRows }, { data: stageStats }] = isDemo
+  const [students, teachers, subjectsCount, lecturesCount, { data: teacherRows }, { data: stageStats }, { data: allSubjectsRows }] = isDemo
     ? [
         320,
         18,
@@ -27,7 +48,8 @@ export default async function AdminHome() {
           data: demoPendingTeachers.map((t) => ({
             ...t,
             teacher_subjects: t.subjects.map((s) => ({
-              subjects: { name: s.name, stages: { name: s.stage } },
+              subject_id: "",
+              subjects: { id: "", name: s.name, course_type: "theory", stages: { name: s.stage } },
             })),
           })),
         },
@@ -40,6 +62,15 @@ export default async function AdminHome() {
             { stage_id: 5, stage_name: "المرحلة الخامسة", students_count: 54 },
           ] as StageStat[],
         },
+        {
+          data: demoSubjects.map((s) => ({
+            id: s.id,
+            name: s.name,
+            stage_id: s.stage_id,
+            course_type: s.course_type ?? "theory",
+            stages: { name: "المرحلة الرابعة" },
+          })) as SubOpt[],
+        },
       ]
     : await Promise.all([
         count(supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "student")),
@@ -48,13 +79,20 @@ export default async function AdminHome() {
         count(supabase.from("lectures").select("id", { count: "exact", head: true })),
         supabase
           .from("profiles")
-          .select("id, full_name, email, academic_title, teacher_status, created_at, teacher_subjects(subjects(name, stages(name)))")
+          .select("id, full_name, email, academic_title, teacher_status, created_at, teacher_subjects(subject_id, subjects(id, name, course_type, stages(name)))")
           .eq("role", "teacher")
           .order("created_at", { ascending: false }),
         supabase.rpc("get_students_by_stage"),
+        supabase
+          .from("subjects")
+          .select("id, name, stage_id, course_type, stages(name)")
+          .order("stage_id")
+          .order("course_type", { ascending: false })
+          .order("name"),
       ]);
 
   const stagesBreakdown = (stageStats ?? []) as StageStat[];
+  const subjectOptions = (allSubjectsRows ?? []) as unknown as SubOpt[];
 
   type T = {
     id: string;
@@ -63,7 +101,10 @@ export default async function AdminHome() {
     academic_title: string | null;
     teacher_status: "pending" | "approved" | "rejected";
     created_at: string;
-    teacher_subjects: { subjects: { name: string; stages: { name: string } | null } | null }[];
+    teacher_subjects: {
+      subject_id: string;
+      subjects: { id: string; name: string; course_type?: "theory" | "practical"; stages: { name: string } | null } | null;
+    }[];
   };
   const all = (teacherRows ?? []) as unknown as T[];
   const pending = all.filter((t) => t.teacher_status === "pending");
@@ -75,52 +116,148 @@ export default async function AdminHome() {
     pending: <Badge tone="amber">بانتظار الموافقة</Badge>,
   };
 
-  const TeacherRow = ({ t }: { t: T }) => (
-    <div className="flex flex-col gap-4 border-b border-slate-100 py-4 last:border-0 md:flex-row md:items-center md:justify-between">
-      <div>
-        <div className="flex items-center gap-2">
-          <p className="font-semibold text-slate-900">{t.academic_title} {t.full_name}</p>
-          {statusBadge[t.teacher_status]}
+  const deanShortcuts = [
+    { href: "/admin/students", label: "شؤون الطلاب والإنذارات", desc: "ترقية المرحلة، الشعَب، الحالة الأكاديمية، وتنبيهات العمادة", icon: Users, tone: "bg-blue-50 text-blue-600" },
+    { href: "/admin/subjects", label: "المواد (نظري + عملي)", desc: "إدارة المواد المستقلة عبر المراحل الخمس", icon: Library, tone: "bg-emerald-50 text-emerald-600" },
+    { href: "/admin/schedule", label: "الجدول الأسبوعي الرسمي", desc: "بناء ونشر جداول المحاضرات والعيادات لكل مرحلة", icon: CalendarDays, tone: "bg-violet-50 text-violet-600" },
+    { href: "/admin/announcements", label: "التبليغات الرسمية", desc: "توجيه إعلانات شاملة لكل الكلية أو لمرحلة", icon: Bell, tone: "bg-amber-50 text-amber-600" },
+    { href: "/admin/import", label: "استيراد الملازم", desc: "رفع حزم ملازم أو روابط تيليغرام لأي مادة", icon: Upload, tone: "bg-cyan-50 text-cyan-600" },
+    { href: "/admin/settings", label: "التخصيصات الضخمة والأمان", desc: "تعميم أعلى الموقع، حدود الغياب والنجاح، وأمان vdovvt4", icon: Settings, tone: "bg-rose-50 text-rose-600" },
+  ];
+
+  const TeacherRow = ({ t }: { t: T }) => {
+    const assignedIds = new Set(t.teacher_subjects.map((ts) => ts.subject_id || ts.subjects?.id).filter(Boolean));
+    return (
+      <div className="border-b border-slate-100 py-5 last:border-0">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="font-semibold text-slate-900">{t.academic_title} {t.full_name}</p>
+              {statusBadge[t.teacher_status]}
+            </div>
+            <p className="text-sm text-slate-500" dir="ltr">{t.email}</p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {t.teacher_subjects.map((ts, i) => ts.subjects && (
+                <Badge key={i} tone={ts.subjects.course_type === "practical" ? "green" : "slate"}>
+                  {ts.subjects.name} · {ts.subjects.stages?.name}
+                </Badge>
+              ))}
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {t.teacher_status !== "approved" && (
+              <form action={setTeacherStatus}>
+                <input type="hidden" name="teacher_id" value={t.id} />
+                <input type="hidden" name="status" value="approved" />
+                <Button size="sm"><Check className="size-4" /> موافقة وتوثيق</Button>
+              </form>
+            )}
+            {t.teacher_status !== "rejected" && (
+              <form action={setTeacherStatus}>
+                <input type="hidden" name="teacher_id" value={t.id} />
+                <input type="hidden" name="status" value="rejected" />
+                <Button size="sm" variant="danger"><X className="size-4" /> {t.teacher_status === "approved" ? "إلغاء التوثيق" : "رفض"}</Button>
+              </form>
+            )}
+          </div>
         </div>
-        <p className="text-sm text-slate-500" dir="ltr">{t.email}</p>
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {t.teacher_subjects.map((ts, i) => ts.subjects && (
-            <Badge key={i} tone="slate">{ts.subjects.name} · {ts.subjects.stages?.name}</Badge>
-          ))}
-        </div>
-      </div>
-      <div className="flex gap-2">
-        {t.teacher_status !== "approved" && (
-          <form action={setTeacherStatus}>
+
+        {/* تخصيص المواد واللقب العلمي للأستاذ من العمادة */}
+        <details className="mt-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3">
+          <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-bold text-brand-700">
+            <span className="flex items-center gap-1.5">
+              <Sliders className="size-3.5" /> تخصيص اللقب العلمي والمواد المسندة للأستاذ (صلاحية العمادة)
+            </span>
+            <span className="text-slate-400">تعديل ⌄</span>
+          </summary>
+
+          <form action={adminManageTeacher} className="mt-4 space-y-4">
             <input type="hidden" name="teacher_id" value={t.id} />
-            <input type="hidden" name="status" value="approved" />
-            <Button size="sm"><Check className="size-4" /> موافقة</Button>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="label">حالة الحساب</label>
+                <select name="status" defaultValue={t.teacher_status} className="input">
+                  <option value="approved">موثّق</option>
+                  <option value="pending">بانتظار الموافقة</option>
+                  <option value="rejected">مرفوض</option>
+                </select>
+              </div>
+              <div>
+                <label className="label">اللقب العلمي</label>
+                <select name="academic_title" defaultValue={t.academic_title ?? ""} className="input">
+                  <option value="">— اختر —</option>
+                  {academicTitles.map((ttl) => (
+                    <option key={ttl} value={ttl}>{ttl}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <p className="label">المواد المسندة (النظري والعملي مفصولان)</p>
+              <div className="grid max-h-48 gap-2 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 sm:grid-cols-2 lg:grid-cols-3">
+                {subjectOptions.map((sub) => (
+                  <label key={sub.id} className="flex items-center gap-2 text-xs text-slate-700">
+                    <input
+                      type="checkbox"
+                      name="subject_ids"
+                      value={sub.id}
+                      defaultChecked={assignedIds.has(sub.id)}
+                      className="size-3.5 accent-brand-600"
+                    />
+                    <span className="truncate">
+                      {sub.name} <span className="text-slate-400">({sub.stages?.name})</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <Button type="submit" size="sm">حفظ تخصيصات الأستاذ</Button>
+            </div>
           </form>
-        )}
-        {t.teacher_status !== "rejected" && (
-          <form action={setTeacherStatus}>
-            <input type="hidden" name="teacher_id" value={t.id} />
-            <input type="hidden" name="status" value="rejected" />
-            <Button size="sm" variant="danger"><X className="size-4" /> {t.teacher_status === "approved" ? "إلغاء التوثيق" : "رفض"}</Button>
-          </form>
-        )}
+        </details>
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <AppShell profile={profile}>
-      <PageTitle title="لوحة العمادة" subtitle={`${site.college} · ${site.university}`} />
+      <PageTitle title="مركز تحكم العمادة الشامل" subtitle={`${site.college} · ${site.university} — صلاحيات إدارية وأكاديمية كاملة`}>
+        <Link href="/admin/settings" className={buttonClass("primary", "md", "rounded-2xl shadow-soft")}>
+          <Settings className="size-4" /> إعدادات وتخصيصات الكلية
+        </Link>
+      </PageTitle>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="إجمالي الطلاب" value={students} icon={<GraduationCap className="size-6" />} />
         <StatCard label="الأساتذة الموثّقون" value={teachers} icon={<Presentation className="size-6" />} />
-        <StatCard label="المواد" value={subjectsCount} icon={<Library className="size-6" />} />
+        <StatCard label="المواد (نظري + عملي)" value={subjectsCount} icon={<Library className="size-6" />} />
         <StatCard label="المحاضرات" value={lecturesCount} icon={<BookOpen className="size-6" />} />
       </div>
 
+      {/* بوابات تحكم العمادة السريعة */}
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {deanShortcuts.map(({ href, label, desc, icon: Icon, tone }) => (
+          <Link key={href} href={href} className="group block">
+            <Card className="h-full transition hover:-translate-y-1 hover:border-brand-300 hover:shadow-lg">
+              <div className="flex items-start gap-3.5">
+                <span className={`grid size-11 shrink-0 place-items-center rounded-2xl ${tone}`}>
+                  <Icon className="size-5" />
+                </span>
+                <div>
+                  <h3 className="font-bold text-slate-900 group-hover:text-brand-700">{label}</h3>
+                  <p className="mt-1 text-xs leading-5 text-slate-500">{desc}</p>
+                </div>
+              </div>
+            </Card>
+          </Link>
+        ))}
+      </div>
+
       {stagesBreakdown.length > 0 && (
-        <Card className="mt-6">
+        <Card className="mt-8">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold text-slate-900">توزيع الطلاب حسب المراحل الدراسية</h2>
             <Badge tone="brand">المجموع: {students} طالب</Badge>
@@ -143,7 +280,7 @@ export default async function AdminHome() {
         </Card>
       )}
 
-      <Card id="teachers" className="mt-10">
+      <Card id="teachers" className="mt-8">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold text-slate-900">طلبات توثيق الأساتذة</h2>
           {pending.length > 0 && <Badge tone="amber">{pending.length} طلب جديد</Badge>}
@@ -157,7 +294,7 @@ export default async function AdminHome() {
 
       {others.length > 0 && (
         <Card className="mt-6">
-          <h2 className="text-lg font-bold text-slate-900">جميع الأساتذة</h2>
+          <h2 className="text-lg font-bold text-slate-900">جميع الأساتذة وإسناد المواد ({others.length})</h2>
           <div className="mt-2">{others.map((t) => <TeacherRow key={t.id} t={t} />)}</div>
         </Card>
       )}

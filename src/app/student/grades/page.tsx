@@ -22,14 +22,14 @@ export default async function StudentGradesPage() {
 
   const [{ data: enrollments }, { data: gradeItems }, { data: grades }] = isDemo
     ? [
-        { data: demoSubjects.map((s) => ({ subject: { id: s.id, name: s.name } })) },
+        { data: demoSubjects.map((s) => ({ subject: { id: s.id, name: s.name, course_type: s.course_type ?? "theory" } })) },
         { data: demoGradeItems },
         { data: demoGrades },
       ]
     : await Promise.all([
         supabase
           .from("enrollments")
-          .select("subject:subjects(id, name)")
+          .select("subject:subjects(id, name, course_type)")
           .eq("student_id", profile.id),
         supabase
           .from("grade_items")
@@ -42,10 +42,10 @@ export default async function StudentGradesPage() {
           .eq("student_id", profile.id),
       ]);
 
-  type SubjectRow = { subject: { id: string; name: string } | null };
+  type SubjectRow = { subject: { id: string; name: string; course_type?: "theory" | "practical" } | null };
   const subjects = ((enrollments ?? []) as unknown as SubjectRow[])
     .map((e) => e.subject)
-    .filter((s): s is { id: string; name: string } => s !== null);
+    .filter((s): s is { id: string; name: string; course_type?: "theory" | "practical" } => s !== null);
 
   const items = (gradeItems ?? []) as GradeItem[];
   const myGrades = (grades ?? []) as Grade[];
@@ -95,12 +95,17 @@ export default async function StudentGradesPage() {
         {subjectCards.map((sub) => (
           <Card key={sub.id} className="space-y-4">
             <div className="flex items-start justify-between gap-2">
-              <Link
-                href={`/student/subjects/${sub.id}`}
-                className="text-lg font-bold text-slate-900 hover:text-brand-600"
-              >
-                {sub.name}
-              </Link>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  href={`/student/subjects/${sub.id}`}
+                  className="text-lg font-bold text-slate-900 hover:text-brand-600"
+                >
+                  {sub.name}
+                </Link>
+                <Badge tone={sub.course_type === "practical" ? "green" : "brand"}>
+                  {sub.course_type === "practical" ? "عملي" : "نظري"}
+                </Badge>
+              </div>
               {sub.pct !== null ? (
                 <Badge tone={sub.pct >= 50 ? "green" : "red"}>
                   {sub.earned} / {sub.max} ({sub.pct}%)

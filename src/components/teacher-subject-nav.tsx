@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ArrowRight, Bell, BookOpen, CalendarCheck, ChartColumn, MessageSquare } from "lucide-react";
+import { ArrowRight, Bell, BookOpen, CalendarCheck, ChartColumn, MessageSquare, Users } from "lucide-react";
 import { Badge } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import type { CourseType } from "@/lib/types";
 
 type Tab = "lectures" | "attendance" | "grades" | "announcements" | "messages";
 
@@ -9,12 +10,14 @@ export function TeacherSubjectNav({
   subjectId,
   subjectName,
   stageName,
+  courseType,
   enrolledCount,
   active,
 }: {
   subjectId: string;
   subjectName: string;
   stageName?: string | null;
+  courseType?: CourseType | null;
   enrolledCount?: number;
   active: Tab;
 }) {
@@ -26,16 +29,32 @@ export function TeacherSubjectNav({
     { key: "messages", label: "رسائل الطلاب", href: `/teacher/subjects/${subjectId}/messages`, icon: MessageSquare },
   ];
 
+  const isPractical = courseType === "practical";
+
   return (
     <div className="mb-8">
-      <Link href="/teacher" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-brand-600">
-        <ArrowRight className="size-4" />
-        العودة إلى لوحة الأستاذ
-      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link href="/teacher" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-brand-600">
+          <ArrowRight className="size-4" />
+          العودة إلى لوحة الأستاذ
+        </Link>
+        <Link
+          href={`/teacher/students?subject=${subjectId}`}
+          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-600 hover:text-white"
+        >
+          <Users className="size-3.5" />
+          تخصيصات الدكتور على طلاب هذه المادة ←
+        </Link>
+      </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-bold text-slate-900 md:text-3xl">{subjectName}</h1>
         {stageName && <Badge tone="brand">{stageName}</Badge>}
+        {courseType && (
+          <Badge tone={isPractical ? "green" : "brand"}>
+            {isPractical ? "عملي / عيادة مستقلة" : "نظري مستقل"}
+          </Badge>
+        )}
         {typeof enrolledCount === "number" && <Badge tone="slate">{enrolledCount} طالب</Badge>}
       </div>
 

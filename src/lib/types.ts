@@ -3,6 +3,9 @@ export type TeacherStatus = "pending" | "approved" | "rejected";
 export type LectureVisibility = "public" | "private";
 export type AttendanceStatus = "present" | "absent" | "excused" | "late";
 export type GradeCategory = "daily" | "monthly" | "practical" | "midterm" | "final";
+export type CourseType = "theory" | "practical";
+export type AccountStatus = "active" | "warned" | "suspended" | "excused";
+export type DoctorBadgeType = "star" | "clinical" | "attention" | "research";
 
 export interface NotificationPrefs {
   announcements: boolean;
@@ -21,6 +24,8 @@ export interface Profile {
   stage_id: number | null;
   section: string | null;
   teacher_status: TeacherStatus | null;
+  account_status?: AccountStatus | null;
+  dean_note?: string | null;
   bio?: string | null;
   notification_prefs?: NotificationPrefs | null;
   onboarded: boolean;
@@ -38,6 +43,8 @@ export interface Subject {
   name: string;
   name_en?: string | null;
   has_practical: boolean;
+  course_type?: CourseType;
+  parent_subject_id?: string | null;
 }
 
 export interface LectureFile {
@@ -146,4 +153,72 @@ export interface SubjectMessage {
   sender_id: string;
   body: string;
   created_at: string;
+}
+
+export interface FavoriteItem {
+  id: string;
+  user_id: string;
+  item_type: "subject" | "lecture";
+  subject_id: string | null;
+  lecture_id: string | null;
+  created_at: string;
+}
+
+export interface CollegeScheduleItem {
+  id: string;
+  stage_id: number;
+  subject_id: string | null;
+  subject_name: string;
+  course_type: CourseType;
+  section: string | null;
+  day_of_week: "الأحد" | "الإثنين" | "الثلاثاء" | "الأربعاء" | "الخميس";
+  time_slot: string;
+  room: string;
+  instructor_name: string | null;
+  created_at: string;
+}
+
+export interface CollegeConfig {
+  academic_year: string;
+  semester: string;
+  allow_registration: boolean;
+  auto_approve_teachers: boolean;
+  allow_student_messages: boolean;
+  allow_downloads: boolean;
+  pass_grade: number;
+  maintenance_banner: string;
+  dean_message: string;
+}
+
+export interface TeacherStudentNote {
+  id: string;
+  subject_id: string;
+  teacher_id: string;
+  student_id: string;
+  badge: DoctorBadgeType | null;
+  bonus_points: number;
+  note: string | null;
+  visible_to_student: boolean;
+  updated_at: string;
+}
+
+export interface DoctorTask {
+  id: string;
+  subject_id: string;
+  teacher_id: string;
+  target_section: string | null;
+  target_student_id: string | null;
+  title: string;
+  description: string | null;
+  due_date: string | null;
+  max_points: number | null;
+  created_at: string;
+}
+
+export interface DoctorTaskStatus {
+  task_id: string;
+  student_id: string;
+  status: "pending" | "completed" | "needs_revision" | "excused";
+  feedback: string | null;
+  updated_at: string;
 }

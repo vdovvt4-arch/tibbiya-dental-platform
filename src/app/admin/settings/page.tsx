@@ -1,21 +1,36 @@
 import type { Metadata } from "next";
-import { History, Settings } from "lucide-react";
+import { Building2, History, KeyRound, Settings, ShieldCheck } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { getAbsenceThresholds } from "@/lib/absence";
+import { getCollegeConfig } from "@/lib/college";
 import { AppShell, PageTitle } from "@/components/app-shell";
 import { Badge, Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { demoThresholds } from "@/lib/demo";
-import { updateAbsenceThresholds } from "./actions";
+import { sections as defaultSections } from "@/lib/site";
+import { updateAbsenceThresholds, updateCollegeConfig, updateDeanQuickPin } from "./actions";
 
-export const metadata: Metadata = { title: "الإعدادات وسجل التدقيق" };
+export const metadata: Metadata = { title: "تخصيصات العمادة وسجل التدقيق" };
 
 export default async function AdminSettingsPage() {
   const { supabase, profile, isDemo } = await requireUser("admin");
 
-  const [thresholds, { data: logs }] = isDemo
+  const [thresholds, collegeCfg, { data: secRow }, { data: quickRow }, { data: logs }] = isDemo
     ? [
         demoThresholds,
+        await getCollegeConfig(supabase).catch(() => ({
+          academic_year: "2026 - 2027",
+          semester: "العام الدراسي الكامل",
+          allow_registration: true,
+          auto_approve_teachers: false,
+          allow_student_messages: true,
+          allow_downloads: true,
+          pass_grade: 50,
+          maintenance_banner: "",
+          dean_message: "مرحباً بكم في منصة طبية",
+        })),
+        { data: { value: defaultSections } },
+        { data: { value: { enabled: true, requires_pin: false } } },
         {
           data: [
             {
@@ -27,26 +42,25 @@ export default async function AdminSettingsPage() {
               old_record: { score: 17 },
               created_at: "2026-12-06T15:10:00Z",
             },
-            {
-              id: 2,
-              actor_id: "00000000-0000-0000-0000-000000000002",
-              action: "INSERT",
-              table_name: "attendance_records",
-              record: { status: "absent", method: "manual" },
-              old_record: null,
-              created_at: "2026-12-06T12:00:00Z",
-            },
           ],
         },
       ]
     : await Promise.all([
         getAbsenceThresholds(supabase),
+        getCollegeConfig(supabase),
+        supabase.from("app_settings").select("value").eq("key", "sections").maybeSingle(),
+        supabase.from("app_settings").select("value").eq("key", "dean_quick_login").maybeSingle(),
         supabase
           .from("audit_logs")
           .select("id, actor_id, action, table_name, record, old_record, created_at")
           .order("created_at", { ascending: false })
           .limit(50),
       ]);
+
+  const sectionsList = Array.isArray(secRow?.value)
+    ? (secRow.value as string[])
+    : [...defaultSections];
+  const requiresPin = Boolean((quickRow?.value as { requires_pin?: boolean } | null)?.requires_pin);
 
   const actorIds = Array.from(
     new Set((logs ?? []).map((l) => l.actor_id).filter((id): id is string => !!id)),
@@ -73,102 +87,171 @@ export default async function AdminSettingsPage() {
   return (
     <AppShell profile={profile}>
       <PageTitle
-        title="إعدادات الكلية وسجل التدقيق"
-        subtitle="ضبط حدود إنذارات الغياب ومراقبة التعديلات على الدرجات والحضور"
+        title="تخصيصات العمادة الشاملة وسجل التدقيق"
+        subtitle="التحكم الكامل بهوية الكلية، السياسات، التعميم العاجل، حدود الغياب، وأمان حساب العمادة"
       />
 
-      <Card className="mb-8 max-w-xl">
+      {/* تخصيصات الكلية الشاملة */}
+      <Card className="mb-8 border-brand-200">
         <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
-          <Settings className="size-5 text-brand-600" />
-          حدود إنذارات الغياب في المادة الواحدة
+          <Building2 className="size-5 text-brand-600" />
+          إعدادات الكلية والسياسات الأكاديمية (صلاحية العمادة حصراً)
         </h2>
-        <p className="mt-1 text-xs text-slate-500">
-          عند وصول الطالب للحد يُرسل له إشعار تلقائي وتظهر علامة الإنذار للأستاذ والطالب.
-        </p>
+        <form action={updateCollegeConfig} className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div>
+            <label className="label">العام الدراسي النشط</label>
+            <input name="academic_year" defaultValue={collegeCfg.academic_year} className="input" />
+          </div>
+          <div>
+            <label className="label">الفصل الدراسي</label>
+            <input name="semester" defaultValue={collegeCfg.semester} className="input" />
+          </div>
+          <div>
+            <label className="label">درجة النجاح الدنيا (%)</label>
+            <input type="number" name="pass_grade" min={30} max={90} defaultValue={collegeCfg.pass_grade} className="input" />
+          </div>
 
-        <form action={updateAbsenceThresholds} className="mt-4 grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="label">عدد الغيابات للإنذار الأولي</label>
+          <div className="sm:col-span-2 lg:col-span-3">
+            <label className="label">الشُعب الدراسية المعتمدة (مفصولة بفاصلة)</label>
+            <input name="sections_raw" dir="ltr" defaultValue={sectionsList.join(", ")} className="input text-left" />
+          </div>
+
+          <div className="sm:col-span-2 lg:col-span-3">
+            <label className="label">شريط التعميم العاجل أعلى كل صفحات المنصة (اتركه فارغاً لإخفائه)</label>
             <input
-              type="number"
-              name="first_warning"
-              min={1}
-              max={30}
-              defaultValue={thresholds.first_warning}
+              name="maintenance_banner"
+              defaultValue={collegeCfg.maintenance_banner}
+              placeholder="مثال: تنويه من العمادة — تبدأ الامتحانات العملية يوم الأحد الساعة 8:30 صباحاً"
               className="input"
             />
           </div>
-          <div>
-            <label className="label">عدد الغيابات للإنذار النهائي</label>
-            <input
-              type="number"
-              name="final_warning"
-              min={2}
-              max={50}
-              defaultValue={thresholds.final_warning}
-              className="input"
-            />
+
+          <div className="sm:col-span-2 lg:col-span-3">
+            <label className="label">رسالة عميد الكلية</label>
+            <textarea name="dean_message" rows={2} defaultValue={collegeCfg.dean_message} className="input" />
           </div>
-          <div className="sm:col-span-2 flex justify-end">
-            <Button type="submit">حفظ الإعدادات</Button>
+
+          <div className="sm:col-span-2 lg:col-span-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 pt-1">
+            {[
+              { name: "allow_registration", label: "السماح بالتسجيل للجدد", checked: collegeCfg.allow_registration },
+              { name: "auto_approve_teachers", label: "توثيق الأساتذة تلقائياً", checked: collegeCfg.auto_approve_teachers },
+              { name: "allow_student_messages", label: "تفعيل مراسلة الدكاترة", checked: collegeCfg.allow_student_messages },
+              { name: "allow_downloads", label: "السماح بتنزيل الملازم", checked: collegeCfg.allow_downloads },
+            ].map((opt) => (
+              <label key={opt.name} className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700">
+                <input type="checkbox" name={opt.name} defaultChecked={opt.checked} className="size-4 accent-brand-600" />
+                {opt.label}
+              </label>
+            ))}
+          </div>
+
+          <div className="sm:col-span-2 lg:col-span-3 flex justify-end">
+            <Button type="submit">حفظ تخصيصات الكلية</Button>
           </div>
         </form>
       </Card>
 
+      <div className="mb-8 grid gap-6 lg:grid-cols-2">
+        {/* حدود الغيابات */}
+        <Card>
+          <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
+            <Settings className="size-5 text-brand-600" />
+            حدود إنذارات الغياب في المادة الواحدة
+          </h2>
+          <p className="mt-1 text-xs text-slate-500">
+            تُطبق بشكل منفصل على كل مادة نظرية وكل مختبر عملي وتصدر إشعاراً فورياً للطالب.
+          </p>
+
+          <form action={updateAbsenceThresholds} className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="label">عدد الغيابات للإنذار الأولي</label>
+              <input type="number" name="first_warning" min={1} max={30} defaultValue={thresholds.first_warning} className="input" />
+            </div>
+            <div>
+              <label className="label">عدد الغيابات للإنذار النهائي</label>
+              <input type="number" name="final_warning" min={2} max={50} defaultValue={thresholds.final_warning} className="input" />
+            </div>
+            <div className="sm:col-span-2 flex justify-end">
+              <Button type="submit">حفظ حدود الغياب</Button>
+            </div>
+          </form>
+        </Card>
+
+        {/* أمان الدخول المباشر لـ vdovvt4 */}
+        <Card>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
+              <KeyRound className="size-5 text-brand-600" />
+              أمان حساب العمادة المباشر (vdovvt4)
+            </h2>
+            <Badge tone={requiresPin ? "green" : "amber"}>
+              {requiresPin ? "محمي برمز PIN" : "دخول مباشر فوري"}
+            </Badge>
+          </div>
+          <p className="mt-1 text-xs leading-5 text-slate-500">
+            حالياً كتابة <code className="rounded bg-slate-100 px-1.5 font-mono">vdovvt4</code> في البريد الإلكتروني تدخلك مباشرة لحساب العمادة. يمكنك إضافة رمز PIN لحمايته لاحقاً.
+          </p>
+
+          <form action={updateDeanQuickPin} className="mt-4 flex flex-wrap items-end gap-2">
+            <input type="hidden" name="mode" value="set" />
+            <div className="min-w-44 flex-1">
+              <label className="label">تعيين / تغيير رمز PIN (اختياري)</label>
+              <input name="pin" type="password" minLength={4} placeholder="4 أرقام أو أحرف فأكثر" className="input" />
+            </div>
+            <Button type="submit" variant="primary">حفظ PIN</Button>
+          </form>
+
+          {requiresPin && (
+            <form action={updateDeanQuickPin} className="mt-3">
+              <input type="hidden" name="mode" value="clear" />
+              <Button type="submit" size="sm" variant="white">
+                <ShieldCheck className="size-4" /> إزالة رمز PIN وإعادة الدخول المباشر الفوري
+              </Button>
+            </form>
+          )}
+        </Card>
+      </div>
+
+      {/* سجل التدقيق */}
       <Card>
         <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
           <History className="size-5 text-brand-600" />
-          سجل التدقيق الأمني (آخر 50 حركة)
+          سجل التدقيق (آخر 50 تعديلاً)
         </h2>
-        <p className="mt-1 text-xs text-slate-500">
-          يُسجّل النظام تلقائياً كل إضافة أو تعديل أو حذف على الدرجات والحضور.
-        </p>
-
-        {(logs ?? []).length === 0 ? (
-          <p className="py-10 text-center text-sm text-slate-400">لا توجد عمليات مسجلة بعد.</p>
+        {!logs || logs.length === 0 ? (
+          <p className="py-8 text-center text-sm text-slate-500">لا توجد تعديلات مسجلة بعد.</p>
         ) : (
           <div className="mt-4 overflow-x-auto">
             <table className="w-full text-right text-sm">
-              <thead className="bg-slate-50 text-xs font-bold text-slate-600">
+              <thead className="border-b border-slate-200 text-xs text-slate-500">
                 <tr>
-                  <th className="px-4 py-3">الوقت</th>
-                  <th className="px-4 py-3">المُنفّذ</th>
-                  <th className="px-4 py-3">العملية</th>
-                  <th className="px-4 py-3">الجدول</th>
-                  <th className="px-4 py-3">التفاصيل</th>
+                  <th className="py-2.5 pl-4">الوقت</th>
+                  <th className="py-2.5 pl-4">المنفّذ</th>
+                  <th className="py-2.5 pl-4">العملية</th>
+                  <th className="py-2.5 pl-4">الجدول</th>
+                  <th className="py-2.5">التفاصيل</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {(logs ?? []).map((log) => {
-                  const rec = (log.record ?? log.old_record ?? {}) as Record<string, unknown>;
-                  const summary =
-                    log.table_name === "grades"
-                      ? `الدرجة: ${rec.score ?? "—"}`
-                      : `الحالة: ${rec.status ?? "—"} (${rec.method ?? ""})`;
-
-                  return (
-                    <tr key={log.id} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-2.5 text-xs text-slate-500">
-                        {new Date(log.created_at).toLocaleDateString("ar-IQ", {
-                          month: "short",
-                          day: "numeric",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
-                      </td>
-                      <td className="px-4 py-2.5 font-medium text-slate-900">
-                        {log.actor_id ? actorMap.get(log.actor_id) ?? "مستخدم" : "النظام"}
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <Badge tone={actionTone[log.action] ?? "slate"}>{log.action}</Badge>
-                      </td>
-                      <td className="px-4 py-2.5 text-slate-700">
-                        {tableLabel[log.table_name] ?? log.table_name}
-                      </td>
-                      <td className="px-4 py-2.5 text-xs text-slate-500">{summary}</td>
-                    </tr>
-                  );
-                })}
+                {logs.map((log) => (
+                  <tr key={log.id}>
+                    <td className="whitespace-nowrap py-2.5 pl-4 text-xs text-slate-500">
+                      {new Date(log.created_at).toLocaleString("ar-IQ")}
+                    </td>
+                    <td className="py-2.5 pl-4 font-medium text-slate-800">
+                      {log.actor_id ? actorMap.get(log.actor_id) ?? "—" : "النظام"}
+                    </td>
+                    <td className="py-2.5 pl-4">
+                      <Badge tone={actionTone[log.action] ?? "slate"}>{log.action}</Badge>
+                    </td>
+                    <td className="py-2.5 pl-4 text-slate-700">
+                      {tableLabel[log.table_name] ?? log.table_name}
+                    </td>
+                    <td className="py-2.5 font-mono text-xs text-slate-500" dir="ltr">
+                      {JSON.stringify(log.record ?? log.old_record).slice(0, 90)}
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>

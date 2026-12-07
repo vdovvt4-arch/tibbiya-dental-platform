@@ -7,6 +7,7 @@ import { DesktopSidebar, MobileBottomNav, MobileDrawerButton } from "@/component
 import { signOut } from "@/app/auth/actions";
 import { createClient } from "@/lib/supabase/server";
 import { demoNotifications, isDemoAvailable } from "@/lib/demo";
+import { getCollegeConfig } from "@/lib/college";
 import { dict } from "@/lib/i18n";
 import { getServerLang } from "@/lib/i18n-server";
 import { cn } from "@/lib/utils";
@@ -26,15 +27,20 @@ export async function AppShell({
   const demoMode = isDemoAvailable();
 
   let notifications: NotificationItem[] = demoNotifications;
+  let bannerText = "";
   if (!demoMode) {
     const supabase = await createClient();
-    const { data } = await supabase
-      .from("notifications")
-      .select("id, user_id, title, body, link, read_at, created_at")
-      .eq("user_id", profile.id)
-      .order("created_at", { ascending: false })
-      .limit(12);
+    const [{ data }, collegeCfg] = await Promise.all([
+      supabase
+        .from("notifications")
+        .select("id, user_id, title, body, link, read_at, created_at")
+        .eq("user_id", profile.id)
+        .order("created_at", { ascending: false })
+        .limit(12),
+      getCollegeConfig(supabase),
+    ]);
     notifications = (data ?? []) as NotificationItem[];
+    bannerText = collegeCfg.maintenance_banner?.trim() ?? "";
   }
 
   return (
@@ -126,6 +132,12 @@ export async function AppShell({
               </form>
             </div>
           </header>
+
+          {bannerText && (
+            <div className="border-b border-amber-200 bg-gradient-to-l from-amber-50 to-orange-50 px-4 py-2.5 text-center text-xs font-bold text-amber-900 sm:text-sm">
+              📢 تعميم عاجل من عمادة الكلية: {bannerText}
+            </div>
+          )}
 
           <main className="flex-1 p-4 pb-24 sm:p-6 sm:pb-24 md:p-8 md:pb-8">{children}</main>
         </div>

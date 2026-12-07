@@ -16,7 +16,7 @@ export default async function OnboardingPage() {
 
   const [{ data: stages }, { data: subjects }] = await Promise.all([
     supabase.from("stages").select("id, name").order("id"),
-    supabase.from("subjects").select("id, stage_id, name, has_practical").order("name"),
+    supabase.from("subjects").select("id, stage_id, name, has_practical, course_type").order("name"),
   ]);
 
   return (

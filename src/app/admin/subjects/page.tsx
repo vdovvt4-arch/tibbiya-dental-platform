@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { Plus, Trash2 } from "lucide-react";
+import { BookOpen, FlaskConical, Plus, Trash2 } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { AppShell, PageTitle } from "@/components/app-shell";
 import { Badge, Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { demoStages, demoSubjects } from "@/lib/demo";
-import { adminCreateSubject, adminDeleteSubject, adminTogglePractical } from "./actions";
+import { adminCreateSubject, adminDeleteSubject, adminToggleCourseType } from "./actions";
 
 export const metadata: Metadata = { title: "إدارة المواد والمراحل" };
 
@@ -21,7 +21,7 @@ export default async function AdminSubjectsPage() {
             stage_id: s.stage_id,
             name: s.name,
             name_en: s.name_en ?? null,
-            has_practical: s.has_practical,
+            course_type: s.course_type ?? "theory",
             enrollments: [{ count: s.enrolledCount }],
             teacher_subjects: [
               { profiles: { full_name: s.teacherName, academic_title: null, teacher_status: "approved" } },
@@ -34,8 +34,9 @@ export default async function AdminSubjectsPage() {
         supabase
           .from("subjects")
           .select(
-            "id, stage_id, name, name_en, has_practical, enrollments(count), teacher_subjects(profiles(full_name, academic_title, teacher_status))",
+            "id, stage_id, name, name_en, course_type, enrollments(count), teacher_subjects(profiles(full_name, academic_title, teacher_status))",
           )
+          .order("course_type", { ascending: false })
           .order("name"),
       ]);
 
@@ -44,7 +45,7 @@ export default async function AdminSubjectsPage() {
     stage_id: number;
     name: string;
     name_en?: string | null;
-    has_practical: boolean;
+    course_type?: "theory" | "practical";
     enrollments: { count: number }[];
     teacher_subjects: {
       profiles: { full_name: string | null; academic_title: string | null; teacher_status: string | null } | null;
@@ -56,8 +57,8 @@ export default async function AdminSubjectsPage() {
   return (
     <AppShell profile={profile}>
       <PageTitle
-        title="المواد والمراحل الدراسية"
-        subtitle="إضافة المواد وتعديلها؛ أي مادة جديدة يُسجَّل فيها طلاب المرحلة تلقائياً"
+        title="المواد والمراحل الدراسية (عزل النظري والعملي)"
+        subtitle="كل مادة نظرية وكل مختبر/عيادة عملية تعتبر مادة مستقلة بذاتها بتدريس وحضور ودرجات منفصلة"
       />
 
       <Card className="mb-8 border-brand-200">
@@ -82,11 +83,15 @@ export default async function AdminSubjectsPage() {
             <label className="label">اسم المادة (English)</label>
             <input name="name_en" dir="ltr" placeholder="e.g. Dental Implantology" className="input text-left" />
           </div>
-          <div className="flex flex-col justify-end gap-3 lg:col-span-2">
-            <label className="flex items-center gap-2 text-sm text-slate-700">
-              <input type="checkbox" name="has_practical" defaultChecked className="size-4 accent-brand-600" />
-              تحتوي جزءاً عملياً
-            </label>
+          <div>
+            <label className="label">نوع المادة</label>
+            <select name="creation_mode" defaultValue="both" className="input">
+              <option value="both">نظري + عملي (مادتين منفصلتين)</option>
+              <option value="theory">نظري فقط</option>
+              <option value="practical">عملي / عيادة فقط</option>
+            </select>
+          </div>
+          <div className="flex items-end">
             <Button type="submit" className="w-full">إضافة المادة</Button>
           </div>
         </form>
@@ -95,17 +100,24 @@ export default async function AdminSubjectsPage() {
       <div className="space-y-6">
         {(stages ?? []).map((stage) => {
           const stageSubjects = allSubjects.filter((s) => s.stage_id === stage.id);
+          const theoryCount = stageSubjects.filter((s) => (s.course_type ?? "theory") === "theory").length;
+          const practicalCount = stageSubjects.filter((s) => s.course_type === "practical").length;
           return (
             <Card key={stage.id}>
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                 <h2 className="text-lg font-bold text-slate-900">{stage.name}</h2>
-                <Badge>{stageSubjects.length} مادة</Badge>
+                <div className="flex flex-wrap gap-2">
+                  <Badge tone="brand">{theoryCount} نظري</Badge>
+                  <Badge tone="green">{practicalCount} عملي</Badge>
+                  <Badge tone="slate">المجموع: {stageSubjects.length}</Badge>
+                </div>
               </div>
               {stageSubjects.length === 0 ? (
                 <p className="py-6 text-center text-sm text-slate-400">لا توجد مواد في هذه المرحلة.</p>
               ) : (
                 <div className="divide-y divide-slate-100">
                   {stageSubjects.map((sub) => {
+                    const isPractical = sub.course_type === "practical";
                     const teachers = sub.teacher_subjects
                       .map((t) => t.profiles)
                       .filter((p) => p?.teacher_status === "approved");
@@ -116,14 +128,21 @@ export default async function AdminSubjectsPage() {
                       >
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className={`grid size-8 place-items-center rounded-lg ${
+                                isPractical ? "bg-emerald-50 text-emerald-600" : "bg-blue-50 text-blue-600"
+                              }`}
+                            >
+                              {isPractical ? <FlaskConical className="size-4" /> : <BookOpen className="size-4" />}
+                            </span>
                             <span className="font-semibold text-slate-900">{sub.name}</span>
                             {sub.name_en && (
                               <span dir="ltr" className="rounded-lg bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">
                                 {sub.name_en}
                               </span>
                             )}
-                            <Badge tone={sub.has_practical ? "green" : "slate"}>
-                              {sub.has_practical ? "نظري + عملي" : "نظري فقط"}
+                            <Badge tone={isPractical ? "green" : "brand"}>
+                              {isPractical ? "عملي / عيادة" : "نظري"}
                             </Badge>
                             <Badge tone="slate">{sub.enrollments[0]?.count ?? 0} طالب</Badge>
                           </div>
@@ -135,11 +154,11 @@ export default async function AdminSubjectsPage() {
                         </div>
 
                         <div className="flex items-center gap-2">
-                          <form action={adminTogglePractical}>
+                          <form action={adminToggleCourseType}>
                             <input type="hidden" name="id" value={sub.id} />
-                            <input type="hidden" name="next" value={String(!sub.has_practical)} />
+                            <input type="hidden" name="next" value={isPractical ? "theory" : "practical"} />
                             <Button type="submit" size="sm" variant="white">
-                              {sub.has_practical ? "تحويل لنظري فقط" : "تفعيل العملي"}
+                              {isPractical ? "تحويل لنظري" : "تحويل لعملي"}
                             </Button>
                           </form>
                           <form action={adminDeleteSubject}>

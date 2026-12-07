@@ -27,7 +27,11 @@ export const getPublicLandingData = unstable_cache(
     const [{ data: statsData }, { data: stagesData }, { data: subjectsData }] = await Promise.all([
       supabase.rpc("get_platform_stats"),
       supabase.from("stages").select("id, name").order("id"),
-      supabase.from("subjects").select("id, stage_id, name, name_en, has_practical").order("name"),
+      supabase
+        .from("subjects")
+        .select("id, stage_id, name, name_en, has_practical, course_type, parent_subject_id")
+        .order("course_type", { ascending: false })
+        .order("name"),
     ]);
 
     const s = (statsData && typeof statsData === "object" ? statsData : {}) as Record<string, unknown>;
@@ -36,13 +40,13 @@ export const getPublicLandingData = unstable_cache(
       stats: {
         students: Number(s.students ?? 0),
         teachers: Number(s.teachers ?? 0),
-        subjects: Number(s.subjects ?? 34),
+        subjects: Number(s.subjects ?? subjectsData?.length ?? 66),
         lectures: Number(s.lectures ?? 0),
       },
       stages: (stagesData?.length ? stagesData : demoStages) as Stage[],
       subjects: (subjectsData?.length ? subjectsData : demoSubjects) as Subject[],
     };
   },
-  ["public-landing-data"],
+  ["public-landing-data-v3"],
   { revalidate: 60 },
 );

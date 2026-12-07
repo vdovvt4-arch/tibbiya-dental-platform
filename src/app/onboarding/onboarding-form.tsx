@@ -9,7 +9,7 @@ import { academicTitles, sections } from "@/lib/site";
 import type { Stage, Subject } from "@/lib/types";
 import { completeOnboarding, type OnboardingState } from "./actions";
 
-type Row = { key: number; stage: number; name: string };
+type Row = { key: number; stage: number; name: string; courseType: "theory" | "practical" };
 
 export function OnboardingForm({
   defaultName,
@@ -23,7 +23,7 @@ export function OnboardingForm({
   subjects: Subject[];
 }) {
   const [role, setRole] = useState<"student" | "teacher">("student");
-  const [rows, setRows] = useState<Row[]>([{ key: 1, stage: 1, name: "" }]);
+  const [rows, setRows] = useState<Row[]>([{ key: 1, stage: 1, name: "", courseType: "theory" }]);
   const [state, action, pending] = useActionState<OnboardingState, FormData>(completeOnboarding, undefined);
 
   const updateRow = (key: number, patch: Partial<Row>) =>
@@ -108,23 +108,32 @@ export function OnboardingForm({
           <p className="-mt-1 mb-3 text-xs text-slate-500">اكتب اسم المادة أو اختر من الاقتراحات. إذا لم تكن موجودة ستُضاف تلقائياً.</p>
           <div className="space-y-3">
             {rows.map((row) => (
-              <div key={row.key} className="flex gap-2">
+              <div key={row.key} className="flex flex-wrap gap-2 sm:flex-nowrap">
                 <select
                   name="subject_stage"
                   value={row.stage}
                   onChange={(e) => updateRow(row.key, { stage: Number(e.target.value) })}
-                  className="input w-40 shrink-0"
+                  className="input w-36 shrink-0"
                 >
                   {stages.map((s) => (
                     <option key={s.id} value={s.id}>{s.name}</option>
                   ))}
+                </select>
+                <select
+                  name="subject_type"
+                  value={row.courseType}
+                  onChange={(e) => updateRow(row.key, { courseType: e.target.value === "practical" ? "practical" : "theory" })}
+                  className="input w-28 shrink-0"
+                >
+                  <option value="theory">نظري</option>
+                  <option value="practical">عملي</option>
                 </select>
                 <input
                   name="subject_name"
                   list={`subjects-${row.stage}`}
                   value={row.name}
                   onChange={(e) => updateRow(row.key, { name: e.target.value })}
-                  placeholder="مثال: التعويضات"
+                  placeholder="مثال: التعويضات (نظري)"
                   className="input"
                 />
                 {rows.length > 1 && (
@@ -138,7 +147,7 @@ export function OnboardingForm({
           </div>
           {rows.length < 10 && (
             <Button type="button" variant="secondary" size="sm" className="mt-3"
-              onClick={() => setRows((r) => [...r, { key: Date.now(), stage: r.at(-1)?.stage ?? 1, name: "" }])}>
+              onClick={() => setRows((r) => [...r, { key: Date.now(), stage: r.at(-1)?.stage ?? 1, name: "", courseType: "theory" }])}>
               <Plus className="size-4" /> إضافة مادة أخرى
             </Button>
           )}

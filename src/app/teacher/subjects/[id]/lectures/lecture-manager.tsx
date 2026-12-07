@@ -69,11 +69,13 @@ function safeExt(filename: string) {
 export function LectureManager({
   subjectId,
   hasPractical,
+  courseType = "theory",
   students,
   lectures,
 }: {
   subjectId: string;
   hasPractical: boolean;
+  courseType?: "theory" | "practical";
   students: EnrolledStudent[];
   lectures: LectureWithDetails[];
 }) {
@@ -85,7 +87,7 @@ export function LectureManager({
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [week, setWeek] = useState<string>("1");
-  const [isPractical, setIsPractical] = useState(false);
+  const [isPractical, setIsPractical] = useState(courseType === "practical");
   const [visibility, setVisibility] = useState<"public" | "private">("public");
   const [published, setPublished] = useState(true);
   const [selectedSections, setSelectedSections] = useState<string[]>([]);

@@ -5,14 +5,19 @@ import { ArrowRight } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { getAbsenceThresholds } from "@/lib/absence";
 import { AppShell } from "@/components/app-shell";
+import { FavoriteButton } from "@/components/favorite-button";
 import { Badge } from "@/components/ui/card";
 import type {
   Announcement,
   AttendanceRecord,
   AttendanceSession,
+  CourseType,
+  DoctorTask,
+  DoctorTaskStatus,
   Grade,
   GradeItem,
   SubjectMessage,
+  TeacherStudentNote,
 } from "@/lib/types";
 import {
   demoAnnouncements,
@@ -54,10 +59,18 @@ export default async function StudentSubjectPage({
             <ArrowRight className="size-4" />
             العودة إلى موادي
           </Link>
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold text-slate-900 md:text-3xl">{sub.name}</h1>
-            <Badge tone="brand">المرحلة الرابعة</Badge>
-            {sub.has_practical && <Badge tone="green">نظري + عملي</Badge>}
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <div>
+                <h1 className="text-2xl font-bold text-slate-900 md:text-3xl">{sub.name}</h1>
+                {sub.name_en && <p dir="ltr" className="text-sm font-medium text-brand-600">{sub.name_en}</p>}
+              </div>
+              <Badge tone="brand">المرحلة الرابعة</Badge>
+              <Badge tone={sub.course_type === "practical" ? "green" : "brand"}>
+                {sub.course_type === "practical" ? "عملي / عيادة" : "نظري"}
+              </Badge>
+            </div>
+            <FavoriteButton itemType="subject" itemId={sub.id} initialFavorited={false} label="إضافة للمفضلة" />
           </div>
           <p className="mt-1.5 text-sm text-slate-500">تدريس: {sub.teacherName}</p>
         </div>
@@ -74,6 +87,10 @@ export default async function StudentSubjectPage({
           grades={subGrades}
           announcements={subAnns}
           messages={[]}
+          favoriteLectureIds={[]}
+          doctorNotes={[]}
+          doctorTasks={[]}
+          doctorTaskStatuses={[]}
         />
       </AppShell>
     );
@@ -82,7 +99,7 @@ export default async function StudentSubjectPage({
   const { data: enrollment } = await supabase
     .from("enrollments")
     .select(
-      "subject:subjects(id, name, name_en, has_practical, stages(name), teacher_subjects(profiles(full_name, academic_title, phone, email, teacher_status)))",
+      "subject:subjects(id, name, name_en, has_practical, course_type, stages(name), teacher_subjects(profiles(full_name, academic_title, phone, email, teacher_status)))",
     )
     .eq("student_id", profile.id)
     .eq("subject_id", id)
@@ -93,6 +110,7 @@ export default async function StudentSubjectPage({
     name: string;
     name_en?: string | null;
     has_practical: boolean;
+    course_type?: CourseType;
     stages: { name: string } | null;
     teacher_subjects: {
       profiles: {
@@ -151,7 +169,7 @@ export default async function StudentSubjectPage({
   const sessionIds = (sessions ?? []).map((s) => s.id);
   const itemIds = (gradeItems ?? []).map((g) => g.id);
 
-  const [{ data: records }, { data: grades }, { data: messages }] = await Promise.all([
+  const [{ data: records }, { data: grades }, { data: messages }, { data: favorites }, { data: doctorNotes }, { data: doctorTasks }, { data: doctorTaskStatuses }] = await Promise.all([
     sessionIds.length > 0
       ? supabase
           .from("attendance_records")
@@ -172,7 +190,33 @@ export default async function StudentSubjectPage({
       .eq("subject_id", id)
       .eq("student_id", profile.id)
       .order("created_at", { ascending: true }),
+    supabase
+      .from("favorites")
+      .select("item_type, subject_id, lecture_id")
+      .eq("user_id", profile.id),
+    supabase
+      .from("teacher_student_notes")
+      .select("id, subject_id, teacher_id, student_id, badge, bonus_points, note, visible_to_student, updated_at")
+      .eq("subject_id", id)
+      .eq("student_id", profile.id)
+      .eq("visible_to_student", true),
+    supabase
+      .from("doctor_tasks")
+      .select("id, subject_id, teacher_id, target_section, target_student_id, title, description, due_date, max_points, created_at")
+      .eq("subject_id", id)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("doctor_task_statuses")
+      .select("task_id, student_id, status, feedback, updated_at")
+      .eq("student_id", profile.id),
   ]);
+
+  const favList = favorites ?? [];
+  const isSubjectFavorited = favList.some((f) => f.item_type === "subject" && f.subject_id === id);
+  const favoriteLectureIds = favList
+    .filter((f) => f.item_type === "lecture" && f.lecture_id)
+    .map((f) => f.lecture_id as string);
+  const isPracticalSubject = subject.course_type === "practical";
 
   return (
     <AppShell profile={profile}>
@@ -181,13 +225,18 @@ export default async function StudentSubjectPage({
           <ArrowRight className="size-4" />
           العودة إلى موادي
         </Link>
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900 md:text-3xl">{subject.name}</h1>
-            {subject.name_en && <p dir="ltr" className="text-sm font-medium text-brand-600">{subject.name_en}</p>}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900 md:text-3xl">{subject.name}</h1>
+              {subject.name_en && <p dir="ltr" className="text-sm font-medium text-brand-600">{subject.name_en}</p>}
+            </div>
+            {subject.stages?.name && <Badge tone="brand">{subject.stages.name}</Badge>}
+            <Badge tone={isPracticalSubject ? "green" : "brand"}>
+              {isPracticalSubject ? "عملي / عيادة مستقلة" : "مادة نظري"}
+            </Badge>
           </div>
-          {subject.stages?.name && <Badge tone="brand">{subject.stages.name}</Badge>}
-          {subject.has_practical && <Badge tone="green">نظري + عملي</Badge>}
+          <FavoriteButton itemType="subject" itemId={subject.id} initialFavorited={isSubjectFavorited} label="إضافة للمفضلة" />
         </div>
         {teachers.length > 0 && (
           <p className="mt-1.5 text-sm text-slate-500">
@@ -213,6 +262,10 @@ export default async function StudentSubjectPage({
         grades={(grades ?? []) as Grade[]}
         announcements={(announcements ?? []) as Announcement[]}
         messages={(messages ?? []) as SubjectMessage[]}
+        favoriteLectureIds={favoriteLectureIds}
+        doctorNotes={(doctorNotes ?? []) as TeacherStudentNote[]}
+        doctorTasks={(doctorTasks ?? []) as DoctorTask[]}
+        doctorTaskStatuses={(doctorTaskStatuses ?? []) as DoctorTaskStatus[]}
       />
     </AppShell>
   );

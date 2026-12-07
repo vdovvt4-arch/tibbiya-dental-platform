@@ -22,6 +22,7 @@ const schema = z.discriminatedUnion("role", [
         z.object({
           stage_id: z.coerce.number().int().min(1).max(5),
           name: z.string().trim().min(2, "اسم المادة قصير").max(120),
+          course_type: z.enum(["theory", "practical"]).optional(),
         }),
       )
       .min(1, "أضف مادة واحدة على الأقل")
@@ -46,7 +47,11 @@ export async function completeOnboarding(_: OnboardingState, formData: FormData)
           academic_title: formData.get("academic_title") || undefined,
           subjects: formData
             .getAll("subject_name")
-            .map((name, i) => ({ name, stage_id: formData.getAll("subject_stage")[i] }))
+            .map((name, i) => ({
+              name,
+              stage_id: formData.getAll("subject_stage")[i],
+              course_type: formData.getAll("subject_type")[i] || "theory",
+            }))
             .filter((s) => String(s.name ?? "").trim().length > 0),
         }
       : {

@@ -36,13 +36,15 @@ export default async function TeacherSubjectAttendancePage({
           subjectId={sub.id}
           subjectName={sub.name}
           stageName="المرحلة الرابعة"
+          courseType={sub.course_type}
           enrolledCount={demoEnrolledStudents.length}
           active="attendance"
         />
         <AttendanceManager
           subjectId={sub.id}
           subjectName={sub.name}
-          hasPractical={sub.has_practical}
+          hasPractical={sub.course_type === "practical" || sub.has_practical}
+          courseType={sub.course_type ?? "theory"}
           students={demoEnrolledStudents}
           sessions={subSessions}
           records={subRecords}
@@ -54,7 +56,7 @@ export default async function TeacherSubjectAttendancePage({
 
   const { data: link } = await supabase
     .from("teacher_subjects")
-    .select("subject:subjects(id, name, has_practical, stages(name))")
+    .select("subject:subjects(id, name, has_practical, course_type, stages(name))")
     .eq("teacher_id", profile.id)
     .eq("subject_id", id)
     .maybeSingle();
@@ -63,6 +65,7 @@ export default async function TeacherSubjectAttendancePage({
     id: string;
     name: string;
     has_practical: boolean;
+    course_type?: "theory" | "practical";
     stages: { name: string } | null;
   };
   const subject = (link as unknown as { subject: SubjectInfo | null } | null)?.subject;
@@ -103,6 +106,7 @@ export default async function TeacherSubjectAttendancePage({
         subjectId={subject.id}
         subjectName={subject.name}
         stageName={subject.stages?.name}
+        courseType={subject.course_type}
         enrolledCount={students.length}
         active="attendance"
       />
@@ -110,7 +114,8 @@ export default async function TeacherSubjectAttendancePage({
       <AttendanceManager
         subjectId={subject.id}
         subjectName={subject.name}
-        hasPractical={subject.has_practical}
+        hasPractical={subject.course_type === "practical" || subject.has_practical}
+        courseType={subject.course_type ?? "theory"}
         students={students}
         sessions={(sessions ?? []) as AttendanceSession[]}
         records={(records ?? []) as AttendanceRecord[]}
