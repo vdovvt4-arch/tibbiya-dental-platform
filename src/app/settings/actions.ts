@@ -18,7 +18,7 @@ const profileSchema = z.object({
   full_name: z.string().trim().min(3, "الاسم الكامل يجب ألا يقل عن 3 أحرف").max(80),
   phone: z.string().trim().max(25).optional(),
   academic_title: z.string().trim().max(40).optional(),
-  section: z.string().trim().max(5).optional(),
+  section: z.string().trim().max(10).optional(),
   stage_id: z.number().int().min(1).max(5).nullable().optional(),
   bio: z.string().trim().max(300).optional(),
   notification_prefs: z.object({

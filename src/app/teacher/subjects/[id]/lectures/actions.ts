@@ -24,7 +24,7 @@ const createLectureSchema = z.object({
   is_practical: z.boolean(),
   visibility: z.enum(["public", "private"]),
   published: z.boolean(),
-  sections: z.array(z.string().trim().min(1).max(5)).max(10),
+  sections: z.array(z.string().trim().min(1).max(10)).max(15),
   studentIds: z.array(z.uuid()).max(500),
 });
 

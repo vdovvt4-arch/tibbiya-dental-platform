@@ -4,6 +4,8 @@ export type LectureVisibility = "public" | "private";
 export type AttendanceStatus = "present" | "absent" | "excused" | "late";
 export type GradeCategory = "daily" | "monthly" | "practical" | "midterm" | "final";
 export type CourseType = "theory" | "practical";
+export type ScheduleCourseType = "theory" | "practical" | "both";
+export type ScheduleDay = "السبت" | "الأحد" | "الإثنين" | "الثلاثاء" | "الأربعاء" | "الخميس";
 export type AccountStatus = "active" | "warned" | "suspended" | "excused";
 export type DoctorBadgeType = "star" | "clinical" | "attention" | "research";
 
@@ -169,9 +171,9 @@ export interface CollegeScheduleItem {
   stage_id: number;
   subject_id: string | null;
   subject_name: string;
-  course_type: CourseType;
+  course_type: ScheduleCourseType;
   section: string | null;
-  day_of_week: "الأحد" | "الإثنين" | "الثلاثاء" | "الأربعاء" | "الخميس";
+  day_of_week: ScheduleDay;
   time_slot: string;
   room: string;
   instructor_name: string | null;

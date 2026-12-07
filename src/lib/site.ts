@@ -22,7 +22,7 @@ export const site = {
 /** حدود الغياب (عدد الغيابات في المادة) — قابلة للتعديل من العمادة */
 export const absenceDefaults = { firstWarning: 3, finalWarning: 6 };
 
-export const sections = ["A", "B", "C", "D"] as const;
+export const sections = ["A1", "A2", "B1", "B2", "A", "B", "C", "D"] as const;
 
 export const academicTitles = [
   "مدرس مساعد",

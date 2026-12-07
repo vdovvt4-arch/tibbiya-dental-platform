@@ -2370,3 +2370,282 @@ select p.id, pv.id
  where pv.is_current
    and lower(coalesce(p.email, '')) in ('vdovvt4@gmail.com', 'vdovvt4@dean.tibbiya.app')
 on conflict do nothing;
+-- =====================================================================
+--  ظ…ظ†طµط© ط·ط¨ظٹط© â€” ظƒظ„ظٹط© ط·ط¨ ط§ظ„ط£ط³ظ†ط§ظ† / ط¬ط§ظ…ط¹ط© ط£ظ‡ظ„ ط§ظ„ط¨ظٹطھ â€” ظ…ظ‚ط¯ظ…ط© ظ…ظ† ط´ط±ظƒط© FRD
+--  Migration 0012: ط§ط¹طھظ…ط§ط¯ ط¬ط¯ظˆظ„ ط§ظ„ظ…ط±ط­ظ„ط© ط§ظ„ط«ط§ظ†ظٹط© ط§ظ„ط±ط³ظ…ظٹ (2026 - 2027)
+--   1) ط¥ط¶ط§ظپط© ظٹظˆظ… ط§ظ„ط³ط¨طھ + ط¯ط¹ظ… ظ†ط¸ط±ظٹ+ط¹ظ…ظ„ظٹ ظپظٹ ط§ظ„ط¬ط¯ظˆظ„ + ظ‚ط±ط§ط،ط© ط§ظ„ط¬ط¯ظˆظ„ ظ„ظ„ط¬ظ…ظٹط¹
+--   2) ط¥ط¶ط§ظپط© ظ…ظˆط§ط¯ ط§ظ„ظ…ط±ط­ظ„ط© ط§ظ„ط«ط§ظ†ظٹط© ط§ظ„ظ†ط§ظ‚طµط© (ط§ظ„طھط´ط±ظٹط­ ط§ظ„ط¨ط´ط±ظٹ ط§ظ„ط¹ط§ظ… ظ†ط¸ط±ظٹ/ط¹ظ…ظ„ظٹ + ط¬ط±ط§ط¦ظ… ط§ظ„ط¨ط¹ط«)
+--   3) طھط­ط¯ظٹط« ط§ظ„ط´ط¹ط¨ ظˆط§ظ„ظ…ط¬ظ…ظˆط¹ط§طھ ط§ظ„ظپط±ط¹ظٹط© (A, B, A1, A2, B1, B2)
+--   4) ط¯ط¹ظ… ظ…ط·ط§ط¨ظ‚ط© ط§ظ„ط´ط¹ط¨ط© ط§ظ„ط±ط¦ظٹط³ظٹط© (A ظٹط´ظ…ظ„ A1 ظˆ A2طŒ ظˆ B ظٹط´ظ…ظ„ B1 ظˆ B2) ظپظٹ ط§ظ„ظ…ط­ط§ط¶ط±ط§طھ ظˆط§ظ„ظ€ QR
+--   5) طھط¹ط¨ط¦ط© ط¬ط¯ظˆظ„ ط§ظ„ظ…ط±ط­ظ„ط© ط§ظ„ط«ط§ظ†ظٹط© ط§ظ„ط±ط³ظ…ظٹ (2026 - 2027) ط¨ط§ظ„ظƒط§ظ…ظ„ ظ…ط¹ ط§ظ„ظ‚ط§ط¹ط§طھ (4 ظˆ 5)
+-- =====================================================================
+
+-- 1) طھظˆط³ظٹط¹ ط£ظٹط§ظ… ط§ظ„ط¬ط¯ظˆظ„ ظ„طھط´ظ…ظ„ ظٹظˆظ… ط§ظ„ط³ط¨طھطŒ ظˆطھظˆط³ظٹط¹ course_type ظ„ظٹط´ظ…ظ„ 'both' ظ„ظ€ (LEC.+LAB.)
+do $$
+declare
+  v_con text;
+begin
+  for v_con in
+    select conname
+      from pg_constraint
+     where conrelid = 'public.college_schedules'::regclass
+       and contype = 'c'
+       and (pg_get_constraintdef(oid) like '%day_of_week%' or pg_get_constraintdef(oid) like '%course_type%')
+  loop
+    execute format('alter table public.college_schedules drop constraint if exists %I', v_con);
+  end loop;
+end $$;
+
+alter table public.college_schedules
+  add constraint college_schedules_day_of_week_check
+    check (day_of_week in ('ط§ظ„ط³ط¨طھ', 'ط§ظ„ط£ط­ط¯', 'ط§ظ„ط¥ط«ظ†ظٹظ†', 'ط§ظ„ط«ظ„ط§ط«ط§ط،', 'ط§ظ„ط£ط±ط¨ط¹ط§ط،', 'ط§ظ„ط®ظ…ظٹط³')),
+  add constraint college_schedules_course_type_check
+    check (course_type in ('theory', 'practical', 'both'));
+
+grant select on public.college_schedules to anon, authenticated;
+drop policy if exists "college_schedules_read" on public.college_schedules;
+create policy "college_schedules_read" on public.college_schedules for select to anon, authenticated using (true);
+
+-- 2) طھط­ط¯ظٹط« ط§ظ„ط´ط¹ط¨ ظˆط§ظ„ظ…ط¬ظ…ظˆط¹ط§طھ ط§ظ„ظپط±ط¹ظٹط© ط§ظ„ظ…ط¹طھظ…ط¯ط©
+insert into public.app_settings (key, value)
+values ('sections', '["A1", "A2", "B1", "B2", "A", "B", "C", "D"]'::jsonb)
+on conflict (key) do update set value = excluded.value;
+
+-- 3) ط¥ظƒظ…ط§ظ„ ظ…ظˆط§ط¯ ط§ظ„ظ…ط±ط­ظ„ط© ط§ظ„ط«ط§ظ†ظٹط© ط§ظ„ظ…ط·ط§ط¨ظ‚ط© ظ„ظ„ط¬ط¯ظˆظ„ ط§ظ„ط±ط³ظ…ظٹ 2026-2027
+do $$
+declare
+  v_anat_theory_id uuid;
+begin
+  -- ط§ظ„طھط´ط±ظٹط­ ط§ظ„ط¨ط´ط±ظٹ ط§ظ„ط¹ط§ظ… (ظ†ط¸ط±ظٹ + ط¹ظ…ظ„ظٹ ظ…ط³طھظ‚ظ„ط§ظ†)
+  insert into public.subjects (stage_id, name, name_en, has_practical, course_type)
+  values (2, 'ط§ظ„طھط´ط±ظٹط­ ط§ظ„ط¨ط´ط±ظٹ ط§ظ„ط¹ط§ظ… (ظ†ط¸ط±ظٹ)', 'Human Anatomy (Theory)', false, 'theory')
+  on conflict (stage_id, name, course_type) do update
+    set name_en = excluded.name_en
+  returning id into v_anat_theory_id;
+
+  insert into public.subjects (stage_id, name, name_en, has_practical, course_type, parent_subject_id)
+  values (2, 'ط§ظ„طھط´ط±ظٹط­ ط§ظ„ط¨ط´ط±ظٹ ط§ظ„ط¹ط§ظ… (ط¹ظ…ظ„ظٹ)', 'Human Anatomy (Practical)', false, 'practical', v_anat_theory_id)
+  on conflict (stage_id, name, course_type) do update
+    set name_en = excluded.name_en,
+        parent_subject_id = coalesce(public.subjects.parent_subject_id, v_anat_theory_id);
+
+  -- ط¬ط±ط§ط¦ظ… ط§ظ„ط¨ط¹ط« (ظ†ط¸ط±ظٹ ظپظ‚ط· ط­ط³ط¨ ط§ظ„ط¬ط¯ظˆظ„)
+  insert into public.subjects (stage_id, name, name_en, has_practical, course_type)
+  values (2, 'ط¬ط±ط§ط¦ظ… ط§ظ„ط¨ط¹ط«', 'Crimes of the Ba''ath Regime', false, 'theory')
+  on conflict (stage_id, name, course_type) do update
+    set name_en = excluded.name_en;
+end $$;
+
+-- 4) ظ…ط·ط§ط¨ظ‚ط© ط§ظ„ظ…ط¬ظ…ظˆط¹ط© ط§ظ„ط±ط¦ظٹط³ظٹط© (A طھط¶ظ… A1/A2طŒ ظˆ B طھط¶ظ… B1/B2) ظپظٹ ط±ط¤ظٹط© ط§ظ„ظ…ط­ط§ط¶ط±ط§طھ ظˆطھط³ط¬ظٹظ„ ط­ط¶ظˆط± QR
+create or replace function private.section_matches(p_target text, p_student text)
+returns boolean
+language sql
+immutable
+as $$
+  select case
+    when p_target is null or trim(p_target) = '' then true
+    when p_student is null or trim(p_student) = '' then false
+    when upper(trim(p_student)) = upper(trim(p_target)) then true
+    when upper(trim(p_target)) = 'A1+A2' and upper(trim(p_student)) in ('A', 'A1', 'A2') then true
+    when upper(trim(p_target)) = 'B1+B2' and upper(trim(p_student)) in ('B', 'B1', 'B2') then true
+    when char_length(trim(p_target)) = 1 and upper(trim(p_student)) like upper(trim(p_target)) || '%' then true
+    else false
+  end;
+$$;
+
+grant execute on function private.section_matches(text, text) to authenticated;
+
+create or replace function private.can_view_lecture(p_lecture uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.lectures l
+    where l.id = p_lecture and (
+      private.is_admin()
+      or private.teaches_subject(l.subject_id)
+      or (
+        l.published and private.is_enrolled(l.subject_id) and (
+          l.visibility = 'public'
+          or exists (
+            select 1 from public.lecture_access a
+            left join public.profiles me on me.id = (select auth.uid())
+            where a.lecture_id = l.id
+              and (
+                a.student_id = (select auth.uid())
+                or (a.section is not null and private.section_matches(a.section, me.section))
+              )
+          )
+        )
+      )
+    )
+  );
+$$;
+
+create or replace function public.submit_qr_attendance(p_session uuid, p_token text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_uid             uuid := (select auth.uid());
+  v_subject_id      uuid;
+  v_title           text;
+  v_session_section text;
+  v_is_open         boolean;
+  v_secret          text;
+  v_subject_name    text;
+  v_student_section text;
+  v_student_role    public.user_role;
+  v_now             bigint;
+  v_slot            bigint;
+  v_tok_curr        text;
+  v_tok_prev        text;
+  v_clean           text := lower(trim(coalesce(p_token, '')));
+begin
+  if v_uid is null then
+    raise exception 'ظٹط¬ط¨ طھط³ط¬ظٹظ„ ط§ظ„ط¯ط®ظˆظ„ ط£ظˆظ„ط§ظ‹' using errcode = '28000';
+  end if;
+
+  select role, section
+    into v_student_role, v_student_section
+    from public.profiles
+   where id = v_uid;
+
+  if v_student_role is distinct from 'student' then
+    raise exception 'طھط³ط¬ظٹظ„ ط§ظ„ط­ط¶ظˆط± ط¨ط§ظ„ط±ظ…ط² ظ…ط®طµطµ ظ„ظ„ط·ظ„ط§ط¨ ظپظ‚ط·';
+  end if;
+
+  select s.subject_id, s.title, s.section, s.is_open, s.qr_secret, sub.name
+    into v_subject_id, v_title, v_session_section, v_is_open, v_secret, v_subject_name
+    from public.attendance_sessions s
+    join public.subjects sub on sub.id = s.subject_id
+   where s.id = p_session;
+
+  if v_subject_id is null then
+    raise exception 'ط¬ظ„ط³ط© ط§ظ„ط­ط¶ظˆط± ط؛ظٹط± ظ…ظˆط¬ظˆط¯ط©';
+  end if;
+
+  if not v_is_open then
+    raise exception 'طھظ… ط¥ط؛ظ„ط§ظ‚ ط¬ظ„ط³ط© ط§ظ„ط­ط¶ظˆط± ظ…ظ† ظ‚ط¨ظ„ ط§ظ„ط£ط³طھط§ط°';
+  end if;
+
+  if not private.is_enrolled(v_subject_id) then
+    raise exception 'ط£ظ†طھ ط؛ظٹط± ظ…ط³ط¬ظ‘ظ„ ظپظٹ ظ‡ط°ظ‡ ط§ظ„ظ…ط§ط¯ط©';
+  end if;
+
+  if v_session_section is not null and not private.section_matches(v_session_section, v_student_section) then
+    raise exception 'ظ‡ط°ظ‡ ط§ظ„ط¬ظ„ط³ط© ظ…ط®طµطµط© ظ„ط´ط¹ط¨ط© % ظپظ‚ط·', v_session_section;
+  end if;
+
+  v_now      := extract(epoch from now())::bigint;
+  v_slot     := v_now / 15;
+  v_tok_curr := left(encode(hmac(convert_to(p_session::text || ':' || v_slot::text, 'utf8'), convert_to(v_secret, 'utf8'), 'sha256'), 'hex'), 12);
+  v_tok_prev := left(encode(hmac(convert_to(p_session::text || ':' || (v_slot - 1)::text, 'utf8'), convert_to(v_secret, 'utf8'), 'sha256'), 'hex'), 12);
+
+  if v_clean <> v_tok_curr and v_clean <> v_tok_prev then
+    raise exception 'ط±ظ…ط² ط§ظ„ط­ط¶ظˆط± ظ…ظ†طھظ‡ظٹ ط§ظ„طµظ„ط§ط­ظٹط© ط£ظˆ ط؛ظٹط± طµط­ظٹط­طŒ ط§ظ…ط³ط­ ط§ظ„ط±ظ…ط² ط§ظ„ط¸ط§ظ‡ط± ط­ط§ظ„ظٹط§ظ‹';
+  end if;
+
+  insert into public.attendance_records (session_id, student_id, status, method, recorded_by, recorded_at)
+  values (p_session, v_uid, 'present', 'qr', v_uid, now())
+  on conflict (session_id, student_id)
+  do update set status = 'present', method = 'qr', recorded_by = v_uid, recorded_at = now();
+
+  return jsonb_build_object(
+    'ok', true,
+    'session_title', v_title,
+    'subject_name', v_subject_name
+  );
+end;
+$$;
+
+-- 5) ط¥ط¯ط±ط§ط¬ ط¬ط¯ظˆظ„ ط§ظ„ظ…ط±ط­ظ„ط© ط§ظ„ط«ط§ظ†ظٹط© ط§ظ„ط±ط³ظ…ظٹ (2026 - 2027) ط¨ط§ظ„ظƒط§ظ…ظ„
+do $$
+declare
+  v_prostho_th uuid;
+  v_prostho_pr uuid;
+  v_biochem_th uuid;
+  v_biochem_pr uuid;
+  v_anat_th    uuid;
+  v_anat_pr    uuid;
+  v_physio_th  uuid;
+  v_physio_pr  uuid;
+  v_dm_th      uuid;
+  v_ghist_th   uuid;
+  v_ghist_pr   uuid;
+  v_ohist_th   uuid;
+  v_ohist_pr   uuid;
+  v_baath_th   uuid;
+begin
+  select id into v_prostho_th from public.subjects where stage_id = 2 and course_type = 'theory' and name like 'ط§ظ„طھط¹ظˆظٹط¶ط§طھ%' limit 1;
+  select id into v_prostho_pr from public.subjects where stage_id = 2 and course_type = 'practical' and name like 'ط§ظ„طھط¹ظˆظٹط¶ط§طھ%' limit 1;
+  select id into v_biochem_th from public.subjects where stage_id = 2 and course_type = 'theory' and name like 'ط§ظ„ظƒظٹظ…ظٹط§ط، ط§ظ„ط­ظٹط§طھظٹط©%' limit 1;
+  select id into v_biochem_pr from public.subjects where stage_id = 2 and course_type = 'practical' and name like 'ط§ظ„ظƒظٹظ…ظٹط§ط، ط§ظ„ط­ظٹط§طھظٹط©%' limit 1;
+  select id into v_anat_th    from public.subjects where stage_id = 2 and course_type = 'theory' and name like 'ط§ظ„طھط´ط±ظٹط­ ط§ظ„ط¨ط´ط±ظٹ ط§ظ„ط¹ط§ظ…%' limit 1;
+  select id into v_anat_pr    from public.subjects where stage_id = 2 and course_type = 'practical' and name like 'ط§ظ„طھط´ط±ظٹط­ ط§ظ„ط¨ط´ط±ظٹ ط§ظ„ط¹ط§ظ…%' limit 1;
+  select id into v_physio_th  from public.subjects where stage_id = 2 and course_type = 'theory' and name like 'ط§ظ„ظپط³ظ„ط¬ط©%' limit 1;
+  select id into v_physio_pr  from public.subjects where stage_id = 2 and course_type = 'practical' and name like 'ط§ظ„ظپط³ظ„ط¬ط©%' limit 1;
+  select id into v_dm_th      from public.subjects where stage_id = 2 and course_type = 'theory' and name like 'ط§ظ„ظ…ظˆط§ط¯ ط§ظ„ط³ظ†ظٹط©%' limit 1;
+  select id into v_ghist_th   from public.subjects where stage_id = 2 and course_type = 'theory' and name like 'ط¹ظ„ظ… ط§ظ„ط£ظ†ط³ط¬ط© ط§ظ„ط¹ط§ظ…%' limit 1;
+  select id into v_ghist_pr   from public.subjects where stage_id = 2 and course_type = 'practical' and name like 'ط¹ظ„ظ… ط§ظ„ط£ظ†ط³ط¬ط© ط§ظ„ط¹ط§ظ…%' limit 1;
+  select id into v_ohist_th   from public.subjects where stage_id = 2 and course_type = 'theory' and name like 'ط¹ظ„ظ… ط§ظ„ط£ظ†ط³ط¬ط© ط§ظ„ظپظ…ظˆظٹط©%' limit 1;
+  select id into v_ohist_pr   from public.subjects where stage_id = 2 and course_type = 'practical' and name like 'ط¹ظ„ظ… ط§ظ„ط£ظ†ط³ط¬ط© ط§ظ„ظپظ…ظˆظٹط©%' limit 1;
+  select id into v_baath_th   from public.subjects where stage_id = 2 and course_type = 'theory' and name = 'ط¬ط±ط§ط¦ظ… ط§ظ„ط¨ط¹ط«' limit 1;
+
+  delete from public.college_schedules where stage_id = 2;
+
+  insert into public.college_schedules
+    (stage_id, subject_id, subject_name, course_type, section, day_of_week, time_slot, room, instructor_name)
+  values
+    -- ط§ظ„ط³ط¨طھ (Saturday): ظ…ط®طھط¨ط±ط§طھ ط¹ظ…ظ„ظٹ ظ„ظ„ظ…ط¬ظ…ظˆط¹ط§طھ A1 / A2 / B1 / B2
+    (2, v_prostho_pr, 'ط§ظ„طھط¹ظˆظٹط¶ط§طھ (ط¹ظ…ظ„ظٹ) â€” Prosthodontic', 'practical', 'A1', 'ط§ظ„ط³ط¨طھ', '8:30-10:00', 'ظ…ط®طھط¨ط± ط§ظ„طھط¹ظˆظٹط¶ط§طھ', null),
+    (2, v_biochem_pr, 'ط§ظ„ظƒظٹظ…ظٹط§ط، ط§ظ„ط­ظٹط§طھظٹط© (ط¹ظ…ظ„ظٹ) â€” Biochemistry', 'practical', 'B2', 'ط§ظ„ط³ط¨طھ', '8:30-10:00', 'ظ…ط®طھط¨ط± ط§ظ„ظƒظٹظ…ظٹط§ط، ط§ظ„ط­ظٹط§طھظٹط©', null),
+    (2, v_anat_pr,    'ط§ظ„طھط´ط±ظٹط­ ط§ظ„ط¨ط´ط±ظٹ ط§ظ„ط¹ط§ظ… (ط¹ظ…ظ„ظٹ) â€” Human Anatomy', 'practical', 'A2', 'ط§ظ„ط³ط¨طھ', '8:30-10:00', 'ظ…ط®طھط¨ط± ط§ظ„طھط´ط±ظٹط­', null),
+    (2, v_physio_pr,  'ط§ظ„ظپط³ظ„ط¬ط© (ط¹ظ…ظ„ظٹ) â€” Physiology', 'practical', 'B1', 'ط§ظ„ط³ط¨طھ', '8:30-10:00', 'ظ…ط®طھط¨ط± ط§ظ„ظپط³ظ„ط¬ط©', null),
+
+    (2, v_prostho_pr, 'ط§ظ„طھط¹ظˆظٹط¶ط§طھ (ط¹ظ…ظ„ظٹ) â€” Prosthodontic', 'practical', 'A2', 'ط§ظ„ط³ط¨طھ', '10:00-11:30', 'ظ…ط®طھط¨ط± ط§ظ„طھط¹ظˆظٹط¶ط§طھ', null),
+    (2, v_biochem_pr, 'ط§ظ„ظƒظٹظ…ظٹط§ط، ط§ظ„ط­ظٹط§طھظٹط© (ط¹ظ…ظ„ظٹ) â€” Biochemistry', 'practical', 'B1', 'ط§ظ„ط³ط¨طھ', '10:00-11:30', 'ظ…ط®طھط¨ط± ط§ظ„ظƒظٹظ…ظٹط§ط، ط§ظ„ط­ظٹط§طھظٹط©', null),
+    (2, v_anat_pr,    'ط§ظ„طھط´ط±ظٹط­ ط§ظ„ط¨ط´ط±ظٹ ط§ظ„ط¹ط§ظ… (ط¹ظ…ظ„ظٹ) â€” Human Anatomy', 'practical', 'A1', 'ط§ظ„ط³ط¨طھ', '10:00-11:30', 'ظ…ط®طھط¨ط± ط§ظ„طھط´ط±ظٹط­', null),
+    (2, v_physio_pr,  'ط§ظ„ظپط³ظ„ط¬ط© (ط¹ظ…ظ„ظٹ) â€” Physiology', 'practical', 'B2', 'ط§ظ„ط³ط¨طھ', '10:00-11:30', 'ظ…ط®طھط¨ط± ط§ظ„ظپط³ظ„ط¬ط©', null),
+
+    (2, v_prostho_pr, 'ط§ظ„طھط¹ظˆظٹط¶ط§طھ (ط¹ظ…ظ„ظٹ) â€” Prosthodontic', 'practical', 'B2', 'ط§ظ„ط³ط¨طھ', '11:30-1:00', 'ظ…ط®طھط¨ط± ط§ظ„طھط¹ظˆظٹط¶ط§طھ', null),
+    (2, v_biochem_pr, 'ط§ظ„ظƒظٹظ…ظٹط§ط، ط§ظ„ط­ظٹط§طھظٹط© (ط¹ظ…ظ„ظٹ) â€” Biochemistry', 'practical', 'A1', 'ط§ظ„ط³ط¨طھ', '11:30-1:00', 'ظ…ط®طھط¨ط± ط§ظ„ظƒظٹظ…ظٹط§ط، ط§ظ„ط­ظٹط§طھظٹط©', null),
+    (2, v_anat_pr,    'ط§ظ„طھط´ط±ظٹط­ ط§ظ„ط¨ط´ط±ظٹ ط§ظ„ط¹ط§ظ… (ط¹ظ…ظ„ظٹ) â€” Human Anatomy', 'practical', 'B1', 'ط§ظ„ط³ط¨طھ', '11:30-1:00', 'ظ…ط®طھط¨ط± ط§ظ„طھط´ط±ظٹط­', null),
+    (2, v_physio_pr,  'ط§ظ„ظپط³ظ„ط¬ط© (ط¹ظ…ظ„ظٹ) â€” Physiology', 'practical', 'A2', 'ط§ظ„ط³ط¨طھ', '11:30-1:00', 'ظ…ط®طھط¨ط± ط§ظ„ظپط³ظ„ط¬ط©', null),
+
+    (2, v_prostho_pr, 'ط§ظ„طھط¹ظˆظٹط¶ط§طھ (ط¹ظ…ظ„ظٹ) â€” Prosthodontic', 'practical', 'B1', 'ط§ظ„ط³ط¨طھ', '1:00-2:30', 'ظ…ط®طھط¨ط± ط§ظ„طھط¹ظˆظٹط¶ط§طھ', null),
+    (2, v_biochem_pr, 'ط§ظ„ظƒظٹظ…ظٹط§ط، ط§ظ„ط­ظٹط§طھظٹط© (ط¹ظ…ظ„ظٹ) â€” Biochemistry', 'practical', 'A2', 'ط§ظ„ط³ط¨طھ', '1:00-2:30', 'ظ…ط®طھط¨ط± ط§ظ„ظƒظٹظ…ظٹط§ط، ط§ظ„ط­ظٹط§طھظٹط©', null),
+    (2, v_anat_pr,    'ط§ظ„طھط´ط±ظٹط­ ط§ظ„ط¨ط´ط±ظٹ ط§ظ„ط¹ط§ظ… (ط¹ظ…ظ„ظٹ) â€” Human Anatomy', 'practical', 'B2', 'ط§ظ„ط³ط¨طھ', '1:00-2:30', 'ظ…ط®طھط¨ط± ط§ظ„طھط´ط±ظٹط­', null),
+    (2, v_physio_pr,  'ط§ظ„ظپط³ظ„ط¬ط© (ط¹ظ…ظ„ظٹ) â€” Physiology', 'practical', 'A1', 'ط§ظ„ط³ط¨طھ', '1:00-2:30', 'ظ…ط®طھط¨ط± ط§ظ„ظپط³ظ„ط¬ط©', null),
+
+    -- ط§ظ„ط£ط­ط¯ (Sunday): ظ…ط­ط§ط¶ط±ط§طھ ظ†ط¸ط±ظٹ (LEC.) â€” ط§ظ„ظ…ط¬ظ…ظˆط¹ط© A ظ‚ط§ط¹ط© 4 / ط§ظ„ظ…ط¬ظ…ظˆط¹ط© B ظ‚ط§ط¹ط© 5
+    (2, v_prostho_th, 'ط§ظ„طھط¹ظˆظٹط¶ط§طھ (ظ†ط¸ط±ظٹ) â€” Prosthodontic (LEC.)', 'theory', 'A', 'ط§ظ„ط£ط­ط¯', '8:30-10:00', 'ظ‚ط§ط¹ط© ط±ظ‚ظ… 4', null),
+    (2, v_baath_th,   'ط¬ط±ط§ط¦ظ… ط§ظ„ط¨ط¹ط« (LEC.)', 'theory', 'B', 'ط§ظ„ط£ط­ط¯', '8:30-10:00', 'ظ‚ط§ط¹ط© ط±ظ‚ظ… 5', null),
+    (2, v_prostho_th, 'ط§ظ„طھط¹ظˆظٹط¶ط§طھ (ظ†ط¸ط±ظٹ) â€” Prosthodontic (LEC.)', 'theory', 'B', 'ط§ظ„ط£ط­ط¯', '10:00-11:30', 'ظ‚ط§ط¹ط© ط±ظ‚ظ… 5', null),
+    (2, v_biochem_th, 'ط§ظ„ظƒظٹظ…ظٹط§ط، ط§ظ„ط­ظٹط§طھظٹط© (ظ†ط¸ط±ظٹ) â€” Biochemistry (LEC.)', 'theory', 'A', 'ط§ظ„ط£ط­ط¯', '10:00-11:30', 'ظ‚ط§ط¹ط© ط±ظ‚ظ… 4', null),
+    (2, v_biochem_th, 'ط§ظ„ظƒظٹظ…ظٹط§ط، ط§ظ„ط­ظٹط§طھظٹط© (ظ†ط¸ط±ظٹ) â€” Biochemistry (LEC.)', 'theory', 'B', 'ط§ظ„ط£ط­ط¯', '11:30-1:00', 'ظ‚ط§ط¹ط© ط±ظ‚ظ… 5', null),
+    (2, v_baath_th,   'ط¬ط±ط§ط¦ظ… ط§ظ„ط¨ط¹ط« (LEC.)', 'theory', 'A', 'ط§ظ„ط£ط­ط¯', '11:30-1:00', 'ظ‚ط§ط¹ط© ط±ظ‚ظ… 4', null),
+
+    -- ط§ظ„ط¥ط«ظ†ظٹظ† (Monday): ط§ظ„ظ…ظˆط§ط¯ ط§ظ„ط³ظ†ظٹط© (LEC.+LAB.) + ط§ظ„طھط´ط±ظٹط­ (LEC.) + ط§ظ„ظپط³ظ„ط¬ط© (LEC.)
+    (2, v_dm_th,     'ط§ظ„ظ…ظˆط§ط¯ ط§ظ„ط³ظ†ظٹط© â€” Dental Material (LEC.+LAB.)', 'both', 'A', 'ط§ظ„ط¥ط«ظ†ظٹظ†', '8:30-10:00', 'ظ‚ط§ط¹ط© ط±ظ‚ظ… 4 + ط§ظ„ظ…ط®طھط¨ط±', null),
+    (2, v_anat_th,   'ط§ظ„طھط´ط±ظٹط­ ط§ظ„ط¨ط´ط±ظٹ ط§ظ„ط¹ط§ظ… â€” Human Anatomy (LEC.)', 'theory', 'B', 'ط§ظ„ط¥ط«ظ†ظٹظ†', '8:30-10:00', 'ظ‚ط§ط¹ط© ط±ظ‚ظ… 5', null),
+    (2, v_dm_th,     'ط§ظ„ظ…ظˆط§ط¯ ط§ظ„ط³ظ†ظٹط© â€” Dental Material (LEC.+LAB.)', 'both', 'B', 'ط§ظ„ط¥ط«ظ†ظٹظ†', '10:00-11:30', 'ظ‚ط§ط¹ط© ط±ظ‚ظ… 5 + ط§ظ„ظ…ط®طھط¨ط±', null),
+    (2, v_anat_th,   'ط§ظ„طھط´ط±ظٹط­ ط§ظ„ط¨ط´ط±ظٹ ط§ظ„ط¹ط§ظ… â€” Human Anatomy (LEC.)', 'theory', 'A', 'ط§ظ„ط¥ط«ظ†ظٹظ†', '10:00-11:30', 'ظ‚ط§ط¹ط© ط±ظ‚ظ… 4', null),
+    (2, v_physio_th, 'ط§ظ„ظپط³ظ„ط¬ط© â€” Physiology (LEC.)', 'theory', 'A', 'ط§ظ„ط¥ط«ظ†ظٹظ†', '11:30-1:00', 'ظ‚ط§ط¹ط© ط±ظ‚ظ… 4', null),
+    (2, v_physio_th, 'ط§ظ„ظپط³ظ„ط¬ط© â€” Physiology (LEC.)', 'theory', 'B', 'ط§ظ„ط¥ط«ظ†ظٹظ†', '1:00-2:30', 'ظ‚ط§ط¹ط© ط±ظ‚ظ… 5', null),
+
+    -- ط§ظ„ط«ظ„ط§ط«ط§ط، (Tuesday): ط§ظ„ط£ظ†ط³ط¬ط© ط§ظ„ظپظ…ظˆظٹط© ظˆط§ظ„ط¹ط§ظ…ط© ظ†ط¸ط±ظٹ (LEC.) ظˆط¹ظ…ظ„ظٹ (A1+A2 / B1+B2)
+    (2, v_ohist_th, 'ط¹ظ„ظ… ط§ظ„ط£ظ†ط³ط¬ط© ط§ظ„ظپظ…ظˆظٹط© â€” Oral Histology (LEC.)', 'theory', 'A', 'ط§ظ„ط«ظ„ط§ط«ط§ط،', '8:30-10:00', 'ظ‚ط§ط¹ط© ط±ظ‚ظ… 4', null),
+    (2, v_ghist_th, 'ط¹ظ„ظ… ط§ظ„ط£ظ†ط³ط¬ط© ط§ظ„ط¹ط§ظ… â€” General Histology (LEC.)', 'theory', 'B', 'ط§ظ„ط«ظ„ط§ط«ط§ط،', '8:30-10:00', 'ظ‚ط§ط¹ط© ط±ظ‚ظ… 5', null),
+    (2, v_ohist_th, 'ط¹ظ„ظ… ط§ظ„ط£ظ†ط³ط¬ط© ط§ظ„ظپظ…ظˆظٹط© â€” Oral Histology (LEC.)', 'theory', 'B', 'ط§ظ„ط«ظ„ط§ط«ط§ط،', '10:00-11:30', 'ظ‚ط§ط¹ط© ط±ظ‚ظ… 5', null),
+    (2, v_ghist_th, 'ط¹ظ„ظ… ط§ظ„ط£ظ†ط³ط¬ط© ط§ظ„ط¹ط§ظ… â€” General Histology (LEC.)', 'theory', 'A', 'ط§ظ„ط«ظ„ط§ط«ط§ط،', '10:00-11:30', 'ظ‚ط§ط¹ط© ط±ظ‚ظ… 4', null),
+    (2, v_ghist_pr, 'ط¹ظ„ظ… ط§ظ„ط£ظ†ط³ط¬ط© ط§ظ„ط¹ط§ظ… (ط¹ظ…ظ„ظٹ) â€” General Histology', 'practical', 'B1+B2', 'ط§ظ„ط«ظ„ط§ط«ط§ط،', '11:30-1:00', 'ظ…ط®طھط¨ط± ط§ظ„ط£ظ†ط³ط¬ط©', null),
+    (2, v_ohist_pr, 'ط¹ظ„ظ… ط§ظ„ط£ظ†ط³ط¬ط© ط§ظ„ظپظ…ظˆظٹط© (ط¹ظ…ظ„ظٹ) â€” Oral Histology', 'practical', 'A1+A2', 'ط§ظ„ط«ظ„ط§ط«ط§ط،', '11:30-1:00', 'ظ…ط®طھط¨ط± ط§ظ„ط£ظ†ط³ط¬ط© ط§ظ„ظپظ…ظˆظٹط©', null),
+    (2, v_ghist_pr, 'ط¹ظ„ظ… ط§ظ„ط£ظ†ط³ط¬ط© ط§ظ„ط¹ط§ظ… (ط¹ظ…ظ„ظٹ) â€” General Histology', 'practical', 'A1+A2', 'ط§ظ„ط«ظ„ط§ط«ط§ط،', '1:00-2:30', 'ظ…ط®طھط¨ط± ط§ظ„ط£ظ†ط³ط¬ط©', null),
+    (2, v_ohist_pr, 'ط¹ظ„ظ… ط§ظ„ط£ظ†ط³ط¬ط© ط§ظ„ظپظ…ظˆظٹط© (ط¹ظ…ظ„ظٹ) â€” Oral Histology', 'practical', 'B1+B2', 'ط§ظ„ط«ظ„ط§ط«ط§ط،', '1:00-2:30', 'ظ…ط®طھط¨ط± ط§ظ„ط£ظ†ط³ط¬ط© ط§ظ„ظپظ…ظˆظٹط©', null);
+end $$;

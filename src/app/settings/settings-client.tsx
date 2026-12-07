@@ -323,7 +323,7 @@ export function SettingsClient({
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+964 770 000 0000"
-                  className="input pr-10 text-right"
+                  className="input pr-11 text-right"
                 />
               </div>
               {isPhoneAuth && (
@@ -357,7 +357,7 @@ export function SettingsClient({
                 </select>
               </div>
               <div>
-                <label className="label" htmlFor="section">الشعبة</label>
+                <label className="label" htmlFor="section">المجموعة / الشعبة</label>
                 <select
                   id="section"
                   value={section}
@@ -365,7 +365,7 @@ export function SettingsClient({
                   className="input"
                 >
                   {allSections.map((sec) => (
-                    <option key={sec} value={sec}>شعبة {sec}</option>
+                    <option key={sec} value={sec}>مجموعة / شعبة {sec}</option>
                   ))}
                 </select>
               </div>

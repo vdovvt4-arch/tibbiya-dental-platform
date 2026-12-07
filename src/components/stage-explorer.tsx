@@ -5,8 +5,9 @@ import Link from "next/link";
 import { ArrowLeft, BookOpen, FlaskConical, Layers, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/card";
 import { buttonClass } from "@/components/ui/button";
+import { TimetableBoard } from "@/components/timetable-board";
 import { cn } from "@/lib/utils";
-import type { Stage, Subject } from "@/lib/types";
+import type { CollegeScheduleItem, Stage, Subject } from "@/lib/types";
 
 const stageAccents = [
   { pill: "bg-blue-600 text-white", chip: "bg-blue-50 text-blue-700" },
@@ -19,13 +20,16 @@ const stageAccents = [
 export function StageExplorer({
   stages,
   subjects,
+  stage2Schedule = [],
   signedIn,
 }: {
   stages: Stage[];
   subjects: Subject[];
+  stage2Schedule?: CollegeScheduleItem[];
   signedIn: boolean;
 }) {
-  const [activeStage, setActiveStage] = useState<number>(stages[0]?.id ?? 1);
+  const defaultStage = stages.some((s) => s.id === 2) ? 2 : (stages[0]?.id ?? 1);
+  const [activeStage, setActiveStage] = useState<number>(defaultStage);
   const [typeFilter, setTypeFilter] = useState<"all" | "theory" | "practical">("all");
 
   const stageSubjects = subjects.filter((s) => s.stage_id === activeStage);
@@ -82,6 +86,16 @@ export function StageExplorer({
               >
                 {count}
               </span>
+              {st.id === 2 && stage2Schedule.length > 0 && (
+                <span
+                  className={cn(
+                    "hidden rounded-full px-2 py-0.5 text-[10px] sm:inline-block",
+                    isActive ? "bg-amber-400 text-slate-900" : "bg-amber-50 text-amber-700",
+                  )}
+                >
+                  جدول 2026-2027
+                </span>
+              )}
             </button>
           );
         })}
@@ -186,6 +200,17 @@ export function StageExplorer({
           );
         })}
       </div>
+
+      {/* الجدول الأسبوعي الرسمي للمرحلة الثانية مباشرة عند اختيارها */}
+      {activeStage === 2 && stage2Schedule.length > 0 && (
+        <div id="stage2-schedule" className="mt-14">
+          <TimetableBoard
+            items={stage2Schedule}
+            signedIn={signedIn}
+            title="الجدول الأسبوعي الرسمي للمرحلة الثانية (2026 - 2027)"
+          />
+        </div>
+      )}
 
       <div className="mt-12 text-center">
         <Link

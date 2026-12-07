@@ -82,7 +82,7 @@ export default async function HomePage() {
     getServerLang(),
   ]);
   const demoMode = isDemoAvailable();
-  const { stats, stages, subjects } = publicData;
+  const { stats, stages, subjects, stage2Schedule } = publicData;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -226,7 +226,12 @@ export default async function HomePage() {
         </section>
 
         {/* مستكشف المراحل والمواد */}
-        <StageExplorer stages={stages} subjects={subjects} signedIn={!!user} />
+        <StageExplorer
+          stages={stages}
+          subjects={subjects}
+          stage2Schedule={stage2Schedule}
+          signedIn={!!user}
+        />
 
         {/* المميزات (Bento Grid) */}
         <section id="features" className="border-y border-slate-200/70 bg-white py-20">

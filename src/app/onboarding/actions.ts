@@ -10,7 +10,7 @@ const schema = z.discriminatedUnion("role", [
     full_name: z.string().trim().min(3, "الاسم قصير جداً").max(80),
     phone: z.string().trim().max(20).optional(),
     stage_id: z.coerce.number().int().min(1).max(5),
-    section: z.string().trim().max(5).optional(),
+    section: z.string().trim().max(10).optional(),
   }),
   z.object({
     role: z.literal("teacher"),

@@ -510,13 +510,21 @@ export const demoPendingTeachers = [
   },
 ];
 
-export const demoSchedule = [
-  { day: "الأحد", time: "08:30 - 10:00", subject: "التعويضات", type: "نظري", room: "قاعة 2", teacher: "أ.م. سارة محمود" },
-  { day: "الأحد", time: "10:30 - 12:30", subject: "جراحة الفم", type: "عيادة", room: "عيادة الجراحة A", teacher: "م.د. حيدر عباس" },
-  { day: "الإثنين", time: "09:00 - 10:30", subject: "الحشوات وعلاج الجذور", type: "نظري", room: "قاعة 1", teacher: "أ.م.د. زينب علي" },
-  { day: "الثلاثاء", time: "08:30 - 11:30", subject: "التعويضات", type: "عيادة", room: "عيادة البروسثو", teacher: "أ.م. سارة محمود" },
-  { day: "الأربعاء", time: "09:00 - 10:30", subject: "تقويم الأسنان", type: "نظري", room: "قاعة 3", teacher: "م.د. مصطفى كامل" },
-  { day: "الخميس", time: "10:00 - 12:00", subject: "أمراض اللثة", type: "عيادة", room: "عيادة البيريو", teacher: "م.م.د. نور الهدى" },
+export const demoSchedule: {
+  day: "السبت" | "الأحد" | "الإثنين" | "الثلاثاء" | "الأربعاء" | "الخميس";
+  time: string;
+  subject: string;
+  type: "نظري" | "عملي" | "نظري + عملي";
+  section?: string;
+  room: string;
+  teacher: string;
+}[] = [
+  { day: "السبت", time: "8:30-10:00", subject: "التعويضات (عملي)", type: "عملي", section: "A1", room: "مختبر التعويضات", teacher: "" },
+  { day: "السبت", time: "10:00-11:30", subject: "التشريح البشري العام (عملي)", type: "عملي", section: "A1", room: "مختبر التشريح", teacher: "" },
+  { day: "الأحد", time: "8:30-10:00", subject: "التعويضات (نظري)", type: "نظري", section: "A", room: "قاعة رقم 4", teacher: "" },
+  { day: "الأحد", time: "10:00-11:30", subject: "الكيمياء الحياتية (نظري)", type: "نظري", section: "A", room: "قاعة رقم 4", teacher: "" },
+  { day: "الإثنين", time: "8:30-10:00", subject: "المواد السنية (LEC.+LAB.)", type: "نظري + عملي", section: "A", room: "قاعة رقم 4 + المختبر", teacher: "" },
+  { day: "الثلاثاء", time: "1:00-2:30", subject: "علم الأنسجة العام (عملي)", type: "عملي", section: "A1+A2", room: "مختبر الأنسجة", teacher: "" },
 ];
 
 export const dentalQuizQuestions = [
