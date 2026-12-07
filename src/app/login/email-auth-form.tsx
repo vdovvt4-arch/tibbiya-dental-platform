@@ -44,7 +44,9 @@ export function EmailAuthForm({ next = "/dashboard" }: { next?: string }) {
     }
 
     setAwaitingOtpType("email");
-    setInfo("تم إرسال رمز تحقق إلى بريدك الإلكتروني (تحقق من البريد الوارد أو الرسائل غير المرغوبة Spam).");
+    setInfo(
+      "تم إرسال رسالة تأكيد إلى بريدك الإلكتروني! افتح بريدك واضغط على رابط الدخول داخل الرسالة (أو أدخل رمز التحقق هنا إذا ظهر).",
+    );
   }
 
   async function handlePasswordAuth(e: React.FormEvent) {
