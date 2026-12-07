@@ -102,11 +102,19 @@ export default async function AdminSchedulePage({
           <div className="sm:col-span-2">
             <label className="label">المادة (نظري أو عملي)</label>
             <select name="subject_id" required className="input">
-              {stageSubjects.map((sub) => (
-                <option key={sub.id} value={sub.id}>
-                  {sub.name} ({sub.course_type === "practical" ? "عملي" : "نظري"})
-                </option>
-              ))}
+              {stageSubjects.map((sub) => {
+                const typeHint =
+                  sub.name.includes("(نظري)") || sub.name.includes("(عملي)")
+                    ? ""
+                    : sub.course_type === "practical"
+                      ? " (عملي)"
+                      : " (نظري)";
+                return (
+                  <option key={sub.id} value={sub.id}>
+                    {sub.name}{typeHint}
+                  </option>
+                );
+              })}
             </select>
           </div>
           <div>
