@@ -67,7 +67,7 @@ export function StageExplorer({
       </div>
 
       {/* شريط اختيار المرحلة بأسلوب أبواب */}
-      <div className="mt-10 flex flex-wrap justify-center gap-3">
+      <div className="no-scrollbar -mx-4 mt-10 flex snap-x flex-nowrap gap-2.5 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0 sm:pb-0 sm:gap-3">
         {stages.map((st, idx) => {
           const stAccent = stageAccents[idx % stageAccents.length];
           const isActive = activeStage === st.id;
@@ -79,10 +79,10 @@ export function StageExplorer({
               type="button"
               onClick={() => setActiveStage(st.id)}
               className={cn(
-                "flex cursor-pointer items-center gap-2.5 rounded-2xl px-5 py-3 text-sm font-bold transition-all",
+                "flex shrink-0 snap-center cursor-pointer items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-bold transition-all sm:gap-2.5 sm:px-5 sm:py-3 sm:text-sm",
                 isActive
-                  ? cn(stAccent.pill, "scale-[1.03] shadow-lg")
-                  : "border border-slate-200 bg-white text-slate-700 hover:border-brand-300 hover:bg-brand-50",
+                  ? cn(stAccent.pill, "scale-[1.02] shadow-lg")
+                  : "border border-slate-200 bg-white text-slate-700 hover:border-brand-300 hover:bg-brand-50 dark:border-slate-700/90 dark:bg-slate-900/90 dark:text-slate-200 dark:hover:border-brand-500/60 dark:hover:bg-slate-800",
               )}
             >
               <Layers className="size-4" />
@@ -90,7 +90,9 @@ export function StageExplorer({
               <span
                 className={cn(
                   "rounded-full px-2 py-0.5 text-[11px]",
-                  isActive ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500",
+                  isActive
+                    ? "bg-white/20 text-white"
+                    : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300",
                 )}
               >
                 {count}
@@ -99,7 +101,9 @@ export function StageExplorer({
                 <span
                   className={cn(
                     "hidden rounded-full px-2 py-0.5 text-[10px] sm:inline-block",
-                    isActive ? "bg-amber-400 text-slate-900" : "bg-amber-50 text-amber-700",
+                    isActive
+                      ? "bg-amber-400 text-slate-900"
+                      : "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
                   )}
                 >
                   جدول 2026-2027
@@ -111,7 +115,7 @@ export function StageExplorer({
       </div>
 
       {/* فلتر الفصل بين النظري والعملي */}
-      <div className="mt-6 flex flex-wrap justify-center gap-2">
+      <div className="mt-5 flex flex-wrap justify-center gap-2 sm:mt-6">
         {[
           { id: "all" as const, label: `جميع المواد (${stageSubjects.length})` },
           { id: "theory" as const, label: `المواد النظرية (${theoryCount})` },
@@ -127,7 +131,7 @@ export function StageExplorer({
                 ? f.id === "practical"
                   ? "bg-emerald-600 text-white shadow-sm"
                   : "bg-brand-600 text-white shadow-sm"
-                : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
+                : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-300 dark:hover:bg-slate-800",
             )}
           >
             {f.label}
@@ -144,10 +148,10 @@ export function StageExplorer({
               key={sub.id}
               href={subjectHref(sub.id)}
               className={cn(
-                "group relative flex flex-col justify-between overflow-hidden rounded-3xl border bg-white p-6 transition-all duration-200 hover:-translate-y-1.5 hover:shadow-xl",
+                "group relative flex flex-col justify-between overflow-hidden rounded-3xl border bg-white p-6 transition-all duration-200 hover:-translate-y-1.5 hover:shadow-xl dark:bg-[#0d1935]",
                 isPractical
-                  ? "border-emerald-200/80 hover:border-emerald-400"
-                  : "border-slate-200 hover:border-brand-300",
+                  ? "border-emerald-200/80 hover:border-emerald-400 dark:border-emerald-500/30 dark:hover:border-emerald-400/60"
+                  : "border-slate-200 hover:border-brand-300 dark:border-slate-800 dark:hover:border-brand-500/60",
               )}
             >
               <div
@@ -162,7 +166,9 @@ export function StageExplorer({
                   <span
                     className={cn(
                       "grid size-12 shrink-0 place-items-center rounded-2xl transition group-hover:scale-110",
-                      isPractical ? "bg-emerald-50 text-emerald-600" : "bg-blue-50 text-blue-600",
+                      isPractical
+                        ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300"
+                        : "bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300",
                     )}
                   >
                     {isPractical ? <FlaskConical className="size-6" /> : <BookOpen className="size-6" />}
@@ -194,8 +200,8 @@ export function StageExplorer({
 
               <div
                 className={cn(
-                  "mt-6 flex items-center justify-between border-t border-slate-100 pt-3.5 text-xs font-bold",
-                  isPractical ? "text-emerald-600" : "text-brand-600",
+                  "mt-6 flex items-center justify-between border-t border-slate-100 pt-3.5 text-xs font-bold dark:border-slate-800",
+                  isPractical ? "text-emerald-600 dark:text-emerald-300" : "text-brand-600 dark:text-brand-300",
                 )}
               >
                 <span>{isPractical ? "دخول المختبر والعملي" : "ابدأ دراسة المادة"}</span>
@@ -203,8 +209,8 @@ export function StageExplorer({
                   className={cn(
                     "grid size-7 place-items-center rounded-full transition group-hover:text-white",
                     isPractical
-                      ? "bg-emerald-50 group-hover:bg-emerald-600"
-                      : "bg-brand-50 group-hover:bg-brand-600",
+                      ? "bg-emerald-50 group-hover:bg-emerald-600 dark:bg-emerald-500/15 dark:group-hover:bg-emerald-500"
+                      : "bg-brand-50 group-hover:bg-brand-600 dark:bg-brand-500/15 dark:group-hover:bg-brand-500",
                   )}
                 >
                   <ArrowLeft className="size-4" />

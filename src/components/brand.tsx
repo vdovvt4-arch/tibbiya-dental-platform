@@ -38,13 +38,13 @@ export function LogoMark({ className, light = false }: { className?: string; lig
 export function Logo({ className, light = false, lang = "ar" }: { className?: string; light?: boolean; lang?: Lang }) {
   const t = dict[lang];
   return (
-    <Link href="/" className={cn("flex items-center gap-2.5", className)}>
-      <LogoMark className="size-11 drop-shadow-[0_8px_16px_rgba(30,94,255,0.3)]" light={light} />
-      <span className="leading-tight">
-        <span className={cn("block text-2xl font-bold", light ? "text-white" : "text-slate-900")}>
+    <Link href="/" className={cn("flex min-w-0 items-center gap-2 sm:gap-2.5", className)}>
+      <LogoMark className="size-9 shrink-0 sm:size-11 drop-shadow-[0_8px_16px_rgba(30,94,255,0.3)]" light={light} />
+      <span className="min-w-0 leading-tight">
+        <span className={cn("block text-xl font-bold tracking-tight sm:text-2xl", light ? "text-white" : "text-slate-900")}>
           {t.brandName}
         </span>
-        <span className={cn("block text-[11px]", light ? "text-brand-100" : "text-slate-500")}>
+        <span className={cn("block max-w-[152px] truncate text-[10px] sm:max-w-none sm:text-[11px]", light ? "text-brand-100" : "text-slate-500")}>
           {t.brandSub}
         </span>
       </span>

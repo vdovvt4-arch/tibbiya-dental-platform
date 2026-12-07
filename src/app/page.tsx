@@ -117,7 +117,7 @@ export default async function HomePage() {
                 درجاتك، وتواصل مباشر مع دكتور المادة — تجربة تعليمية متكاملة على غرار أبواب.
               </p>
 
-              <div className="mt-8 flex flex-wrap gap-3">
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <Link
                   href={user ? "/dashboard" : demoMode ? "/demo/student" : "/login"}
                   className={buttonClass("primary", "lg", "rounded-2xl shadow-lg")}
@@ -313,7 +313,7 @@ export default async function HomePage() {
 
         {/* دعوة أخيرة */}
         <section className="mx-auto max-w-5xl px-4 py-16 text-center sm:px-6">
-          <div className="rounded-3xl border border-brand-200 bg-gradient-to-l from-brand-50 via-white to-cyan-50 p-10 shadow-soft">
+          <div className="relative overflow-hidden rounded-3xl border border-brand-200/80 bg-gradient-to-l from-brand-50 via-white to-cyan-50 p-7 shadow-soft dark:border-brand-500/30 dark:from-[#0f2454] dark:via-[#0b1838] dark:to-[#0c2648] sm:p-10 md:p-12">
             <h2 className="text-2xl font-black text-slate-900 sm:text-3xl">
               جاهز ترتّب دراستك في كلية طب الأسنان؟
             </h2>

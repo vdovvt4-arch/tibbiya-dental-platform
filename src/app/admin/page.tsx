@@ -117,12 +117,12 @@ export default async function AdminHome() {
   };
 
   const deanShortcuts = [
-    { href: "/admin/students", label: "شؤون الطلاب والإنذارات", desc: "ترقية المرحلة، الشعَب، الحالة الأكاديمية، وتنبيهات العمادة", icon: Users, tone: "bg-blue-50 text-blue-600" },
-    { href: "/admin/subjects", label: "المواد (نظري + عملي)", desc: "إدارة المواد المستقلة عبر المراحل الخمس", icon: Library, tone: "bg-emerald-50 text-emerald-600" },
-    { href: "/admin/schedule", label: "الجدول الأسبوعي الرسمي", desc: "بناء ونشر جداول المحاضرات والعيادات لكل مرحلة", icon: CalendarDays, tone: "bg-violet-50 text-violet-600" },
-    { href: "/admin/announcements", label: "التبليغات الرسمية", desc: "توجيه إعلانات شاملة لكل الكلية أو لمرحلة", icon: Bell, tone: "bg-amber-50 text-amber-600" },
-    { href: "/admin/import", label: "استيراد الملازم", desc: "رفع حزم ملازم أو روابط تيليغرام لأي مادة", icon: Upload, tone: "bg-cyan-50 text-cyan-600" },
-    { href: "/admin/settings", label: "التخصيصات الضخمة والأمان", desc: "تعميم أعلى الموقع، حدود الغياب والنجاح، وأمان vdovvt4", icon: Settings, tone: "bg-rose-50 text-rose-600" },
+    { href: "/admin/students", label: "شؤون الطلاب والإنذارات", desc: "ترقية المرحلة، الشعَب، الحالة الأكاديمية، وتنبيهات العمادة", icon: Users, tone: "bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300" },
+    { href: "/admin/subjects", label: "المواد (نظري + عملي)", desc: "إدارة المواد المستقلة عبر المراحل الخمس", icon: Library, tone: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300" },
+    { href: "/admin/schedule", label: "الجدول الأسبوعي الرسمي", desc: "بناء ونشر جداول المحاضرات والعيادات لكل مرحلة", icon: CalendarDays, tone: "bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300" },
+    { href: "/admin/announcements", label: "التبليغات الرسمية", desc: "توجيه إعلانات شاملة لكل الكلية أو لمرحلة", icon: Bell, tone: "bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300" },
+    { href: "/admin/import", label: "استيراد الملازم", desc: "رفع حزم ملازم أو روابط تيليغرام لأي مادة", icon: Upload, tone: "bg-cyan-50 text-cyan-600 dark:bg-cyan-500/15 dark:text-cyan-300" },
+    { href: "/admin/settings", label: "التخصيصات الضخمة والأمان", desc: "تعميم أعلى الموقع، حدود الغياب والنجاح، وأمان vdovvt4", icon: Settings, tone: "bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300" },
   ];
 
   const TeacherRow = ({ t }: { t: T }) => {
@@ -241,14 +241,14 @@ export default async function AdminHome() {
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {deanShortcuts.map(({ href, label, desc, icon: Icon, tone }) => (
           <Link key={href} href={href} className="group block">
-            <Card className="h-full transition hover:-translate-y-1 hover:border-brand-300 hover:shadow-lg">
+            <Card className="h-full transition hover:-translate-y-1 hover:border-brand-300 hover:shadow-lg dark:hover:border-brand-500/50">
               <div className="flex items-start gap-3.5">
-                <span className={`grid size-11 shrink-0 place-items-center rounded-2xl ${tone}`}>
+                <span className={`grid size-11 shrink-0 place-items-center rounded-2xl transition group-hover:scale-105 ${tone}`}>
                   <Icon className="size-5" />
                 </span>
                 <div>
-                  <h3 className="font-bold text-slate-900 group-hover:text-brand-700">{label}</h3>
-                  <p className="mt-1 text-xs leading-5 text-slate-500">{desc}</p>
+                  <h3 className="font-bold text-slate-900 group-hover:text-brand-700 dark:text-white dark:group-hover:text-brand-300">{label}</h3>
+                  <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">{desc}</p>
                 </div>
               </div>
             </Card>

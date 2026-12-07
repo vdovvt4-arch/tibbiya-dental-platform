@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
@@ -214,4 +215,181 @@ html.dark .bg-grid {
   .label {
     @apply mb-1.5 block text-sm font-medium text-slate-700;
   }
+}
+
+
+/* ===== UI Craft Polish & Complete Dark-Mode Coverage (v2.1) ===== */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Smooth glass-morphism and elevated card micro-interactions */
+@layer components {
+  .tibbiya-card-hover {
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 220ms ease;
+  }
+  .tibbiya-card-hover:hover {
+    transform: translateY(-3px);
+  }
+}
+
+/* Complete dark-mode coverage for Tailwind v4 opacity, pastel, and gradient tokens */
+html.dark .bg-white\/80 {
+  background-color: rgba(15, 29, 61, 0.82);
+}
+html.dark .bg-white\/85 {
+  background-color: rgba(15, 29, 61, 0.86);
+}
+html.dark .bg-white\/88 {
+  background-color: rgba(8, 16, 36, 0.88);
+}
+html.dark .bg-white\/90 {
+  background-color: rgba(15, 29, 61, 0.92);
+}
+html.dark .bg-white\/95 {
+  background-color: rgba(9, 19, 43, 0.96);
+}
+
+html.dark .bg-slate-50\/60,
+html.dark .bg-slate-50\/70,
+html.dark .bg-slate-50\/80,
+html.dark .bg-slate-50\/90 {
+  background-color: rgba(18, 33, 66, 0.86);
+}
+html.dark .bg-slate-100\/80,
+html.dark .bg-slate-100\/90 {
+  background-color: rgba(30, 46, 84, 0.9);
+}
+
+html.dark .bg-brand-50,
+html.dark .bg-brand-50\/70,
+html.dark .bg-brand-50\/75,
+html.dark .bg-brand-50\/80,
+html.dark .bg-blue-50,
+html.dark .bg-blue-50\/70 {
+  background-color: rgba(30, 94, 255, 0.16);
+}
+html.dark .bg-emerald-50,
+html.dark .bg-emerald-50\/70 {
+  background-color: rgba(16, 185, 129, 0.15);
+}
+html.dark .bg-violet-50,
+html.dark .bg-violet-50\/70 {
+  background-color: rgba(139, 92, 246, 0.16);
+}
+html.dark .bg-amber-50,
+html.dark .bg-amber-50\/70,
+html.dark .bg-amber-50\/80 {
+  background-color: rgba(245, 158, 11, 0.16);
+}
+html.dark .bg-cyan-50 {
+  background-color: rgba(6, 182, 212, 0.15);
+}
+html.dark .bg-rose-50,
+html.dark .bg-red-50 {
+  background-color: rgba(244, 63, 94, 0.16);
+}
+html.dark .bg-indigo-50 {
+  background-color: rgba(99, 102, 241, 0.16);
+}
+html.dark .bg-teal-50 {
+  background-color: rgba(20, 184, 166, 0.16);
+}
+
+/* Pastel & brand text legibility on dark surfaces */
+html.dark .text-blue-600 {
+  color: #93c5fd;
+}
+html.dark .text-violet-600 {
+  color: #c4b5fd;
+}
+html.dark .text-cyan-600 {
+  color: #67e8f9;
+}
+html.dark .text-rose-600 {
+  color: #fda4af;
+}
+html.dark .text-emerald-600,
+html.dark .text-emerald-700 {
+  color: #6ee7b7;
+}
+html.dark .text-amber-600,
+html.dark .text-amber-700 {
+  color: #fcd34d;
+}
+html.dark .text-brand-600 {
+  color: #7eb3ff;
+}
+html.dark .text-brand-700 {
+  color: #93c5fd;
+}
+html.dark .bg-amber-400.text-slate-900,
+html.dark .bg-amber-400 .text-slate-900 {
+  color: #0f172a;
+}
+
+/* Borders & hover states in dark mode */
+html.dark .border-slate-200\/70,
+html.dark .border-slate-200\/75,
+html.dark .border-slate-200\/80,
+html.dark .border-slate-200\/90 {
+  border-color: rgba(148, 163, 184, 0.16);
+}
+html.dark .border-brand-100,
+html.dark .border-brand-200,
+html.dark .border-brand-200\/80 {
+  border-color: rgba(59, 130, 246, 0.28);
+}
+html.dark .border-emerald-200,
+html.dark .border-emerald-200\/80 {
+  border-color: rgba(16, 185, 129, 0.28);
+}
+html.dark .border-violet-200 {
+  border-color: rgba(139, 92, 246, 0.28);
+}
+html.dark .border-amber-200 {
+  border-color: rgba(245, 158, 11, 0.28);
+}
+
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-100:hover,
+html.dark .hover\:bg-white:hover {
+  background-color: rgba(30, 48, 88, 0.9);
+  color: #f8fafc;
+}
+html.dark .hover\:bg-brand-50:hover {
+  background-color: rgba(30, 94, 255, 0.22);
+  color: #dbeafe;
+}
+
+/* Dark-mode gradient stops (prevents white/cyan glare on light gradient banners) */
+html.dark .from-brand-50 {
+  --tw-gradient-from: #0f2454;
+}
+html.dark .from-brand-50\/90 {
+  --tw-gradient-from: rgba(15, 36, 84, 0.9);
+}
+html.dark .from-slate-50 {
+  --tw-gradient-from: #0c1733;
+}
+html.dark .via-white {
+  --tw-gradient-via: #0b1838;
+}
+html.dark .to-white {
+  --tw-gradient-to: #0d1935;
+}
+html.dark .to-cyan-50 {
+  --tw-gradient-to: #0c2648;
+}
+html.dark .to-cyan-50\/40 {
+  --tw-gradient-to: rgba(12, 38, 72, 0.45);
+}
+html.dark .to-brand-50\/50 {
+  --tw-gradient-to: rgba(15, 36, 84, 0.55);
 }

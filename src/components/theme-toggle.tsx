@@ -41,7 +41,7 @@ export function ThemeToggle({
       type="button"
       onClick={toggle}
       className={cn(
-        "inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200/80 bg-white/80 text-slate-600 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700",
+        "inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200/80 bg-white/85 text-slate-700 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 dark:border-slate-700/80 dark:bg-slate-800/85 dark:text-slate-100 dark:hover:border-brand-500/60 dark:hover:bg-slate-700/90 dark:hover:text-white",
         showLabel ? "h-10 px-3.5 text-xs font-semibold" : "size-10",
         className,
       )}
