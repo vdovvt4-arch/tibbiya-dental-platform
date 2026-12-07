@@ -81,7 +81,10 @@ export default async function StudentHome() {
               <Link key={s.id} href={`/student/subjects/${s.id}`} className="group block">
                 <Card className="h-full transition group-hover:-translate-y-0.5 group-hover:border-brand-300 group-hover:shadow-soft">
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-bold text-slate-900 group-hover:text-brand-700">{s.name}</h3>
+                    <div>
+                      <h3 className="font-bold text-slate-900 group-hover:text-brand-700">{s.name}</h3>
+                      {s.name_en && <p dir="ltr" className="text-xs font-medium text-brand-600">{s.name_en}</p>}
+                    </div>
                     {s.has_practical && <Badge tone="green">نظري + عملي</Badge>}
                   </div>
                   <p className="mt-2 text-sm text-slate-500">{s.teacherName}</p>
@@ -116,7 +119,7 @@ export default async function StudentHome() {
     supabase.from("stages").select("name").eq("id", profile.stage_id!).single(),
     supabase
       .from("enrollments")
-      .select("subject:subjects(id, name, has_practical, teacher_subjects(profiles(full_name, academic_title, teacher_status)))")
+      .select("subject:subjects(id, name, name_en, has_practical, teacher_subjects(profiles(full_name, academic_title, teacher_status)))")
       .eq("student_id", profile.id),
     supabase.from("lectures").select("id, subject_id").eq("published", true),
     supabase.from("attendance_sessions").select("id, subject_id"),
@@ -134,6 +137,7 @@ export default async function StudentHome() {
     subject: {
       id: string;
       name: string;
+      name_en?: string | null;
       has_practical: boolean;
       teacher_subjects: { profiles: { full_name: string | null; academic_title: string | null; teacher_status: string | null } | null }[];
     } | null;
@@ -235,7 +239,10 @@ export default async function StudentHome() {
               <Link key={s.id} href={`/student/subjects/${s.id}`} className="group block">
                 <Card className="h-full transition group-hover:-translate-y-0.5 group-hover:border-brand-300 group-hover:shadow-soft">
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-bold text-slate-900 group-hover:text-brand-700">{s.name}</h3>
+                    <div>
+                      <h3 className="font-bold text-slate-900 group-hover:text-brand-700">{s.name}</h3>
+                      {s.name_en && <p dir="ltr" className="text-xs font-medium text-brand-600">{s.name_en}</p>}
+                    </div>
                     {s.has_practical && <Badge tone="green">نظري + عملي</Badge>}
                   </div>
                   <p className="mt-2 text-sm text-slate-500">

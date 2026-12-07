@@ -20,6 +20,7 @@ export default async function AdminSubjectsPage() {
             id: s.id,
             stage_id: s.stage_id,
             name: s.name,
+            name_en: s.name_en ?? null,
             has_practical: s.has_practical,
             enrollments: [{ count: s.enrolledCount }],
             teacher_subjects: [
@@ -33,7 +34,7 @@ export default async function AdminSubjectsPage() {
         supabase
           .from("subjects")
           .select(
-            "id, stage_id, name, has_practical, enrollments(count), teacher_subjects(profiles(full_name, academic_title, teacher_status))",
+            "id, stage_id, name, name_en, has_practical, enrollments(count), teacher_subjects(profiles(full_name, academic_title, teacher_status))",
           )
           .order("name"),
       ]);
@@ -42,6 +43,7 @@ export default async function AdminSubjectsPage() {
     id: string;
     stage_id: number;
     name: string;
+    name_en?: string | null;
     has_practical: boolean;
     enrollments: { count: number }[];
     teacher_subjects: {
@@ -63,7 +65,7 @@ export default async function AdminSubjectsPage() {
           <Plus className="size-5 text-brand-600" />
           إضافة مادة دراسية جديدة
         </h2>
-        <form action={adminCreateSubject} className="mt-4 grid gap-4 sm:grid-cols-4">
+        <form action={adminCreateSubject} className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <div>
             <label className="label">المرحلة</label>
             <select name="stage_id" className="input">
@@ -72,11 +74,15 @@ export default async function AdminSubjectsPage() {
               ))}
             </select>
           </div>
-          <div className="sm:col-span-2">
-            <label className="label">اسم المادة</label>
+          <div>
+            <label className="label">اسم المادة (بالعربي)</label>
             <input name="name" required minLength={2} placeholder="مثال: زراعة الأسنان" className="input" />
           </div>
-          <div className="flex flex-col justify-end gap-3">
+          <div>
+            <label className="label">اسم المادة (English)</label>
+            <input name="name_en" dir="ltr" placeholder="e.g. Dental Implantology" className="input text-left" />
+          </div>
+          <div className="flex flex-col justify-end gap-3 lg:col-span-2">
             <label className="flex items-center gap-2 text-sm text-slate-700">
               <input type="checkbox" name="has_practical" defaultChecked className="size-4 accent-brand-600" />
               تحتوي جزءاً عملياً
@@ -111,6 +117,11 @@ export default async function AdminSubjectsPage() {
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-semibold text-slate-900">{sub.name}</span>
+                            {sub.name_en && (
+                              <span dir="ltr" className="rounded-lg bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">
+                                {sub.name_en}
+                              </span>
+                            )}
                             <Badge tone={sub.has_practical ? "green" : "slate"}>
                               {sub.has_practical ? "نظري + عملي" : "نظري فقط"}
                             </Badge>

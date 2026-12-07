@@ -82,7 +82,7 @@ export default async function StudentSubjectPage({
   const { data: enrollment } = await supabase
     .from("enrollments")
     .select(
-      "subject:subjects(id, name, has_practical, stages(name), teacher_subjects(profiles(full_name, academic_title, phone, email, teacher_status)))",
+      "subject:subjects(id, name, name_en, has_practical, stages(name), teacher_subjects(profiles(full_name, academic_title, phone, email, teacher_status)))",
     )
     .eq("student_id", profile.id)
     .eq("subject_id", id)
@@ -91,6 +91,7 @@ export default async function StudentSubjectPage({
   type SubjectData = {
     id: string;
     name: string;
+    name_en?: string | null;
     has_practical: boolean;
     stages: { name: string } | null;
     teacher_subjects: {
@@ -181,7 +182,10 @@ export default async function StudentSubjectPage({
           العودة إلى موادي
         </Link>
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold text-slate-900 md:text-3xl">{subject.name}</h1>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 md:text-3xl">{subject.name}</h1>
+            {subject.name_en && <p dir="ltr" className="text-sm font-medium text-brand-600">{subject.name_en}</p>}
+          </div>
           {subject.stages?.name && <Badge tone="brand">{subject.stages.name}</Badge>}
           {subject.has_practical && <Badge tone="green">نظري + عملي</Badge>}
         </div>

@@ -335,7 +335,9 @@ export function ImportClient({
           <label className="label">المادة</label>
           <select value={subjectId} onChange={(e) => setSubjectId(e.target.value)} className="input">
             {stageSubjects.map((sub) => (
-              <option key={sub.id} value={sub.id}>{sub.name}</option>
+              <option key={sub.id} value={sub.id}>
+                {sub.name}{sub.name_en ? ` — ${sub.name_en}` : ""}
+              </option>
             ))}
           </select>
         </div>

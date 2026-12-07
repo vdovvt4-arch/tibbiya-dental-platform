@@ -36,6 +36,7 @@ export interface Subject {
   id: string;
   stage_id: number;
   name: string;
+  name_en?: string | null;
   has_practical: boolean;
 }
 

@@ -34,7 +34,7 @@ export default async function TeacherHome() {
     : await Promise.all([
         supabase
           .from("teacher_subjects")
-          .select("subject:subjects(id, name, stage_id, has_practical, stages(name), enrollments(count), grade_items(count))")
+          .select("subject:subjects(id, name, name_en, stage_id, has_practical, stages(name), enrollments(count), grade_items(count))")
           .eq("teacher_id", profile.id),
         supabase.from("stages").select("id, name").order("id"),
         supabase.from("lectures").select("id", { count: "exact", head: true }).eq("teacher_id", profile.id),
@@ -44,6 +44,7 @@ export default async function TeacherHome() {
     subject: {
       id: string;
       name: string;
+      name_en?: string | null;
       stage_id: number;
       has_practical: boolean;
       stages: { name: string } | null;
@@ -75,7 +76,10 @@ export default async function TeacherHome() {
           <Card key={s.id} className="flex flex-col justify-between">
             <div>
               <div className="flex items-start justify-between gap-2">
-                <h3 className="text-lg font-bold text-slate-900">{s.name}</h3>
+                <div>
+                  <h3 className="text-lg font-bold text-slate-900">{s.name}</h3>
+                  {s.name_en && <p dir="ltr" className="text-xs font-medium text-brand-600">{s.name_en}</p>}
+                </div>
                 <Badge>{s.stages?.name}</Badge>
               </div>
               <p className="mt-2 text-sm text-slate-500">{s.enrollments[0]?.count ?? 0} طالب مسجّل</p>

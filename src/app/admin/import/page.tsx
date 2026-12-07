@@ -14,7 +14,7 @@ export default async function AdminImportPage() {
     ? [{ data: demoStages }, { data: demoSubjects }]
     : await Promise.all([
         supabase.from("stages").select("id, name").order("id"),
-        supabase.from("subjects").select("id, stage_id, name, has_practical").order("name"),
+        supabase.from("subjects").select("id, stage_id, name, name_en, has_practical").order("name"),
       ]);
 
   return (
