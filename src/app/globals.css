@@ -15,7 +15,7 @@
   --color-brand-900: #0b2a7a;
   --color-brand-950: #071a4d;
 
-  --shadow-soft: 0 10px 30px -12px rgb(30 94 255 / 0.25);
+  --shadow-soft: 0 14px 36px -12px rgb(30 94 255 / 0.28);
 }
 
 html {
@@ -24,6 +24,23 @@ html {
 
 body {
   @apply bg-slate-50 text-slate-800 antialiased transition-colors duration-200;
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+.animate-float {
+  animation: floatSlow 5s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+  animation: floatSlow 6s ease-in-out 1.2s infinite;
 }
 
 /* =====================================================================
@@ -38,7 +55,6 @@ html.dark body {
   color: #e2e8f0;
 }
 
-/* تدرجات الصفحات الرئيسية والعامة */
 html.dark .from-brand-50 {
   --tw-gradient-from: #091534 !important;
 }
@@ -50,17 +66,19 @@ html.dark .to-slate-50 {
   --tw-gradient-to: #060d1f !important;
 }
 
-/* الأسطح والبطاقات */
 html.dark aside,
 html.dark footer,
-html.dark .bg-white {
+html.dark .bg-white,
+html.dark .bg-white\/90,
+html.dark .bg-white\/95 {
   background-color: #0d1833 !important;
   border-color: #1c2d54 !important;
   color: #e2e8f0;
 }
 
 html.dark header,
-html.dark .bg-white\/80 {
+html.dark .bg-white\/80,
+html.dark .bg-white\/85 {
   background-color: rgb(10 20 45 / 0.88) !important;
   border-color: #1c2d54 !important;
 }
@@ -75,7 +93,6 @@ html.dark .bg-slate-100 {
   color: #cbd5e1 !important;
 }
 
-/* الخلفيات الملونة الفاتحة في الوضع الليلي */
 html.dark .bg-brand-50,
 html.dark .bg-brand-50\/40,
 html.dark .bg-brand-50\/50,
@@ -85,7 +102,8 @@ html.dark .bg-brand-50\/70 {
 }
 
 html.dark .bg-emerald-50,
-html.dark .bg-emerald-50\/40 {
+html.dark .bg-emerald-50\/40,
+html.dark .bg-emerald-50\/25 {
   background-color: rgb(16 185 129 / 0.15) !important;
   color: #6ee7b7 !important;
 }
@@ -102,7 +120,6 @@ html.dark .bg-red-50 {
   color: #fca5a5 !important;
 }
 
-/* النصوص */
 html.dark .text-slate-900,
 html.dark .text-slate-800 {
   color: #f8fafc !important;
@@ -143,7 +160,6 @@ html.dark .text-red-900 {
   color: #fca5a5 !important;
 }
 
-/* الحدود والفواصل */
 html.dark .border-slate-200,
 html.dark .border-slate-200\/80,
 html.dark .border-slate-200\/70,
@@ -164,7 +180,6 @@ html.dark .ring-brand-100 {
   --tw-ring-color: #26427d !important;
 }
 
-/* الشبكة الخلفية */
 .bg-grid {
   background-image:
     linear-gradient(to right, rgb(30 94 255 / 0.06) 1px, transparent 1px),
@@ -178,7 +193,6 @@ html.dark .bg-grid {
     linear-gradient(to bottom, rgb(93 140 255 / 0.1) 1px, transparent 1px);
 }
 
-/* الحقول والمدخلات */
 .input {
   @apply w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none transition
     placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-100;

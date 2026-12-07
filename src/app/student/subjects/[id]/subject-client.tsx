@@ -120,6 +120,7 @@ export function StudentSubjectClient({
   const [msgText, setMsgText] = useState("");
   const [msgError, setMsgError] = useState<string | null>(null);
   const [studiedIds, setStudiedIds] = useState<string[]>([]);
+  const [activeLectureId, setActiveLectureId] = useState<string | null>(lectures[0]?.id ?? null);
 
   useEffect(() => {
     try {
@@ -226,11 +227,11 @@ export function StudentSubjectClient({
         ))}
       </div>
 
-      {/* المحاضرات */}
+      {/* المحاضرات — مساحة تعلّم تفاعلية بأسلوب أبواب */}
       {tab === "lectures" && (
         <div className="space-y-5">
           {lectures.length > 0 && (
-            <Card className="flex flex-wrap items-center justify-between gap-4 bg-gradient-to-l from-brand-50 to-white p-4">
+            <Card className="flex flex-wrap items-center justify-between gap-4 bg-gradient-to-l from-brand-50 to-white p-5">
               <div className="min-w-48 flex-1">
                 <div className="flex items-center justify-between text-xs font-bold text-slate-700">
                   <span>تقدمك في مذاكرة المادة</span>
@@ -238,9 +239,9 @@ export function StudentSubjectClient({
                     {studiedCount} / {lectures.length} محاضرة ({studyPct}%)
                   </span>
                 </div>
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200">
+                <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-200">
                   <div
-                    className="h-full rounded-full bg-brand-600 transition-all"
+                    className="h-full rounded-full bg-gradient-to-l from-brand-600 to-cyan-500 transition-all"
                     style={{ width: `${studyPct}%` }}
                   />
                 </div>
@@ -272,9 +273,9 @@ export function StudentSubjectClient({
                   type="button"
                   onClick={() => setFilter(k)}
                   className={cn(
-                    "cursor-pointer rounded-xl px-3 py-2 text-xs font-semibold transition",
+                    "cursor-pointer rounded-xl px-3.5 py-2 text-xs font-bold transition",
                     filter === k
-                      ? "bg-brand-600 text-white"
+                      ? "bg-brand-600 text-white shadow-soft"
                       : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50",
                   )}
                 >
@@ -289,130 +290,174 @@ export function StudentSubjectClient({
               <BookOpen className="mx-auto mb-3 size-10 text-slate-300" />
               لا توجد محاضرات متاحة حالياً.
             </Card>
-          ) : (
-            <div className="space-y-4">
-              {Object.entries(
-                filteredLectures.reduce<Record<string, StudentLectureItem[]>>((acc, lec) => {
-                  const key = lec.week ? `الأسبوع ${lec.week}` : "محاضرات عامة";
-                  (acc[key] ??= []).push(lec);
-                  return acc;
-                }, {}),
-              ).map(([unitTitle, unitLectures], unitIdx) => {
-                const unitDone = unitLectures.filter((l) => studiedIds.includes(l.id)).length;
-                return (
-                  <details
-                    key={unitTitle}
-                    open={unitIdx === 0 || !!search.trim()}
-                    className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs"
-                  >
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-slate-50/70 px-5 py-4 transition hover:bg-brand-50/50">
-                      <div className="flex items-center gap-3">
-                        <span className="grid size-8 place-items-center rounded-xl bg-brand-600 text-xs font-bold text-white">
-                          {unitIdx + 1}
-                        </span>
-                        <div>
-                          <p className="font-bold text-slate-900">{unitTitle}</p>
-                          <p className="text-xs text-slate-500">
-                            {unitLectures.length} محاضرة · منجز {unitDone}/{unitLectures.length}
-                          </p>
-                        </div>
-                      </div>
-                      <span className="text-slate-400 transition group-open:rotate-180">⌄</span>
-                    </summary>
+          ) : (() => {
+            const activeLecture =
+              filteredLectures.find((l) => l.id === activeLectureId) ?? filteredLectures[0];
+            const activeIdx = filteredLectures.findIndex((l) => l.id === activeLecture.id);
+            const nextLecture = filteredLectures[activeIdx + 1] ?? null;
+            const activeStudied = studiedIds.includes(activeLecture.id);
 
-                    <div className="divide-y divide-slate-100 p-4">
-                      {unitLectures.map((lec) => {
-                        const studied = studiedIds.includes(lec.id);
-                        return (
-                          <div
-                            key={lec.id}
-                            className={cn(
-                              "space-y-3 py-4 first:pt-1 last:pb-1",
-                              studied && "rounded-xl bg-emerald-50/25 px-3",
-                            )}
-                          >
-                            <div className="flex flex-wrap items-start justify-between gap-3">
-                              <div>
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <h3 className="text-base font-bold text-slate-900">{lec.title}</h3>
-                                  <Badge tone={lec.is_practical ? "green" : "slate"}>
-                                    {lec.is_practical ? "عملي" : "نظري"}
-                                  </Badge>
-                                  {lec.visibility === "private" && (
-                                    <Badge tone="amber"><Lock className="size-3" /> محاضرة خاصة</Badge>
-                                  )}
-                                </div>
-                                {lec.description && (
-                                  <p className="mt-1.5 text-sm leading-6 text-slate-600">{lec.description}</p>
-                                )}
-                              </div>
+            return (
+              <div className="grid gap-6 lg:grid-cols-12">
+                {/* شجرة الوحدات والأسابيع */}
+                <div className="space-y-3 lg:col-span-5">
+                  {Object.entries(
+                    filteredLectures.reduce<Record<string, StudentLectureItem[]>>((acc, lec) => {
+                      const key = lec.week ? `الأسبوع ${lec.week}` : "محاضرات عامة";
+                      (acc[key] ??= []).push(lec);
+                      return acc;
+                    }, {}),
+                  ).map(([unitTitle, unitLectures], unitIdx) => {
+                    const unitDone = unitLectures.filter((l) => studiedIds.includes(l.id)).length;
+                    return (
+                      <details
+                        key={unitTitle}
+                        open={unitIdx === 0 || unitLectures.some((l) => l.id === activeLecture.id) || !!search.trim()}
+                        className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs"
+                      >
+                        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-slate-50/70 px-4 py-3.5 transition hover:bg-brand-50/50">
+                          <div className="flex items-center gap-2.5">
+                            <span className="grid size-7 place-items-center rounded-xl bg-brand-600 text-xs font-bold text-white">
+                              {unitIdx + 1}
+                            </span>
+                            <div>
+                              <p className="text-sm font-bold text-slate-900">{unitTitle}</p>
+                              <p className="text-[11px] text-slate-500">
+                                {unitDone}/{unitLectures.length} منجز
+                              </p>
+                            </div>
+                          </div>
+                          <span className="text-slate-400 transition group-open:rotate-180">⌄</span>
+                        </summary>
+
+                        <div className="divide-y divide-slate-100 p-2">
+                          {unitLectures.map((lec) => {
+                            const studied = studiedIds.includes(lec.id);
+                            const selected = lec.id === activeLecture.id;
+                            return (
                               <button
+                                key={lec.id}
                                 type="button"
-                                onClick={() => toggleStudied(lec.id)}
+                                onClick={() => setActiveLectureId(lec.id)}
                                 className={cn(
-                                  "inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition",
-                                  studied
-                                    ? "bg-emerald-600 text-white"
-                                    : "border border-slate-200 bg-white text-slate-600 hover:border-brand-300 hover:text-brand-700",
+                                  "flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-right text-sm transition",
+                                  selected
+                                    ? "bg-brand-600 text-white shadow-soft"
+                                    : "hover:bg-slate-50 text-slate-800",
                                 )}
                               >
-                                {studied ? <CheckCircle2 className="size-4" /> : <Circle className="size-4" />}
-                                {studied ? "تمت المذاكرة" : "تحديد كمذاكرة"}
+                                <span className="flex min-w-0 items-center gap-2">
+                                  {studied ? (
+                                    <CheckCircle2 className={cn("size-4 shrink-0", selected ? "text-emerald-300" : "text-emerald-500")} />
+                                  ) : (
+                                    <Circle className={cn("size-4 shrink-0", selected ? "text-brand-200" : "text-slate-300")} />
+                                  )}
+                                  <span className="truncate font-semibold">{lec.title}</span>
+                                </span>
+                                <span className={cn("shrink-0 text-[10px]", selected ? "text-brand-100" : "text-slate-400")}>
+                                  {lec.lecture_files.length} ملف
+                                </span>
                               </button>
-                            </div>
+                            );
+                          })}
+                        </div>
+                      </details>
+                    );
+                  })}
+                </div>
 
-                            {lec.lecture_files.length === 0 ? (
-                              <p className="text-xs text-slate-400">لم تُرفق ملفات بعد.</p>
-                            ) : (
-                              <div className="space-y-2">
-                                {lec.lecture_files.map((f) => {
-                                  const canPreview = !f.external_url && previewKind(f.file_name, f.mime_type) !== null;
-                                  return (
-                                    <div
-                                      key={f.id}
-                                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-3.5 py-2.5 text-sm"
-                                    >
-                                      <div className="flex min-w-0 items-center gap-2.5">
-                                        <FileText className="size-4 shrink-0 text-brand-600" />
-                                        <span className="truncate font-medium text-slate-800">{f.file_name}</span>
-                                        {f.size_bytes && (
-                                          <span className="text-xs text-slate-400">({formatBytes(f.size_bytes)})</span>
-                                        )}
-                                      </div>
-                                      <div className="flex items-center gap-2">
-                                        {canPreview && (
-                                          <Button
-                                            size="sm"
-                                            variant="secondary"
-                                            disabled={loadingFileId === f.id}
-                                            onClick={() => handleFileAction(f, "preview")}
-                                          >
-                                            <Eye className="size-3.5" /> معاينة
-                                          </Button>
-                                        )}
-                                        <Button
-                                          size="sm"
-                                          variant="white"
-                                          disabled={loadingFileId === f.id}
-                                          onClick={() => handleFileAction(f, "download")}
-                                        >
-                                          <Download className="size-3.5" /> تحميل
-                                        </Button>
-                                      </div>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            )}
+                {/* منصة الدرس النشط */}
+                <Card className="flex h-fit flex-col justify-between space-y-5 lg:col-span-7">
+                  <div className="space-y-3 border-b border-slate-100 pb-4">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {activeLecture.week && <Badge tone="brand">الأسبوع {activeLecture.week}</Badge>}
+                      <Badge tone={activeLecture.is_practical ? "green" : "slate"}>
+                        {activeLecture.is_practical ? "عملي" : "نظري"}
+                      </Badge>
+                      {activeLecture.visibility === "private" && (
+                        <Badge tone="amber"><Lock className="size-3" /> محاضرة خاصة</Badge>
+                      )}
+                    </div>
+                    <h2 className="text-xl font-extrabold text-slate-900">{activeLecture.title}</h2>
+                    {activeLecture.description && (
+                      <p className="text-sm leading-7 text-slate-600">{activeLecture.description}</p>
+                    )}
+                  </div>
+
+                  {/* ملفات الدرس */}
+                  <div className="space-y-2.5">
+                    <p className="text-xs font-bold text-slate-500">محتوى الدرس والملفات ({activeLecture.lecture_files.length})</p>
+                    {activeLecture.lecture_files.length === 0 ? (
+                      <p className="rounded-xl bg-slate-50 py-6 text-center text-xs text-slate-400">
+                        لم تُرفق ملفات لهذا الدرس بعد.
+                      </p>
+                    ) : (
+                      activeLecture.lecture_files.map((f) => {
+                        const canPreview = !f.external_url && previewKind(f.file_name, f.mime_type) !== null;
+                        return (
+                          <div
+                            key={f.id}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3 text-sm"
+                          >
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <FileText className="size-4.5 shrink-0 text-brand-600" />
+                              <span className="truncate font-semibold text-slate-800">{f.file_name}</span>
+                              {f.size_bytes && (
+                                <span className="text-xs text-slate-400">({formatBytes(f.size_bytes)})</span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-2">
+                              {canPreview && (
+                                <Button
+                                  size="sm"
+                                  variant="primary"
+                                  disabled={loadingFileId === f.id}
+                                  onClick={() => handleFileAction(f, "preview")}
+                                >
+                                  <Eye className="size-3.5" /> معاينة داخل الموقع
+                                </Button>
+                              )}
+                              <Button
+                                size="sm"
+                                variant="white"
+                                disabled={loadingFileId === f.id}
+                                onClick={() => handleFileAction(f, "download")}
+                              >
+                                <Download className="size-3.5" /> {f.external_url ? "فتح الرابط" : "تحميل"}
+                              </Button>
+                            </div>
                           </div>
                         );
-                      })}
-                    </div>
-                  </details>
-                );
-              })}
-            </div>
-          )}
+                      })
+                    )}
+                  </div>
+
+                  {/* أزرار الإنجاز والانتقال للدرس التالي */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                    <Button
+                      variant={activeStudied ? "secondary" : "primary"}
+                      onClick={() => toggleStudied(activeLecture.id)}
+                    >
+                      {activeStudied ? <CheckCircle2 className="size-4 text-emerald-600" /> : <Circle className="size-4" />}
+                      {activeStudied ? "تمت المذاكرة ✓" : "أكملت مذاكرة الدرس"}
+                    </Button>
+
+                    {nextLecture && (
+                      <Button
+                        variant="white"
+                        onClick={() => {
+                          if (!activeStudied) toggleStudied(activeLecture.id);
+                          setActiveLectureId(nextLecture.id);
+                        }}
+                      >
+                        الدرس التالي ←
+                      </Button>
+                    )}
+                  </div>
+                </Card>
+              </div>
+            );
+          })()}
         </div>
       )}
 

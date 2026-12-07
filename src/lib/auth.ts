@@ -12,7 +12,7 @@ export const dashboardPath: Record<UserRole, string> = {
   admin: "/admin",
 };
 
-/** المستخدم الحالي وملفه (يدعم وضع المعاينة التجريبي عندما لا تكون مفاتيح Supabase مضبوطة) */
+/** المستخدم الحالي وملفه (مخزّن مؤقتاً لكل طلب مع تخطي الاتصال إذا لم توجد جلسة) */
 export const getCurrentUser = cache(async () => {
   const supabase = await createClient();
 
@@ -28,6 +28,12 @@ export const getCurrentUser = cache(async () => {
         isDemo: true,
       };
     }
+    return { supabase, user: null, profile: null as Profile | null, isDemo: false };
+  }
+
+  const cookieStore = await cookies();
+  const hasAuthCookie = cookieStore.getAll().some((c) => c.name.startsWith("sb-"));
+  if (!hasAuthCookie) {
     return { supabase, user: null, profile: null as Profile | null, isDemo: false };
   }
 
