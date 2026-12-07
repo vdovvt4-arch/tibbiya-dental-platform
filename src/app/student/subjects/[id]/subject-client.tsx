@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -8,6 +8,8 @@ import {
   BookOpen,
   CalendarCheck,
   ChartColumn,
+  CheckCircle2,
+  Circle,
   Download,
   Eye,
   FileText,
@@ -117,6 +119,29 @@ export function StudentSubjectClient({
   const [loadingFileId, setLoadingFileId] = useState<string | null>(null);
   const [msgText, setMsgText] = useState("");
   const [msgError, setMsgError] = useState<string | null>(null);
+  const [studiedIds, setStudiedIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(`tibbiya_studied_${subjectId}`);
+      if (saved) setStudiedIds(JSON.parse(saved));
+    } catch {}
+  }, [subjectId]);
+
+  function toggleStudied(lectureId: string) {
+    setStudiedIds((prev) => {
+      const next = prev.includes(lectureId)
+        ? prev.filter((id) => id !== lectureId)
+        : [...prev, lectureId];
+      try {
+        localStorage.setItem(`tibbiya_studied_${subjectId}`, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  }
+
+  const studiedCount = lectures.filter((l) => studiedIds.includes(l.id)).length;
+  const studyPct = lectures.length > 0 ? Math.round((studiedCount / lectures.length) * 100) : 0;
 
   const recordMap = new Map(records.map((r) => [r.session_id, r]));
   const presentCount = records.filter((r) => r.status === "present" || r.status === "late").length;
@@ -204,6 +229,25 @@ export function StudentSubjectClient({
       {/* المحاضرات */}
       {tab === "lectures" && (
         <div className="space-y-5">
+          {lectures.length > 0 && (
+            <Card className="flex flex-wrap items-center justify-between gap-4 bg-gradient-to-l from-brand-50 to-white p-4">
+              <div className="min-w-48 flex-1">
+                <div className="flex items-center justify-between text-xs font-bold text-slate-700">
+                  <span>تقدمك في مذاكرة المادة</span>
+                  <span className="text-brand-700">
+                    {studiedCount} / {lectures.length} محاضرة ({studyPct}%)
+                  </span>
+                </div>
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200">
+                  <div
+                    className="h-full rounded-full bg-brand-600 transition-all"
+                    style={{ width: `${studyPct}%` }}
+                  />
+                </div>
+              </div>
+            </Card>
+          )}
+
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative min-w-60 flex-1 max-w-md">
               <Search className="pointer-events-none absolute top-3 right-3.5 size-4 text-slate-400" />
@@ -247,22 +291,39 @@ export function StudentSubjectClient({
             </Card>
           ) : (
             <div className="space-y-4">
-              {filteredLectures.map((lec) => (
-                <Card key={lec.id} className="space-y-4">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-lg font-bold text-slate-900">{lec.title}</h3>
-                      {lec.week && <Badge tone="brand">الأسبوع {lec.week}</Badge>}
-                      <Badge tone={lec.is_practical ? "green" : "slate"}>
-                        {lec.is_practical ? "عملي" : "نظري"}
-                      </Badge>
-                      {lec.visibility === "private" && (
-                        <Badge tone="amber"><Lock className="size-3" /> محاضرة خاصة</Badge>
+              {filteredLectures.map((lec) => {
+                const studied = studiedIds.includes(lec.id);
+                return (
+                <Card key={lec.id} className={cn("space-y-4 transition", studied && "border-emerald-200 bg-emerald-50/20")}>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-lg font-bold text-slate-900">{lec.title}</h3>
+                        {lec.week && <Badge tone="brand">الأسبوع {lec.week}</Badge>}
+                        <Badge tone={lec.is_practical ? "green" : "slate"}>
+                          {lec.is_practical ? "عملي" : "نظري"}
+                        </Badge>
+                        {lec.visibility === "private" && (
+                          <Badge tone="amber"><Lock className="size-3" /> محاضرة خاصة</Badge>
+                        )}
+                      </div>
+                      {lec.description && (
+                        <p className="mt-2 text-sm leading-6 text-slate-600">{lec.description}</p>
                       )}
                     </div>
-                    {lec.description && (
-                      <p className="mt-2 text-sm leading-6 text-slate-600">{lec.description}</p>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => toggleStudied(lec.id)}
+                      className={cn(
+                        "inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition",
+                        studied
+                          ? "bg-emerald-600 text-white"
+                          : "border border-slate-200 bg-white text-slate-600 hover:border-brand-300 hover:text-brand-700",
+                      )}
+                    >
+                      {studied ? <CheckCircle2 className="size-4" /> : <Circle className="size-4" />}
+                      {studied ? "تمت المذاكرة" : "تحديد كمذاكرة"}
+                    </button>
                   </div>
 
                   {lec.lecture_files.length === 0 ? (
@@ -309,7 +370,8 @@ export function StudentSubjectClient({
                     </div>
                   )}
                 </Card>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

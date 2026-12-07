@@ -14,11 +14,13 @@ import {
 import { Logo, FrdBadge, ToothIcon } from "@/components/brand";
 import { SiteFooter } from "@/components/site-footer";
 import { LandingHeader } from "@/components/landing-header";
+import { StageExplorer } from "@/components/stage-explorer";
 import { buttonClass } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth";
 import { site, absenceDefaults } from "@/lib/site";
-import { isDemoAvailable } from "@/lib/demo";
+import { demoStages, demoSubjects, isDemoAvailable } from "@/lib/demo";
 import { getServerLang } from "@/lib/i18n-server";
+import type { Stage, Subject } from "@/lib/types";
 
 const features = [
   { icon: BookOpen, title: "محاضرات مجانية", text: "بدون اشتراك — ملفات PDF وعروض ومقاطع فيديو مرتبة حسب المرحلة والمادة والأسبوع." },
@@ -29,17 +31,29 @@ const features = [
   { icon: Bell, title: "الإعلانات", text: "إشعارات فورية بكل جديد في موادك." },
 ];
 
-const stages = ["الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة"];
+const journeySteps = [
+  { n: "01", title: "اختر مرحلتك وشعبتك", desc: "سجّل دخولك خلال ثوانٍ بحساب Google أو برقم الهاتف." },
+  { n: "02", title: "ادرس المحاضرات بالأسابيع", desc: "ملازم PDF وعروض وفيديو مرتبة ومجانية بدون أي اشتراك." },
+  { n: "03", title: "اختبر فهمك وتواصل مع دكتورك", desc: "بنك أسئلة سريع ومحادثة مباشرة مع أستاذ المادة." },
+  { n: "04", title: "تابع حضورك ودرجاتك لحظياً", desc: "سجّل حضورك بالـ QR وراقب درجاتك وإنذارات الغياب." },
+];
 
 export default async function HomePage() {
   const [{ supabase, user }, lang] = await Promise.all([getCurrentUser(), getServerLang()]);
   const demoMode = isDemoAvailable();
 
   let stats = { students: 0, teachers: 0, subjects: 34, lectures: 0 };
+  let stageList: Stage[] = demoStages;
+  let subjectList: Subject[] = demoSubjects;
+
   if (!demoMode) {
-    const { data } = await supabase.rpc("get_platform_stats");
-    if (data && typeof data === "object") {
-      const s = data as Partial<typeof stats>;
+    const [{ data: statsData }, { data: stagesData }, { data: subjectsData }] = await Promise.all([
+      supabase.rpc("get_platform_stats"),
+      supabase.from("stages").select("id, name").order("id"),
+      supabase.from("subjects").select("id, stage_id, name, name_en, has_practical").order("name"),
+    ]);
+    if (statsData && typeof statsData === "object") {
+      const s = statsData as Partial<typeof stats>;
       stats = {
         students: Number(s.students ?? 0),
         teachers: Number(s.teachers ?? 0),
@@ -47,6 +61,8 @@ export default async function HomePage() {
         lectures: Number(s.lectures ?? 0),
       };
     }
+    if (stagesData?.length) stageList = stagesData as Stage[];
+    if (subjectsData?.length) subjectList = subjectsData as Subject[];
   }
 
   return (
@@ -188,16 +204,24 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* المراحل */}
-        <section id="stages" className="mx-auto max-w-7xl px-6 py-24">
-          <h2 className="text-center text-3xl font-bold text-slate-900">المراحل الدراسية</h2>
-          <div className="mt-12 grid grid-cols-2 gap-4 md:grid-cols-5">
-            {stages.map((s, i) => (
-              <div key={s} className="rounded-2xl border border-slate-200 bg-white p-6 text-center transition hover:border-brand-300 hover:shadow-soft">
-                <p className="text-4xl font-black text-brand-600">{i + 1}</p>
-                <p className="mt-2 font-medium text-slate-700">المرحلة {s}</p>
-              </div>
-            ))}
+        {/* مستكشف المراحل والمواد التفاعلي (أسلوب أبواب) */}
+        <StageExplorer stages={stageList} subjects={subjectList} signedIn={!!user} />
+
+        {/* رحلتك الدراسية في 4 خطوات */}
+        <section className="border-t border-slate-200/70 bg-slate-50/70 py-20">
+          <div className="mx-auto max-w-7xl px-6">
+            <h2 className="text-center text-3xl font-bold text-slate-900">كيف تتعلّم على منصة طبية؟</h2>
+            <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {journeySteps.map((step) => (
+                <div key={step.n} className="rounded-2xl border border-slate-200 bg-white p-6">
+                  <span className="inline-block rounded-xl bg-brand-600 px-3 py-1 text-sm font-black text-white">
+                    {step.n}
+                  </span>
+                  <h3 className="mt-4 font-bold text-slate-900">{step.title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-slate-500">{step.desc}</p>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
       </main>
