@@ -6,21 +6,22 @@ import { Menu, X } from "lucide-react";
 import { Logo } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { buttonClass } from "@/components/ui/button";
+import { dict, type Lang } from "@/lib/i18n";
 
-const links = [
-  { href: "/#features", label: "المميزات" },
-  { href: "/#roles", label: "للطلاب والأساتذة" },
-  { href: "/#stages", label: "المراحل" },
-  { href: "/policy", label: "سياسة الاستخدام" },
-];
-
-export function LandingHeader({ signedIn }: { signedIn: boolean }) {
+export function LandingHeader({ signedIn, lang = "ar" }: { signedIn: boolean; lang?: Lang }) {
   const [open, setOpen] = useState(false);
+  const t = dict[lang].landing;
+  const links = [
+    { href: "/#features", label: t.features },
+    { href: "/#roles", label: t.roles },
+    { href: "/#stages", label: t.stages },
+    { href: "/policy", label: t.policy },
+  ];
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/85 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 md:h-18">
-        <Logo />
+        <Logo lang={lang} />
 
         <nav className="hidden items-center gap-7 text-sm font-medium text-slate-600 md:flex">
           {links.map((l) => (
@@ -34,7 +35,7 @@ export function LandingHeader({ signedIn }: { signedIn: boolean }) {
           <ThemeToggle showLabel className="hidden sm:inline-flex" />
           <ThemeToggle className="sm:hidden" />
           <Link href={signedIn ? "/dashboard" : "/login"} className={buttonClass("primary", "sm", "sm:h-11 sm:px-5 sm:text-sm")}>
-            {signedIn ? "لوحتي" : "تسجيل الدخول"}
+            {signedIn ? t.dashboard : t.login}
           </Link>
           <button
             type="button"

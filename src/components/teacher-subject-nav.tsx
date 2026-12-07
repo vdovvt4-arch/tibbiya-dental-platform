@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { ArrowRight, Bell, BookOpen, CalendarCheck, ChartColumn } from "lucide-react";
+import { ArrowRight, Bell, BookOpen, CalendarCheck, ChartColumn, MessageSquare } from "lucide-react";
 import { Badge } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-type Tab = "lectures" | "attendance" | "grades" | "announcements";
+type Tab = "lectures" | "attendance" | "grades" | "announcements" | "messages";
 
 export function TeacherSubjectNav({
   subjectId,
@@ -23,6 +23,7 @@ export function TeacherSubjectNav({
     { key: "attendance", label: "الحضور والغياب", href: `/teacher/subjects/${subjectId}/attendance`, icon: CalendarCheck },
     { key: "grades", label: "الدرجات", href: `/teacher/subjects/${subjectId}/grades`, icon: ChartColumn },
     { key: "announcements", label: "الإعلانات", href: `/teacher/subjects/${subjectId}/announcements`, icon: Bell },
+    { key: "messages", label: "رسائل الطلاب", href: `/teacher/subjects/${subjectId}/messages`, icon: MessageSquare },
   ];
 
   return (

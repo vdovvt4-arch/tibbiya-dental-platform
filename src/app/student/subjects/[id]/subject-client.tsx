@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   Bell,
@@ -11,7 +12,11 @@ import {
   Eye,
   FileText,
   Lock,
+  Mail,
+  MessageSquare,
+  Phone,
   Search,
+  Send,
   X,
 } from "lucide-react";
 import { Badge, Card, StatCard } from "@/components/ui/card";
@@ -27,8 +32,9 @@ import type {
   GradeCategory,
   GradeItem,
   LectureFile,
+  SubjectMessage,
 } from "@/lib/types";
-import { getStudentFileUrl } from "./actions";
+import { getStudentFileUrl, sendStudentSubjectMessage } from "./actions";
 
 export interface StudentLectureItem {
   id: string;
@@ -70,7 +76,17 @@ function previewKind(fileName: string, mime: string | null): "pdf" | "image" | "
   return null;
 }
 
+export interface SubjectTeacherInfo {
+  full_name: string | null;
+  academic_title: string | null;
+  phone: string | null;
+  email: string | null;
+}
+
 export function StudentSubjectClient({
+  subjectId,
+  studentId,
+  teachers,
   lectures,
   sessions,
   records,
@@ -78,7 +94,11 @@ export function StudentSubjectClient({
   gradeItems,
   grades,
   announcements,
+  messages,
 }: {
+  subjectId: string;
+  studentId: string;
+  teachers: SubjectTeacherInfo[];
   lectures: StudentLectureItem[];
   sessions: AttendanceSession[];
   records: AttendanceRecord[];
@@ -86,12 +106,17 @@ export function StudentSubjectClient({
   gradeItems: GradeItem[];
   grades: Grade[];
   announcements: Announcement[];
+  messages: SubjectMessage[];
 }) {
-  const [tab, setTab] = useState<"lectures" | "attendance" | "grades" | "announcements">("lectures");
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [tab, setTab] = useState<"lectures" | "attendance" | "grades" | "announcements" | "messages">("lectures");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "theory" | "practical" | "private">("all");
   const [preview, setPreview] = useState<{ url: string; name: string; kind: "pdf" | "image" | "video" } | null>(null);
   const [loadingFileId, setLoadingFileId] = useState<string | null>(null);
+  const [msgText, setMsgText] = useState("");
+  const [msgError, setMsgError] = useState<string | null>(null);
 
   const recordMap = new Map(records.map((r) => [r.session_id, r]));
   const presentCount = records.filter((r) => r.status === "present" || r.status === "late").length;
@@ -156,6 +181,7 @@ export function StudentSubjectClient({
             { key: "attendance", label: `الحضور والغياب (${absentCount} غياب)`, icon: CalendarCheck },
             { key: "grades", label: `الدرجات (${gradeItems.length})`, icon: ChartColumn },
             { key: "announcements", label: `الإعلانات (${announcements.length})`, icon: Bell },
+            { key: "messages", label: `التواصل مع الدكتور (${messages.length})`, icon: MessageSquare },
           ] as const
         ).map(({ key, label, icon: Icon }) => (
           <button
@@ -435,6 +461,121 @@ export function StudentSubjectClient({
               </Card>
             ))
           )}
+        </div>
+      )}
+
+      {/* التواصل مع الدكتور */}
+      {tab === "messages" && (
+        <div className="grid gap-6 lg:grid-cols-3">
+          <Card className="h-fit space-y-4 lg:col-span-1">
+            <h3 className="font-bold text-slate-900">أستاذ / دكتور المادة</h3>
+            {teachers.length === 0 ? (
+              <p className="text-sm text-slate-500">لم يُعيّن دكتور لهذه المادة بعد.</p>
+            ) : (
+              <div className="space-y-3">
+                {teachers.map((t, i) => (
+                  <div key={i} className="rounded-xl border border-slate-100 bg-slate-50 p-3.5 text-sm">
+                    <p className="font-bold text-slate-900">
+                      {t.academic_title ? `${t.academic_title} ` : ""}
+                      {t.full_name}
+                    </p>
+                    {t.phone && (
+                      <a
+                        href={`tel:${t.phone}`}
+                        dir="ltr"
+                        className="mt-2 flex items-center gap-2 text-xs text-brand-700 hover:underline"
+                      >
+                        <Phone className="size-3.5" /> {t.phone}
+                      </a>
+                    )}
+                    {t.email && !t.email.endsWith("@phone.tibbiya.app") && (
+                      <a
+                        href={`mailto:${t.email}`}
+                        dir="ltr"
+                        className="mt-1.5 flex items-center gap-2 text-xs text-slate-500 hover:underline"
+                      >
+                        <Mail className="size-3.5" /> {t.email}
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+
+          <Card className="flex flex-col justify-between space-y-4 lg:col-span-2">
+            <div>
+              <h3 className="font-bold text-slate-900">محادثة خاصة مع دكتور المادة</h3>
+              <p className="mt-1 text-xs text-slate-500">
+                رسائلك هنا خاصة ولا يراها بقية الطلاب، ويصل إشعار فوري للدكتور عند الإرسال.
+              </p>
+            </div>
+
+            <div className="max-h-96 space-y-3 overflow-y-auto rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
+              {messages.length === 0 ? (
+                <p className="py-10 text-center text-sm text-slate-400">
+                  لا توجد رسائل بعد. اكتب سؤالك أو استفسارك للدكتور بالأسفل.
+                </p>
+              ) : (
+                messages.map((m) => {
+                  const isMine = m.sender_id === studentId;
+                  return (
+                    <div
+                      key={m.id}
+                      className={cn(
+                        "max-w-[85%] rounded-2xl px-4 py-2.5 text-sm",
+                        isMine
+                          ? "mr-auto bg-brand-600 text-white"
+                          : "ml-auto border border-slate-200 bg-white text-slate-800",
+                      )}
+                    >
+                      <p className="whitespace-pre-line leading-6">{m.body}</p>
+                      <p className={cn("mt-1 text-[10px]", isMine ? "text-brand-100" : "text-slate-400")}>
+                        {new Date(m.created_at).toLocaleDateString("ar-IQ", {
+                          month: "short",
+                          day: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </p>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setMsgError(null);
+                if (!msgText.trim()) return;
+                startTransition(async () => {
+                  const res = await sendStudentSubjectMessage(subjectId, msgText);
+                  if (res.error) {
+                    setMsgError(res.error);
+                  } else {
+                    setMsgText("");
+                    router.refresh();
+                  }
+                });
+              }}
+              className="space-y-2"
+            >
+              <div className="flex gap-2">
+                <input
+                  value={msgText}
+                  onChange={(e) => setMsgText(e.target.value)}
+                  placeholder="اكتب رسالتك أو استفسارك للدكتور..."
+                  className="input flex-1"
+                />
+                <Button type="submit" disabled={isPending || !msgText.trim()}>
+                  <Send className="size-4" />
+                  إرسال
+                </Button>
+              </div>
+              {msgError && <p className="text-xs text-red-600">{msgError}</p>}
+            </form>
+          </Card>
         </div>
       )}
 

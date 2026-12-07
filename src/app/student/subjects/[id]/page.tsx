@@ -12,6 +12,7 @@ import type {
   AttendanceSession,
   Grade,
   GradeItem,
+  SubjectMessage,
 } from "@/lib/types";
 import {
   demoAnnouncements,
@@ -62,6 +63,9 @@ export default async function StudentSubjectPage({
         </div>
 
         <StudentSubjectClient
+          subjectId={sub.id}
+          studentId={profile.id}
+          teachers={[{ full_name: sub.teacherName, academic_title: null, phone: null, email: null }]}
           lectures={subLectures as unknown as StudentLectureItem[]}
           sessions={subSessions}
           records={subRecords}
@@ -69,6 +73,7 @@ export default async function StudentSubjectPage({
           gradeItems={subGradeItems}
           grades={subGrades}
           announcements={subAnns}
+          messages={[]}
         />
       </AppShell>
     );
@@ -77,7 +82,7 @@ export default async function StudentSubjectPage({
   const { data: enrollment } = await supabase
     .from("enrollments")
     .select(
-      "subject:subjects(id, name, has_practical, stages(name), teacher_subjects(profiles(full_name, academic_title, teacher_status)))",
+      "subject:subjects(id, name, has_practical, stages(name), teacher_subjects(profiles(full_name, academic_title, phone, email, teacher_status)))",
     )
     .eq("student_id", profile.id)
     .eq("subject_id", id)
@@ -89,7 +94,13 @@ export default async function StudentSubjectPage({
     has_practical: boolean;
     stages: { name: string } | null;
     teacher_subjects: {
-      profiles: { full_name: string | null; academic_title: string | null; teacher_status: string | null } | null;
+      profiles: {
+        full_name: string | null;
+        academic_title: string | null;
+        phone: string | null;
+        email: string | null;
+        teacher_status: string | null;
+      } | null;
     }[];
   };
 
@@ -139,7 +150,7 @@ export default async function StudentSubjectPage({
   const sessionIds = (sessions ?? []).map((s) => s.id);
   const itemIds = (gradeItems ?? []).map((g) => g.id);
 
-  const [{ data: records }, { data: grades }] = await Promise.all([
+  const [{ data: records }, { data: grades }, { data: messages }] = await Promise.all([
     sessionIds.length > 0
       ? supabase
           .from("attendance_records")
@@ -154,6 +165,12 @@ export default async function StudentSubjectPage({
           .eq("student_id", profile.id)
           .in("grade_item_id", itemIds)
       : Promise.resolve({ data: [] as Grade[] }),
+    supabase
+      .from("subject_messages")
+      .select("id, subject_id, student_id, sender_id, body, created_at")
+      .eq("subject_id", id)
+      .eq("student_id", profile.id)
+      .order("created_at", { ascending: true }),
   ]);
 
   return (
@@ -176,6 +193,14 @@ export default async function StudentSubjectPage({
       </div>
 
       <StudentSubjectClient
+        subjectId={subject.id}
+        studentId={profile.id}
+        teachers={teachers.map((t) => ({
+          full_name: t!.full_name,
+          academic_title: t!.academic_title,
+          phone: t!.phone ?? null,
+          email: t!.email ?? null,
+        }))}
         lectures={(lectures ?? []) as unknown as StudentLectureItem[]}
         sessions={(sessions ?? []) as AttendanceSession[]}
         records={(records ?? []) as AttendanceRecord[]}
@@ -183,6 +208,7 @@ export default async function StudentSubjectPage({
         gradeItems={(gradeItems ?? []) as GradeItem[]}
         grades={(grades ?? []) as Grade[]}
         announcements={(announcements ?? []) as Announcement[]}
+        messages={(messages ?? []) as SubjectMessage[]}
       />
     </AppShell>
   );

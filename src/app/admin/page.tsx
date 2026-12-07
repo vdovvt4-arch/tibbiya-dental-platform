@@ -15,7 +15,9 @@ export default async function AdminHome() {
 
   const count = (q: PromiseLike<{ count: number | null }>) => q.then((r) => r.count ?? 0);
 
-  const [students, teachers, subjectsCount, lecturesCount, { data: teacherRows }] = isDemo
+  type StageStat = { stage_id: number; stage_name: string; students_count: number };
+
+  const [students, teachers, subjectsCount, lecturesCount, { data: teacherRows }, { data: stageStats }] = isDemo
     ? [
         320,
         18,
@@ -29,6 +31,15 @@ export default async function AdminHome() {
             })),
           })),
         },
+        {
+          data: [
+            { stage_id: 1, stage_name: "المرحلة الأولى", students_count: 72 },
+            { stage_id: 2, stage_name: "المرحلة الثانية", students_count: 68 },
+            { stage_id: 3, stage_name: "المرحلة الثالثة", students_count: 62 },
+            { stage_id: 4, stage_name: "المرحلة الرابعة", students_count: 64 },
+            { stage_id: 5, stage_name: "المرحلة الخامسة", students_count: 54 },
+          ] as StageStat[],
+        },
       ]
     : await Promise.all([
         count(supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "student")),
@@ -40,7 +51,10 @@ export default async function AdminHome() {
           .select("id, full_name, email, academic_title, teacher_status, created_at, teacher_subjects(subjects(name, stages(name)))")
           .eq("role", "teacher")
           .order("created_at", { ascending: false }),
+        supabase.rpc("get_students_by_stage"),
       ]);
+
+  const stagesBreakdown = (stageStats ?? []) as StageStat[];
 
   type T = {
     id: string;
@@ -99,11 +113,35 @@ export default async function AdminHome() {
       <PageTitle title="لوحة العمادة" subtitle={`${site.college} · ${site.university}`} />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="الطلاب" value={students} icon={<GraduationCap className="size-6" />} />
+        <StatCard label="إجمالي الطلاب" value={students} icon={<GraduationCap className="size-6" />} />
         <StatCard label="الأساتذة الموثّقون" value={teachers} icon={<Presentation className="size-6" />} />
         <StatCard label="المواد" value={subjectsCount} icon={<Library className="size-6" />} />
         <StatCard label="المحاضرات" value={lecturesCount} icon={<BookOpen className="size-6" />} />
       </div>
+
+      {stagesBreakdown.length > 0 && (
+        <Card className="mt-6">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold text-slate-900">توزيع الطلاب حسب المراحل الدراسية</h2>
+            <Badge tone="brand">المجموع: {students} طالب</Badge>
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {stagesBreakdown.map((st) => {
+              const pct = students > 0 ? Math.round((st.students_count / students) * 100) : 0;
+              return (
+                <div key={st.stage_id} className="rounded-2xl border border-slate-100 bg-slate-50 p-4">
+                  <p className="text-xs font-medium text-slate-500">{st.stage_name}</p>
+                  <p className="mt-1 text-2xl font-black text-brand-600">{st.students_count}</p>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
+                    <div className="h-full rounded-full bg-brand-600" style={{ width: `${pct}%` }} />
+                  </div>
+                  <p className="mt-1 text-[11px] text-slate-400">{pct}% من الطلاب</p>
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      )}
 
       <Card id="teachers" className="mt-10">
         <div className="flex items-center justify-between">

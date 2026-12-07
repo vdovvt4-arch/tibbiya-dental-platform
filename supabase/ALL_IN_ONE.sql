@@ -1439,3 +1439,139 @@ create policy "lectures_bucket_delete" on storage.objects for delete to authenti
       or private.teaches_subject(((storage.foldername(name))[1])::uuid)
     )
   );
+
+
+-- =====================================================================
+--  منصة طبية — كلية طب الأسنان / جامعة أهل البيت — مقدمة من شركة FRD
+--  Migration 0006: إحصائيات المنصة العامة (عدد الطلاب، الأساتذة، المواد، المحاضرات)
+-- =====================================================================
+
+create or replace function public.get_platform_stats()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'students', (select count(*)::int from public.profiles where role = 'student'),
+    'teachers', (select count(*)::int from public.profiles where role = 'teacher' and teacher_status = 'approved'),
+    'subjects', (select count(*)::int from public.subjects),
+    'lectures', (select count(*)::int from public.lectures where published = true)
+  );
+$$;
+
+revoke execute on function public.get_platform_stats() from public;
+grant execute on function public.get_platform_stats() to anon, authenticated;
+
+-- توزيع الطلاب حسب المراحل الدراسية (للعمادة فقط)
+create or replace function public.get_students_by_stage()
+returns table (stage_id smallint, stage_name text, students_count integer)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not private.is_admin() then
+    raise exception 'غير مصرح' using errcode = '42501';
+  end if;
+
+  return query
+  select s.id as stage_id,
+         s.name as stage_name,
+         count(p.id)::integer as students_count
+    from public.stages s
+    left join public.profiles p on p.stage_id = s.id and p.role = 'student'
+   group by s.id, s.name
+   order by s.id;
+end;
+$$;
+
+revoke execute on function public.get_students_by_stage() from public, anon;
+grant execute on function public.get_students_by_stage() to authenticated;
+
+
+-- =====================================================================
+--  منصة طبية — كلية طب الأسنان / جامعة أهل البيت — مقدمة من شركة FRD
+--  Migration 0007: التواصل المباشر بين الطالب ودكتور المادة + الإشعارات
+-- =====================================================================
+
+create table if not exists public.subject_messages (
+  id         uuid primary key default gen_random_uuid(),
+  subject_id uuid not null references public.subjects(id) on delete cascade,
+  student_id uuid not null references public.profiles(id) on delete cascade,
+  sender_id  uuid not null references public.profiles(id) on delete cascade,
+  body       text not null check (char_length(trim(body)) between 1 and 2000),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists subject_messages_thread_idx
+  on public.subject_messages(subject_id, student_id, created_at);
+
+alter table public.subject_messages enable row level security;
+
+revoke all on public.subject_messages from anon;
+grant select, insert on public.subject_messages to authenticated;
+
+drop policy if exists "subject_messages_read" on public.subject_messages;
+create policy "subject_messages_read" on public.subject_messages for select to authenticated using (
+  student_id = (select auth.uid())
+  or private.teaches_subject(subject_id)
+  or (select private.is_admin())
+);
+
+drop policy if exists "subject_messages_insert" on public.subject_messages;
+create policy "subject_messages_insert" on public.subject_messages for insert to authenticated with check (
+  sender_id = (select auth.uid())
+  and (
+    (student_id = (select auth.uid()) and private.is_enrolled(subject_id))
+    or private.teaches_subject(subject_id)
+  )
+);
+
+-- إشعار تلقائي عند إرسال رسالة بين الطالب ودكتور المادة
+create or replace function private.notify_on_subject_message()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_sub_name    text;
+  v_sender_name text;
+begin
+  select name into v_sub_name from public.subjects where id = new.subject_id;
+  select full_name into v_sender_name from public.profiles where id = new.sender_id;
+
+  if new.sender_id = new.student_id then
+    -- الطالب راسل دكتور المادة
+    insert into public.notifications (user_id, title, body, link)
+    select ts.teacher_id,
+           'رسالة جديدة من طالب في ' || coalesce(v_sub_name, 'المادة'),
+           coalesce(v_sender_name, 'طالب') || ': ' || left(new.body, 100),
+           '/teacher/subjects/' || new.subject_id::text || '/messages'
+      from public.teacher_subjects ts
+      join public.profiles p on p.id = ts.teacher_id
+     where ts.subject_id = new.subject_id
+       and p.role = 'teacher'
+       and p.teacher_status = 'approved';
+  else
+    -- دكتور المادة ردّ على الطالب
+    insert into public.notifications (user_id, title, body, link)
+    values (
+      new.student_id,
+      'رد جديد من دكتور ' || coalesce(v_sub_name, 'المادة'),
+      coalesce(v_sender_name, 'الأستاذ') || ': ' || left(new.body, 100),
+      '/student/subjects/' || new.subject_id::text
+    );
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists subject_messages_notify on public.subject_messages;
+create trigger subject_messages_notify
+  after insert on public.subject_messages
+  for each row execute function private.notify_on_subject_message();

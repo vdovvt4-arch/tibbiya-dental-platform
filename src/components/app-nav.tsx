@@ -27,6 +27,7 @@ import {
 import { FrdBadge, Logo } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { signOut } from "@/app/auth/actions";
+import { dict, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { Profile, UserRole } from "@/lib/types";
 
@@ -74,36 +75,41 @@ export interface NavEntry {
   bottom?: boolean;
 }
 
-export const roleNavItems: Record<UserRole, NavEntry[]> = {
-  student: [
-    { href: "/student", label: "الرئيسية", shortLabel: "الرئيسية", icon: "dashboard", group: "main", bottom: true },
-    { href: "/student#subjects", label: "موادي ومحاضراتي", shortLabel: "موادي", icon: "subjects", group: "main", bottom: true },
-    { href: "/student/attendance", label: "تسجيل الحضور (QR)", shortLabel: "الحضور", icon: "qr", group: "main", bottom: true },
-    { href: "/student/absences", label: "سجل الغيابات", icon: "absences", group: "main" },
-    { href: "/student/grades", label: "درجاتي", shortLabel: "الدرجات", icon: "grades", group: "main", bottom: true },
-    { href: "/student/schedule", label: "الجدول الأسبوعي", icon: "schedule", group: "tools" },
-    { href: "/student/quizzes", label: "بنك الأسئلة", icon: "quizzes", group: "tools" },
-    { href: "/settings", label: "إعدادات الحساب", icon: "settings", group: "tools" },
-  ],
-  teacher: [
-    { href: "/teacher", label: "الرئيسية", shortLabel: "الرئيسية", icon: "dashboard", group: "main", bottom: true },
-    { href: "/teacher#subjects", label: "موادي", shortLabel: "موادي", icon: "library", group: "main" },
-    { href: "/teacher/lectures", label: "المحاضرات", shortLabel: "المحاضرات", icon: "lectures", group: "main", bottom: true },
-    { href: "/teacher/attendance", label: "الحضور والغياب", shortLabel: "الحضور", icon: "absences", group: "main", bottom: true },
-    { href: "/teacher/grades", label: "الدرجات", shortLabel: "الدرجات", icon: "grades", group: "main", bottom: true },
-    { href: "/settings", label: "إعدادات الحساب", icon: "settings", group: "tools" },
-  ],
-  admin: [
-    { href: "/admin", label: "لوحة العمادة", shortLabel: "العمادة", icon: "dashboard", group: "main", bottom: true },
-    { href: "/admin#teachers", label: "توثيق الأساتذة", icon: "users", group: "main" },
-    { href: "/admin/subjects", label: "المواد والمراحل", shortLabel: "المواد", icon: "library", group: "main", bottom: true },
-    { href: "/admin/import", label: "استيراد الملازم", shortLabel: "استيراد", icon: "import", group: "main", bottom: true },
-    { href: "/admin/announcements", label: "الإعلانات", shortLabel: "الإعلانات", icon: "bell", group: "main", bottom: true },
-    { href: "/admin/settings", label: "إعدادات الكلية والتدقيق", icon: "cog", group: "tools" },
-    { href: "/settings", label: "إعدادات حسابي", icon: "settings", group: "tools" },
-    { href: "/policy", label: "سياسة الاستخدام", icon: "policy", group: "tools" },
-  ],
-};
+function getRoleNavItems(role: UserRole, lang: Lang): NavEntry[] {
+  const t = dict[lang].nav;
+  if (role === "student") {
+    return [
+      { href: "/student", label: t.home, shortLabel: t.home, icon: "dashboard", group: "main", bottom: true },
+      { href: "/student#subjects", label: t.mySubjects, shortLabel: t.mySubjectsShort, icon: "subjects", group: "main", bottom: true },
+      { href: "/student/attendance", label: t.qrAttendance, shortLabel: t.qrShort, icon: "qr", group: "main", bottom: true },
+      { href: "/student/absences", label: t.absences, icon: "absences", group: "main" },
+      { href: "/student/grades", label: t.grades, shortLabel: t.gradesShort, icon: "grades", group: "main", bottom: true },
+      { href: "/student/schedule", label: t.schedule, icon: "schedule", group: "tools" },
+      { href: "/student/quizzes", label: t.quizzes, icon: "quizzes", group: "tools" },
+      { href: "/settings", label: t.settings, icon: "settings", group: "tools" },
+    ];
+  }
+  if (role === "teacher") {
+    return [
+      { href: "/teacher", label: t.home, shortLabel: t.home, icon: "dashboard", group: "main", bottom: true },
+      { href: "/teacher#subjects", label: t.teacherSubjects, shortLabel: t.teacherSubjects, icon: "library", group: "main" },
+      { href: "/teacher/lectures", label: t.teacherLectures, shortLabel: t.teacherLectures, icon: "lectures", group: "main", bottom: true },
+      { href: "/teacher/attendance", label: t.teacherAttendance, shortLabel: t.qrShort, icon: "absences", group: "main", bottom: true },
+      { href: "/teacher/grades", label: t.teacherGrades, shortLabel: t.teacherGrades, icon: "grades", group: "main", bottom: true },
+      { href: "/settings", label: t.settings, icon: "settings", group: "tools" },
+    ];
+  }
+  return [
+    { href: "/admin", label: t.adminHome, shortLabel: t.adminHomeShort, icon: "dashboard", group: "main", bottom: true },
+    { href: "/admin#teachers", label: t.adminTeachers, icon: "users", group: "main" },
+    { href: "/admin/subjects", label: t.adminSubjects, shortLabel: t.adminSubjectsShort, icon: "library", group: "main", bottom: true },
+    { href: "/admin/import", label: t.adminImport, shortLabel: t.adminImportShort, icon: "import", group: "main", bottom: true },
+    { href: "/admin/announcements", label: t.adminAnnouncements, shortLabel: t.adminAnnouncements, icon: "bell", group: "main", bottom: true },
+    { href: "/admin/settings", label: t.adminSettings, icon: "cog", group: "tools" },
+    { href: "/settings", label: t.adminMySettings, icon: "settings", group: "tools" },
+    { href: "/policy", label: t.policy, icon: "policy", group: "tools" },
+  ];
+}
 
 function isLinkActive(pathname: string, href: string) {
   const clean = href.split("#")[0];
@@ -113,12 +119,13 @@ function isLinkActive(pathname: string, href: string) {
   return pathname === clean || pathname.startsWith(clean + "/");
 }
 
-export function DesktopSidebar({ role }: { role: UserRole }) {
+export function DesktopSidebar({ role, lang }: { role: UserRole; lang: Lang }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
-  const items = roleNavItems[role];
+  const items = getRoleNavItems(role, lang);
   const mainItems = items.filter((i) => i.group === "main");
   const toolItems = items.filter((i) => i.group === "tools");
+  const groups = dict[lang].navGroups;
 
   const renderGroup = (title: string, list: NavEntry[]) => (
     <div className="space-y-1">
@@ -154,29 +161,29 @@ export function DesktopSidebar({ role }: { role: UserRole }) {
   return (
     <aside
       className={cn(
-        "sticky top-0 hidden h-screen shrink-0 flex-col border-l border-slate-200 bg-white p-4 transition-all duration-200 lg:flex",
+        "sticky top-0 hidden h-screen shrink-0 flex-col bg-white p-4 transition-all duration-200 lg:flex",
+        lang === "en" ? "border-r border-slate-200" : "border-l border-slate-200",
         collapsed ? "w-20" : "w-72",
       )}
     >
       <div className={cn("flex items-center", collapsed ? "justify-center" : "justify-between px-1")}>
-        {!collapsed && <Logo />}
+        {!collapsed && <Logo lang={lang} />}
         <button
           type="button"
           onClick={() => setCollapsed((c) => !c)}
           className="grid size-9 cursor-pointer place-items-center rounded-xl border border-slate-200 text-slate-500 transition hover:bg-brand-50 hover:text-brand-700"
-          aria-label={collapsed ? "توسيع القائمة" : "طي القائمة"}
-          title={collapsed ? "توسيع القائمة" : "طي القائمة"}
+          aria-label="Toggle sidebar"
         >
           {collapsed ? <ChevronLeft className="size-4" /> : <ChevronRight className="size-4" />}
         </button>
       </div>
 
       <nav className="mt-7 flex-1 space-y-6 overflow-y-auto">
-        {renderGroup("القائمة الرئيسية", mainItems)}
-        {renderGroup("الأدوات والحساب", toolItems)}
+        {renderGroup(groups.main, mainItems)}
+        {renderGroup(groups.tools, toolItems)}
       </nav>
 
-      {!collapsed && <FrdBadge className="justify-center pt-3 text-xs" />}
+      {!collapsed && <FrdBadge lang={lang} className="justify-center pt-3 text-xs" />}
     </aside>
   );
 }
@@ -184,16 +191,19 @@ export function DesktopSidebar({ role }: { role: UserRole }) {
 export function MobileDrawerButton({
   profile,
   roleLabel,
+  lang,
 }: {
   profile: Profile & { role: UserRole };
   roleLabel: string;
+  lang: Lang;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const items = roleNavItems[profile.role];
+  const items = getRoleNavItems(profile.role, lang);
   const mainItems = items.filter((i) => i.group === "main");
   const toolItems = items.filter((i) => i.group === "tools");
   const initials = (profile.full_name ?? "؟").trim().charAt(0);
+  const t = dict[lang];
 
   return (
     <>
@@ -201,7 +211,7 @@ export function MobileDrawerButton({
         type="button"
         onClick={() => setOpen(true)}
         className="grid size-10 cursor-pointer place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-brand-50 hover:text-brand-700 lg:hidden"
-        aria-label="فتح القائمة"
+        aria-label="Open menu"
       >
         <Menu className="size-5" />
       </button>
@@ -212,20 +222,24 @@ export function MobileDrawerButton({
             className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
             onClick={() => setOpen(false)}
           />
-          <div className="fixed inset-y-0 right-0 flex w-80 max-w-[85vw] flex-col bg-white p-5 shadow-2xl">
+          <div
+            className={cn(
+              "fixed inset-y-0 flex w-80 max-w-[85vw] flex-col bg-white p-5 shadow-2xl",
+              lang === "en" ? "left-0" : "right-0",
+            )}
+          >
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <Logo />
+              <Logo lang={lang} />
               <button
                 type="button"
                 onClick={() => setOpen(false)}
                 className="grid size-9 cursor-pointer place-items-center rounded-xl text-slate-500 hover:bg-slate-100"
-                aria-label="إغلاق القائمة"
+                aria-label="Close menu"
               >
                 <X className="size-5" />
               </button>
             </div>
 
-            {/* بطاقة المستخدم */}
             <Link
               href="/settings"
               onClick={() => setOpen(false)}
@@ -249,14 +263,16 @@ export function MobileDrawerButton({
                   {profile.academic_title ? `${profile.academic_title} ` : ""}
                   {profile.full_name}
                 </p>
-                <p className="text-xs text-slate-500">{roleLabel} · إعدادات الحساب</p>
+                <p className="text-xs text-slate-500">
+                  {roleLabel} · {t.common.accountSettings}
+                </p>
               </div>
             </Link>
 
             <nav className="mt-5 flex-1 space-y-5 overflow-y-auto">
               {[
-                { title: "القائمة الرئيسية", list: mainItems },
-                { title: "الأدوات والحساب", list: toolItems },
+                { title: t.navGroups.main, list: mainItems },
+                { title: t.navGroups.tools, list: toolItems },
               ].map((grp) => (
                 <div key={grp.title} className="space-y-1">
                   <p className="px-3 pb-1 text-[11px] font-bold text-slate-400">{grp.title}</p>
@@ -290,11 +306,11 @@ export function MobileDrawerButton({
                 <form action={signOut}>
                   <button className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-100">
                     <LogOut className="size-4" />
-                    خروج
+                    {t.common.logoutShort}
                   </button>
                 </form>
               </div>
-              <FrdBadge className="justify-center text-xs" />
+              <FrdBadge lang={lang} className="justify-center text-xs" />
             </div>
           </div>
         </div>
@@ -303,9 +319,9 @@ export function MobileDrawerButton({
   );
 }
 
-export function MobileBottomNav({ role }: { role: UserRole }) {
+export function MobileBottomNav({ role, lang }: { role: UserRole; lang: Lang }) {
   const pathname = usePathname();
-  const bottomItems = roleNavItems[role].filter((i) => i.bottom).slice(0, 4);
+  const bottomItems = getRoleNavItems(role, lang).filter((i) => i.bottom).slice(0, 4);
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-2 py-1.5 backdrop-blur md:hidden">

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { site } from "@/lib/site";
+import { dict, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export function ToothIcon({ className }: { className?: string }) {
@@ -35,26 +35,27 @@ export function LogoMark({ className, light = false }: { className?: string; lig
   );
 }
 
-export function Logo({ className, light = false }: { className?: string; light?: boolean }) {
+export function Logo({ className, light = false, lang = "ar" }: { className?: string; light?: boolean; lang?: Lang }) {
+  const t = dict[lang];
   return (
     <Link href="/" className={cn("flex items-center gap-2.5", className)}>
       <LogoMark className="size-11 drop-shadow-[0_8px_16px_rgba(30,94,255,0.3)]" light={light} />
       <span className="leading-tight">
         <span className={cn("block text-2xl font-bold", light ? "text-white" : "text-slate-900")}>
-          {site.name}
+          {t.brandName}
         </span>
         <span className={cn("block text-[11px]", light ? "text-brand-100" : "text-slate-500")}>
-          {site.college} · {site.university}
+          {t.brandSub}
         </span>
       </span>
     </Link>
   );
 }
 
-export function FrdBadge({ className }: { className?: string }) {
+export function FrdBadge({ className, lang = "ar" }: { className?: string; lang?: Lang }) {
   return (
     <span className={cn("inline-flex items-center gap-1.5 text-sm text-slate-500", className)}>
-      مقدَّم من شركة
+      {dict[lang].frdPrefix}
       <span className="rounded-md bg-gradient-to-l from-brand-600 to-brand-900 px-2 py-0.5 text-xs font-black tracking-widest text-white">
         FRD
       </span>

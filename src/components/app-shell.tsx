@@ -7,10 +7,10 @@ import { DesktopSidebar, MobileBottomNav, MobileDrawerButton } from "@/component
 import { signOut } from "@/app/auth/actions";
 import { createClient } from "@/lib/supabase/server";
 import { demoNotifications, isDemoAvailable } from "@/lib/demo";
+import { dict } from "@/lib/i18n";
+import { getServerLang } from "@/lib/i18n-server";
 import { cn } from "@/lib/utils";
 import type { NotificationItem, Profile, UserRole } from "@/lib/types";
-
-const roleLabel: Record<UserRole, string> = { student: "طالب", teacher: "أستاذ", admin: "العمادة" };
 
 export async function AppShell({
   profile,
@@ -19,6 +19,9 @@ export async function AppShell({
   profile: Profile & { role: UserRole };
   children: React.ReactNode;
 }) {
+  const lang = await getServerLang();
+  const t = dict[lang];
+  const roleLabel = t.roles;
   const initials = (profile.full_name ?? "؟").trim().charAt(0);
   const demoMode = isDemoAvailable();
 
@@ -70,14 +73,14 @@ export async function AppShell({
 
       <div className="flex flex-1">
         {/* الشريط الجانبي الاحترافي للديسكتوب */}
-        <DesktopSidebar role={profile.role} />
+        <DesktopSidebar role={profile.role} lang={lang} />
 
         <div className="flex min-w-0 flex-1 flex-col">
           {/* الشريط العلوي المتجاوب */}
           <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white/85 px-4 backdrop-blur md:h-18 md:px-6">
             <div className="flex items-center gap-2.5 lg:hidden">
-              <MobileDrawerButton profile={profile} roleLabel={roleLabel[profile.role]} />
-              <Logo />
+              <MobileDrawerButton profile={profile} roleLabel={roleLabel[profile.role]} lang={lang} />
+              <Logo lang={lang} />
             </div>
             <div className="hidden lg:block" />
 
@@ -129,7 +132,7 @@ export async function AppShell({
       </div>
 
       {/* شريط تنقل سفلي مخصص للموبايل مثل التطبيقات */}
-      <MobileBottomNav role={profile.role} />
+      <MobileBottomNav role={profile.role} lang={lang} />
     </div>
   );
 }

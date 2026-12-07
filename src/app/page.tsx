@@ -18,6 +18,7 @@ import { buttonClass } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth";
 import { site, absenceDefaults } from "@/lib/site";
 import { isDemoAvailable } from "@/lib/demo";
+import { getServerLang } from "@/lib/i18n-server";
 
 const features = [
   { icon: BookOpen, title: "محاضرات مجانية", text: "بدون اشتراك — ملفات PDF وعروض ومقاطع فيديو مرتبة حسب المرحلة والمادة والأسبوع." },
@@ -31,13 +32,27 @@ const features = [
 const stages = ["الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة"];
 
 export default async function HomePage() {
-  const { user } = await getCurrentUser();
+  const [{ supabase, user }, lang] = await Promise.all([getCurrentUser(), getServerLang()]);
   const demoMode = isDemoAvailable();
+
+  let stats = { students: 0, teachers: 0, subjects: 34, lectures: 0 };
+  if (!demoMode) {
+    const { data } = await supabase.rpc("get_platform_stats");
+    if (data && typeof data === "object") {
+      const s = data as Partial<typeof stats>;
+      stats = {
+        students: Number(s.students ?? 0),
+        teachers: Number(s.teachers ?? 0),
+        subjects: Number(s.subjects ?? 34),
+        lectures: Number(s.lectures ?? 0),
+      };
+    }
+  }
 
   return (
     <div className="flex min-h-screen flex-col">
       {/* الشريط العلوي المتجاوب */}
-      <LandingHeader signedIn={!!user} />
+      <LandingHeader signedIn={!!user} lang={lang} />
 
       <main className="flex-1">
         {/* البطل */}
@@ -70,9 +85,23 @@ export default async function HomePage() {
                   تعرّف على المنصة
                 </a>
               </div>
-              <div className="mt-10 flex items-center gap-6 text-sm text-slate-500">
+              <div className="mt-10 flex flex-wrap items-center gap-6 text-sm text-slate-500">
                 <span className="flex items-center gap-2"><ShieldCheck className="size-5 text-brand-600" /> حسابات الأساتذة موثقة من العمادة</span>
-                <span className="flex items-center gap-2"><GraduationCap className="size-5 text-brand-600" /> 5 مراحل دراسية</span>
+                <span className="flex items-center gap-2"><GraduationCap className="size-5 text-brand-600" /> {stats.students} طالب مسجّل · 5 مراحل دراسية</span>
+              </div>
+
+              <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {[
+                  { label: "الطلاب المسجلون", value: stats.students },
+                  { label: "الأساتذة", value: stats.teachers },
+                  { label: "المواد", value: stats.subjects },
+                  { label: "المحاضرات", value: stats.lectures },
+                ].map((item) => (
+                  <div key={item.label} className="rounded-2xl border border-brand-100 bg-white/90 p-3.5 text-center shadow-2xs">
+                    <p className="text-2xl font-black text-brand-600">{item.value}</p>
+                    <p className="mt-0.5 text-xs font-medium text-slate-500">{item.label}</p>
+                  </div>
+                ))}
               </div>
             </div>
 

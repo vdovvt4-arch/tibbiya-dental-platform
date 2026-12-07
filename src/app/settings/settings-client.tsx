@@ -10,6 +10,7 @@ import {
   Eye,
   EyeOff,
   FileText,
+  Globe,
   KeyRound,
   LogOut,
   Moon,
@@ -26,7 +27,9 @@ import { setAppTheme } from "@/components/theme-toggle";
 import { academicTitles, sections as allSections } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import type { NotificationPrefs, Profile, Stage, UserRole } from "@/lib/types";
+import type { Lang } from "@/lib/i18n";
 import { updateAvatarUrl, updateProfileSettings } from "./actions";
+import { setLanguage } from "./lang-actions";
 
 function passwordStrength(pw: string): { label: string; score: number; color: string } {
   if (!pw) return { label: "", score: 0, color: "bg-slate-200" };
@@ -45,11 +48,13 @@ export function SettingsClient({
   authEmail,
   stages,
   isDemo,
+  lang,
 }: {
   profile: Profile & { role: UserRole };
   authEmail: string | null;
   stages: Stage[];
   isDemo: boolean;
+  lang: Lang;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -445,11 +450,55 @@ export function SettingsClient({
         </form>
       </Card>
 
-      {/* 2. المظهر والوضع الليلي */}
-      <Card className="space-y-4">
-        <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4">
+      {/* 2. اللغة والمظهر (العربية / English + الوضع الليلي) */}
+      <Card className="space-y-6">
+        <div className="space-y-4">
+          <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4">
+            <Globe className="size-5 text-brand-600" />
+            <h2 className="text-lg font-bold text-slate-900">
+              {lang === "en" ? "Language (العربية / English)" : "لغة المنصة (العربية / English)"}
+            </h2>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            {(
+              [
+                { code: "ar" as const, title: "العربية (RTL)", desc: "الواجهة العربية الكاملة من اليمين لليسار" },
+                { code: "en" as const, title: "English (LTR)", desc: "Switch interface navigation & layout to English" },
+              ]
+            ).map((opt) => (
+              <button
+                key={opt.code}
+                type="button"
+                disabled={isPending}
+                onClick={() => {
+                  startTransition(async () => {
+                    await setLanguage(opt.code);
+                    document.documentElement.lang = opt.code;
+                    document.documentElement.dir = opt.code === "en" ? "ltr" : "rtl";
+                    router.refresh();
+                  });
+                }}
+                className={cn(
+                  "flex cursor-pointer items-center justify-between rounded-2xl border-2 p-4 text-right transition",
+                  lang === opt.code ? "border-brand-600 bg-brand-50" : "border-slate-200 hover:border-brand-300",
+                )}
+              >
+                <div className={lang === "en" ? "text-left" : "text-right"}>
+                  <p className="font-bold text-slate-900">{opt.title}</p>
+                  <p className="text-xs text-slate-500">{opt.desc}</p>
+                </div>
+                {lang === opt.code && <Check className="size-5 shrink-0 text-brand-600" />}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2.5 border-t border-b border-slate-100 py-4">
           {dark ? <Moon className="size-5 text-brand-500" /> : <Sun className="size-5 text-amber-500" />}
-          <h2 className="text-lg font-bold text-slate-900">مظهر المنصة (الوضع النهاري / الليلي)</h2>
+          <h2 className="text-lg font-bold text-slate-900">
+            {lang === "en" ? "Theme (Light / Dark Mode)" : "مظهر المنصة (الوضع النهاري / الليلي)"}
+          </h2>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">

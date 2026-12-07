@@ -137,3 +137,12 @@ export interface AbsenceThresholds {
   first_warning: number;
   final_warning: number;
 }
+
+export interface SubjectMessage {
+  id: string;
+  subject_id: string;
+  student_id: string;
+  sender_id: string;
+  body: string;
+  created_at: string;
+}
