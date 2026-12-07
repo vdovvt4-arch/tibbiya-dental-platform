@@ -62,7 +62,7 @@ export default async function TeacherSubjectLecturesPage({
     supabase
       .from("lectures")
       .select(
-        "id, title, description, week, is_practical, visibility, published, created_at, lecture_files(id, lecture_id, storage_path, file_name, mime_type, size_bytes, created_at), lecture_access(id, lecture_id, student_id, section)",
+        "id, title, description, week, is_practical, visibility, published, created_at, lecture_files(id, lecture_id, storage_path, external_url, file_name, mime_type, size_bytes, created_at), lecture_access(id, lecture_id, student_id, section)",
       )
       .eq("subject_id", id)
       .order("week", { ascending: true, nullsFirst: false })

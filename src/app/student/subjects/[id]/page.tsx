@@ -111,7 +111,7 @@ export default async function StudentSubjectPage({
     supabase
       .from("lectures")
       .select(
-        "id, title, description, week, is_practical, visibility, created_at, lecture_files(id, lecture_id, storage_path, file_name, mime_type, size_bytes, created_at)",
+        "id, title, description, week, is_practical, visibility, created_at, lecture_files(id, lecture_id, storage_path, external_url, file_name, mime_type, size_bytes, created_at)",
       )
       .eq("subject_id", id)
       .eq("published", true)

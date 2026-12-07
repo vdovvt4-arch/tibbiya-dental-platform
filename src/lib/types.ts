@@ -42,7 +42,8 @@ export interface Subject {
 export interface LectureFile {
   id: string;
   lecture_id: string;
-  storage_path: string;
+  storage_path: string | null;
+  external_url?: string | null;
   file_name: string;
   mime_type: string | null;
   size_bytes: number | null;

@@ -13,6 +13,7 @@ import {
   FileText,
   Bell,
   Settings,
+  Upload,
   UserCog,
 } from "lucide-react";
 import { Logo, FrdBadge } from "@/components/brand";
@@ -49,6 +50,7 @@ const nav: Record<UserRole, NavItem[]> = {
     { href: "/admin", label: "لوحة العمادة", icon: LayoutDashboard },
     { href: "/admin#teachers", label: "توثيق الأساتذة", icon: Users },
     { href: "/admin/subjects", label: "المواد والمراحل", icon: Library },
+    { href: "/admin/import", label: "استيراد الملازم", icon: Upload },
     { href: "/admin/announcements", label: "الإعلانات", icon: Bell },
     { href: "/admin/settings", label: "إعدادات الكلية والتدقيق", icon: Settings },
     { href: "/settings", label: "إعدادات حسابي", icon: UserCog },

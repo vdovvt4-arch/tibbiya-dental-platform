@@ -206,8 +206,13 @@ export function LectureManager({
     }
   }
 
-  async function handleOpenFile(storagePath: string) {
-    const res = await getLectureFileUrl(storagePath);
+  async function handleOpenFile(file: LectureFile) {
+    if (file.external_url) {
+      window.open(file.external_url, "_blank", "noopener,noreferrer");
+      return;
+    }
+    if (!file.storage_path) return;
+    const res = await getLectureFileUrl(file.storage_path);
     if (res.url) {
       window.open(res.url, "_blank", "noopener,noreferrer");
     } else {
@@ -680,7 +685,7 @@ export function LectureManager({
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => handleOpenFile(f.storage_path)}
+                            onClick={() => handleOpenFile(f)}
                             className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-brand-700 ring-1 ring-slate-200 hover:bg-brand-50"
                           >
                             <Download className="size-3.5" /> فتح / تحميل

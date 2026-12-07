@@ -178,7 +178,7 @@ export async function deleteLecture(subjectId: string, lectureId: string) {
     .select("storage_path")
     .eq("lecture_id", lectureId);
 
-  const paths = (files ?? []).map((f) => f.storage_path).filter(Boolean);
+  const paths = (files ?? []).map((f) => f.storage_path).filter((p): p is string => !!p);
   if (paths.length > 0) {
     await supabase.storage.from("lectures").remove(paths);
   }
@@ -188,9 +188,11 @@ export async function deleteLecture(subjectId: string, lectureId: string) {
   revalidatePath(`/student/subjects/${subjectId}`);
 }
 
-export async function deleteLectureFile(subjectId: string, fileId: string, storagePath: string) {
+export async function deleteLectureFile(subjectId: string, fileId: string, storagePath: string | null) {
   const { supabase } = await assertTeacherSubject(subjectId);
-  await supabase.storage.from("lectures").remove([storagePath]);
+  if (storagePath) {
+    await supabase.storage.from("lectures").remove([storagePath]);
+  }
   await supabase.from("lecture_files").delete().eq("id", fileId);
   revalidatePath(`/teacher/subjects/${subjectId}/lectures`);
   revalidatePath(`/student/subjects/${subjectId}`);

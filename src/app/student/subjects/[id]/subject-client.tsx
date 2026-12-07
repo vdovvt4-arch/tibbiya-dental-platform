@@ -111,6 +111,11 @@ export function StudentSubjectClient({
   }
 
   async function handleFileAction(file: LectureFile, mode: "preview" | "download") {
+    if (file.external_url) {
+      window.open(file.external_url, "_blank", "noopener,noreferrer");
+      return;
+    }
+    if (!file.storage_path) return;
     setLoadingFileId(file.id);
     const res = await getStudentFileUrl(file.storage_path);
     setLoadingFileId(null);
@@ -239,7 +244,7 @@ export function StudentSubjectClient({
                   ) : (
                     <div className="space-y-2 border-t border-slate-100 pt-3">
                       {lec.lecture_files.map((f) => {
-                        const canPreview = previewKind(f.file_name, f.mime_type) !== null;
+                        const canPreview = !f.external_url && previewKind(f.file_name, f.mime_type) !== null;
                         return (
                           <div
                             key={f.id}
