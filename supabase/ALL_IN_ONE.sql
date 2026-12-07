@@ -1,16 +1,16 @@
--- =====================================================================
---  منصة طبية — كلية طب الأسنان / جامعة أهل البيت — مقدمة من شركة FRD
---  Migration 0001: الهيكل الأساسي + الحماية (RLS) + الدوال + البيانات الأولية
+﻿-- =====================================================================
+--  ظ…ظ†طµط© ط·ط¨ظٹط© â€” ظƒظ„ظٹط© ط·ط¨ ط§ظ„ط£ط³ظ†ط§ظ† / ط¬ط§ظ…ط¹ط© ط£ظ‡ظ„ ط§ظ„ط¨ظٹطھ â€” ظ…ظ‚ط¯ظ…ط© ظ…ظ† ط´ط±ظƒط© FRD
+--  Migration 0001: ط§ظ„ظ‡ظٹظƒظ„ ط§ظ„ط£ط³ط§ط³ظٹ + ط§ظ„ط­ظ…ط§ظٹط© (RLS) + ط§ظ„ط¯ظˆط§ظ„ + ط§ظ„ط¨ظٹط§ظ†ط§طھ ط§ظ„ط£ظˆظ„ظٹط©
 -- =====================================================================
 
 create extension if not exists pgcrypto;
 
--- مخطط خاص (غير مكشوف عبر الـ API) لدوال الصلاحيات
+-- ظ…ط®ط·ط· ط®ط§طµ (ط؛ظٹط± ظ…ظƒط´ظˆظپ ط¹ط¨ط± ط§ظ„ظ€ API) ظ„ط¯ظˆط§ظ„ ط§ظ„طµظ„ط§ط­ظٹط§طھ
 create schema if not exists private;
 grant usage on schema private to authenticated;
 
 -- ---------------------------------------------------------------------
--- الأنواع
+-- ط§ظ„ط£ظ†ظˆط§ط¹
 -- ---------------------------------------------------------------------
 create type public.user_role         as enum ('student', 'teacher', 'admin');
 create type public.teacher_status    as enum ('pending', 'approved', 'rejected');
@@ -19,7 +19,7 @@ create type public.attendance_status as enum ('present', 'absent', 'excused', 'l
 create type public.grade_category    as enum ('daily', 'monthly', 'practical', 'midterm', 'final');
 
 -- ---------------------------------------------------------------------
--- الجداول
+-- ط§ظ„ط¬ط¯ط§ظˆظ„
 -- ---------------------------------------------------------------------
 create table public.stages (
   id         smallint primary key check (id between 1 and 6),
@@ -98,7 +98,7 @@ create table public.lecture_files (
 );
 create index lecture_files_lecture_idx on public.lecture_files(lecture_id);
 
--- من يستطيع رؤية المحاضرة الخاصة: طالب محدد أو شعبة كاملة
+-- ظ…ظ† ظٹط³طھط·ظٹط¹ ط±ط¤ظٹط© ط§ظ„ظ…ط­ط§ط¶ط±ط© ط§ظ„ط®ط§طµط©: ط·ط§ظ„ط¨ ظ…ط­ط¯ط¯ ط£ظˆ ط´ط¹ط¨ط© ظƒط§ظ…ظ„ط©
 create table public.lecture_access (
   id         uuid primary key default gen_random_uuid(),
   lecture_id uuid not null references public.lectures(id) on delete cascade,
@@ -216,7 +216,7 @@ create table public.audit_logs (
 create index audit_logs_created_idx on public.audit_logs(created_at desc);
 
 -- ---------------------------------------------------------------------
--- دوال الصلاحيات (في المخطط الخاص، تُستخدم داخل سياسات RLS)
+-- ط¯ظˆط§ظ„ ط§ظ„طµظ„ط§ط­ظٹط§طھ (ظپظٹ ط§ظ„ظ…ط®ط·ط· ط§ظ„ط®ط§طµطŒ طھظڈط³طھط®ط¯ظ… ط¯ط§ط®ظ„ ط³ظٹط§ط³ط§طھ RLS)
 -- ---------------------------------------------------------------------
 create or replace function private.is_admin()
 returns boolean language sql stable security definer set search_path = '' as $$
@@ -307,10 +307,10 @@ revoke all on all functions in schema private from public;
 grant execute on all functions in schema private to authenticated;
 
 -- ---------------------------------------------------------------------
--- المشغلات (Triggers)
+-- ط§ظ„ظ…ط´ط؛ظ„ط§طھ (Triggers)
 -- ---------------------------------------------------------------------
 
--- إنشاء ملف تعريف تلقائياً عند أول دخول بحساب Google
+-- ط¥ظ†ط´ط§ط، ظ…ظ„ظپ طھط¹ط±ظٹظپ طھظ„ظ‚ط§ط¦ظٹط§ظ‹ ط¹ظ†ط¯ ط£ظˆظ„ ط¯ط®ظˆظ„ ط¨ط­ط³ط§ط¨ Google
 create or replace function private.handle_new_user()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
@@ -330,7 +330,7 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function private.handle_new_user();
 
--- تحديث updated_at
+-- طھط­ط¯ظٹط« updated_at
 create or replace function private.touch_updated_at()
 returns trigger language plpgsql set search_path = '' as $$
 begin
@@ -344,7 +344,7 @@ create trigger profiles_touch before update on public.profiles
 create trigger lectures_touch before update on public.lectures
   for each row execute function private.touch_updated_at();
 
--- تسجيل الطلاب تلقائياً في أي مادة جديدة تضاف لمرحلتهم
+-- طھط³ط¬ظٹظ„ ط§ظ„ط·ظ„ط§ط¨ طھظ„ظ‚ط§ط¦ظٹط§ظ‹ ظپظٹ ط£ظٹ ظ…ط§ط¯ط© ط¬ط¯ظٹط¯ط© طھط¶ط§ظپ ظ„ظ…ط±ط­ظ„طھظ‡ظ…
 create or replace function private.enroll_stage_students()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
@@ -359,7 +359,7 @@ $$;
 create trigger subjects_auto_enroll after insert on public.subjects
   for each row execute function private.enroll_stage_students();
 
--- سجل التدقيق: كل تعديل على الدرجات والحضور
+-- ط³ط¬ظ„ ط§ظ„طھط¯ظ‚ظٹظ‚: ظƒظ„ طھط¹ط¯ظٹظ„ ط¹ظ„ظ‰ ط§ظ„ط¯ط±ط¬ط§طھ ظˆط§ظ„ط­ط¶ظˆط±
 create or replace function private.audit_row()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
@@ -381,10 +381,10 @@ create trigger attendance_audit after insert or update or delete on public.atten
   for each row execute function private.audit_row();
 
 -- ---------------------------------------------------------------------
--- دوال RPC عامة (تستدعى من التطبيق) — كلها تتحقق من auth.uid()
+-- ط¯ظˆط§ظ„ RPC ط¹ط§ظ…ط© (طھط³طھط¯ط¹ظ‰ ظ…ظ† ط§ظ„طھط·ط¨ظٹظ‚) â€” ظƒظ„ظ‡ط§ طھطھط­ظ‚ظ‚ ظ…ظ† auth.uid()
 -- ---------------------------------------------------------------------
 
--- إكمال الحساب لأول مرة (طالب أو أستاذ)
+-- ط¥ظƒظ…ط§ظ„ ط§ظ„ط­ط³ط§ط¨ ظ„ط£ظˆظ„ ظ…ط±ط© (ط·ط§ظ„ط¨ ط£ظˆ ط£ط³طھط§ط°)
 -- p_subjects: [{"stage_id": 3, "name": "Prosthodontics"}, ...]
 create or replace function public.complete_onboarding(
   p_role           public.user_role,
@@ -403,24 +403,24 @@ declare
   v_stage smallint;
 begin
   if v_uid is null then
-    raise exception 'غير مسجل الدخول' using errcode = '28000';
+    raise exception 'ط؛ظٹط± ظ…ط³ط¬ظ„ ط§ظ„ط¯ط®ظˆظ„' using errcode = '28000';
   end if;
 
   if exists (select 1 from public.profiles where id = v_uid and onboarded) then
-    raise exception 'تم إكمال الحساب مسبقاً';
+    raise exception 'طھظ… ط¥ظƒظ…ط§ظ„ ط§ظ„ط­ط³ط§ط¨ ظ…ط³ط¨ظ‚ط§ظ‹';
   end if;
 
   if p_role = 'admin' then
-    raise exception 'لا يمكن اختيار دور الإدارة';
+    raise exception 'ظ„ط§ ظٹظ…ظƒظ† ط§ط®طھظٹط§ط± ط¯ظˆط± ط§ظ„ط¥ط¯ط§ط±ط©';
   end if;
 
   if char_length(coalesce(trim(p_full_name), '')) < 3 then
-    raise exception 'الاسم قصير جداً';
+    raise exception 'ط§ظ„ط§ط³ظ… ظ‚طµظٹط± ط¬ط¯ط§ظ‹';
   end if;
 
   if p_role = 'student' then
     if p_stage_id is null then
-      raise exception 'يجب اختيار المرحلة';
+      raise exception 'ظٹط¬ط¨ ط§ط®طھظٹط§ط± ط§ظ„ظ…ط±ط­ظ„ط©';
     end if;
 
     update public.profiles
@@ -434,7 +434,7 @@ begin
 
   else
     if jsonb_array_length(coalesce(p_subjects, '[]'::jsonb)) = 0 then
-      raise exception 'يجب إضافة مادة واحدة على الأقل';
+      raise exception 'ظٹط¬ط¨ ط¥ط¶ط§ظپط© ظ…ط§ط¯ط© ظˆط§ط­ط¯ط© ط¹ظ„ظ‰ ط§ظ„ط£ظ‚ظ„';
     end if;
 
     update public.profiles
@@ -459,22 +459,22 @@ begin
       on conflict do nothing;
     end loop;
 
-    -- إشعار للإدارة
+    -- ط¥ط´ط¹ط§ط± ظ„ظ„ط¥ط¯ط§ط±ط©
     insert into public.notifications (user_id, title, body, link)
-    select p.id, 'طلب توثيق أستاذ جديد (بانتظار موافقة العمادة)', trim(p_full_name) || ' بانتظار التوثيق', '/admin'
+    select p.id, 'ط·ظ„ط¨ طھظˆط«ظٹظ‚ ط£ط³طھط§ط° ط¬ط¯ظٹط¯ (ط¨ط§ظ†طھط¸ط§ط± ظ…ظˆط§ظپظ‚ط© ط§ظ„ط¹ظ…ط§ط¯ط©)', trim(p_full_name) || ' ط¨ط§ظ†طھط¸ط§ط± ط§ظ„طھظˆط«ظٹظ‚', '/admin'
     from public.profiles p where p.role = 'admin';
   end if;
 end;
 $$;
 
--- الموافقة على النسخة الحالية من سياسة الاستخدام
+-- ط§ظ„ظ…ظˆط§ظپظ‚ط© ط¹ظ„ظ‰ ط§ظ„ظ†ط³ط®ط© ط§ظ„ط­ط§ظ„ظٹط© ظ…ظ† ط³ظٹط§ط³ط© ط§ظ„ط§ط³طھط®ط¯ط§ظ…
 create or replace function public.accept_current_policy()
 returns void language plpgsql security definer set search_path = '' as $$
 declare
   v_uid uuid := (select auth.uid());
 begin
   if v_uid is null then
-    raise exception 'غير مسجل الدخول' using errcode = '28000';
+    raise exception 'ط؛ظٹط± ظ…ط³ط¬ظ„ ط§ظ„ط¯ط®ظˆظ„' using errcode = '28000';
   end if;
   insert into public.policy_acceptances (user_id, policy_version_id)
   select v_uid, id from public.policy_versions where is_current
@@ -491,12 +491,12 @@ returns boolean language sql stable security definer set search_path = '' as $$
   ) or not exists (select 1 from public.policy_versions where is_current);
 $$;
 
--- توثيق / رفض أستاذ (للإدارة فقط)
+-- طھظˆط«ظٹظ‚ / ط±ظپط¶ ط£ط³طھط§ط° (ظ„ظ„ط¥ط¯ط§ط±ط© ظپظ‚ط·)
 create or replace function public.set_teacher_status(p_teacher uuid, p_status public.teacher_status)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
   if not private.is_admin() then
-    raise exception 'غير مصرح' using errcode = '42501';
+    raise exception 'ط؛ظٹط± ظ…طµط±ط­' using errcode = '42501';
   end if;
 
   update public.profiles set teacher_status = p_status
@@ -505,14 +505,14 @@ begin
   insert into public.notifications (user_id, title, body, link)
   values (
     p_teacher,
-    case when p_status = 'approved' then 'تم توثيق حسابك 🎉' else 'تم رفض طلب التوثيق' end,
-    case when p_status = 'approved' then 'يمكنك الآن رفع المحاضرات وإدارة الحضور والدرجات' else 'يرجى مراجعة عمادة الكلية' end,
+    case when p_status = 'approved' then 'طھظ… طھظˆط«ظٹظ‚ ط­ط³ط§ط¨ظƒ ًںژ‰' else 'طھظ… ط±ظپط¶ ط·ظ„ط¨ ط§ظ„طھظˆط«ظٹظ‚' end,
+    case when p_status = 'approved' then 'ظٹظ…ظƒظ†ظƒ ط§ظ„ط¢ظ† ط±ظپط¹ ط§ظ„ظ…ط­ط§ط¶ط±ط§طھ ظˆط¥ط¯ط§ط±ط© ط§ظ„ط­ط¶ظˆط± ظˆط§ظ„ط¯ط±ط¬ط§طھ' else 'ظٹط±ط¬ظ‰ ظ…ط±ط§ط¬ط¹ط© ط¹ظ…ط§ط¯ط© ط§ظ„ظƒظ„ظٹط©' end,
     '/teacher'
   );
 end;
 $$;
 
--- إضافة مادة جديدة للأستاذ بعد التسجيل
+-- ط¥ط¶ط§ظپط© ظ…ط§ط¯ط© ط¬ط¯ظٹط¯ط© ظ„ظ„ط£ط³طھط§ط° ط¨ط¹ط¯ ط§ظ„طھط³ط¬ظٹظ„
 create or replace function public.teacher_add_subject(p_stage_id smallint, p_name text)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare
@@ -520,10 +520,10 @@ declare
   v_subject_id uuid;
 begin
   if not exists (select 1 from public.profiles where id = v_uid and role = 'teacher') then
-    raise exception 'غير مصرح' using errcode = '42501';
+    raise exception 'ط؛ظٹط± ظ…طµط±ط­' using errcode = '42501';
   end if;
   if char_length(coalesce(trim(p_name), '')) < 2 then
-    raise exception 'اسم المادة قصير جداً';
+    raise exception 'ط§ط³ظ… ط§ظ„ظ…ط§ط¯ط© ظ‚طµظٹط± ط¬ط¯ط§ظ‹';
   end if;
 
   insert into public.subjects (stage_id, name, created_by)
@@ -550,7 +550,7 @@ grant execute on function public.set_teacher_status(uuid, public.teacher_status)
 grant execute on function public.teacher_add_subject(smallint, text) to authenticated;
 
 -- ---------------------------------------------------------------------
--- الصلاحيات على الجداول (Grants) + تفعيل RLS
+-- ط§ظ„طµظ„ط§ط­ظٹط§طھ ط¹ظ„ظ‰ ط§ظ„ط¬ط¯ط§ظˆظ„ (Grants) + طھظپط¹ظٹظ„ RLS
 -- ---------------------------------------------------------------------
 alter table public.stages              enable row level security;
 alter table public.subjects            enable row level security;
@@ -582,15 +582,15 @@ grant select, insert, update, delete on public.lectures, public.lecture_files, p
 grant select, update on public.notifications to authenticated;
 grant insert, update, delete on public.subjects, public.policy_versions, public.app_settings to authenticated;
 
--- profiles: المستخدم يعدّل اسمه وصورته وشعبته فقط — الدور والتوثيق عبر دوال RPC
+-- profiles: ط§ظ„ظ…ط³طھط®ط¯ظ… ظٹط¹ط¯ظ‘ظ„ ط§ط³ظ…ظ‡ ظˆطµظˆط±طھظ‡ ظˆط´ط¹ط¨طھظ‡ ظپظ‚ط· â€” ط§ظ„ط¯ظˆط± ظˆط§ظ„طھظˆط«ظٹظ‚ ط¹ط¨ط± ط¯ظˆط§ظ„ RPC
 grant select on public.profiles to authenticated;
 grant update (full_name, avatar_url, section) on public.profiles to authenticated;
 
 -- ---------------------------------------------------------------------
--- سياسات RLS
+-- ط³ظٹط§ط³ط§طھ RLS
 -- ---------------------------------------------------------------------
 
--- stages / policy_versions: قراءة للجميع
+-- stages / policy_versions: ظ‚ط±ط§ط،ط© ظ„ظ„ط¬ظ…ظٹط¹
 create policy "stages_read" on public.stages for select to anon, authenticated using (true);
 create policy "policy_versions_read" on public.policy_versions for select to anon, authenticated using (true);
 create policy "policy_versions_admin_write" on public.policy_versions for all to authenticated
@@ -644,7 +644,7 @@ create policy "lecture_access_read" on public.lecture_access for select to authe
 create policy "lecture_access_write" on public.lecture_access for all to authenticated
   using (private.can_manage_lecture(lecture_id)) with check (private.can_manage_lecture(lecture_id));
 
--- attendance_sessions (الطالب لا يرى qr_secret عبر عمود محمي — انظر الملاحظة أدناه)
+-- attendance_sessions (ط§ظ„ط·ط§ظ„ط¨ ظ„ط§ ظٹط±ظ‰ qr_secret ط¹ط¨ط± ط¹ظ…ظˆط¯ ظ…ط­ظ…ظٹ â€” ط§ظ†ط¸ط± ط§ظ„ظ…ظ„ط§ط­ط¸ط© ط£ط¯ظ†ط§ظ‡)
 create policy "attendance_sessions_read" on public.attendance_sessions for select to authenticated using (
   private.teaches_subject(subject_id) or (select private.is_admin()) or private.is_enrolled(subject_id)
 );
@@ -706,17 +706,17 @@ create policy "app_settings_read" on public.app_settings for select to authentic
 create policy "app_settings_admin" on public.app_settings for all to authenticated
   using ((select private.is_admin())) with check ((select private.is_admin()));
 
--- audit_logs: الإدارة فقط
+-- audit_logs: ط§ظ„ط¥ط¯ط§ط±ط© ظپظ‚ط·
 create policy "audit_logs_admin" on public.audit_logs for select to authenticated
   using ((select private.is_admin()));
 
--- إخفاء رمز QR عن الطلاب: صلاحية على مستوى الأعمدة
+-- ط¥ط®ظپط§ط، ط±ظ…ط² QR ط¹ظ† ط§ظ„ط·ظ„ط§ط¨: طµظ„ط§ط­ظٹط© ط¹ظ„ظ‰ ظ…ط³طھظˆظ‰ ط§ظ„ط£ط¹ظ…ط¯ط©
 revoke select on public.attendance_sessions from authenticated;
 grant select (id, subject_id, teacher_id, title, is_practical, section, session_date, is_open, opened_at, closed_at)
   on public.attendance_sessions to authenticated;
 
 -- ---------------------------------------------------------------------
--- التخزين: حاوية خاصة لملفات المحاضرات — المسار: {subject_id}/{lecture_id}/{file}
+-- ط§ظ„طھط®ط²ظٹظ†: ط­ط§ظˆظٹط© ط®ط§طµط© ظ„ظ…ظ„ظپط§طھ ط§ظ„ظ…ط­ط§ط¶ط±ط§طھ â€” ط§ظ„ظ…ط³ط§ط±: {subject_id}/{lecture_id}/{file}
 -- ---------------------------------------------------------------------
 insert into storage.buckets (id, name, public, file_size_limit)
 values ('lectures', 'lectures', false, 209715200)  -- 200MB
@@ -740,69 +740,67 @@ create policy "lectures_bucket_delete" on storage.objects for delete to authenti
 );
 
 -- ---------------------------------------------------------------------
--- البيانات الأولية
+-- ط§ظ„ط¨ظٹط§ظ†ط§طھ ط§ظ„ط£ظˆظ„ظٹط©
 -- ---------------------------------------------------------------------
 insert into public.stages (id, name) values
-  (1, 'المرحلة الأولى'),
-  (2, 'المرحلة الثانية'),
-  (3, 'المرحلة الثالثة'),
-  (4, 'المرحلة الرابعة'),
-  (5, 'المرحلة الخامسة');
+  (1, 'ط§ظ„ظ…ط±ط­ظ„ط© ط§ظ„ط£ظˆظ„ظ‰'),
+  (2, 'ط§ظ„ظ…ط±ط­ظ„ط© ط§ظ„ط«ط§ظ†ظٹط©'),
+  (3, 'ط§ظ„ظ…ط±ط­ظ„ط© ط§ظ„ط«ط§ظ„ط«ط©'),
+  (4, 'ط§ظ„ظ…ط±ط­ظ„ط© ط§ظ„ط±ط§ط¨ط¹ط©'),
+  (5, 'ط§ظ„ظ…ط±ط­ظ„ط© ط§ظ„ط®ط§ظ…ط³ط©');
 
 insert into public.subjects (stage_id, name, has_practical) values
-  (1, 'التشريح العام', true),
-  (1, 'علم الأحياء', true),
-  (1, 'الكيمياء الطبية', true),
-  (1, 'الفيزياء الطبية', true),
-  (1, 'تشريح الأسنان', true),
-  (2, 'علم الأنسجة العام', true),
-  (2, 'علم الأنسجة الفموية', true),
-  (2, 'الفسلجة', true),
-  (2, 'الكيمياء الحياتية', true),
-  (2, 'المواد السنية', true),
-  (2, 'التعويضات (ما قبل السريري)', true),
-  (3, 'علم الأمراض العام', true),
-  (3, 'الأحياء المجهرية', true),
-  (3, 'علم الأدوية', true),
-  (3, 'الحشوات (ما قبل السريري)', true),
-  (3, 'التعويضات', true),
-  (3, 'الأشعة الفموية', true),
-  (4, 'جراحة الفم', true),
-  (4, 'أمراض الفم', true),
-  (4, 'تقويم الأسنان', true),
-  (4, 'طب أسنان الأطفال', true),
-  (4, 'أمراض اللثة', true),
-  (4, 'التعويضات', true),
-  (4, 'الحشوات وعلاج الجذور', true),
-  (4, 'الطب العام', false),
-  (4, 'الجراحة العامة', false),
-  (5, 'جراحة الفم', true),
-  (5, 'تقويم الأسنان', true),
-  (5, 'طب أسنان الأطفال', true),
-  (5, 'طب الأسنان الوقائي', true),
-  (5, 'أمراض اللثة', true),
-  (5, 'التعويضات', true),
-  (5, 'الحشوات وعلاج الجذور', true),
-  (5, 'طب الفم', true);
+  (1, 'ط§ظ„طھط´ط±ظٹط­ ط§ظ„ط¹ط§ظ…', true),
+  (1, 'ط¹ظ„ظ… ط§ظ„ط£ط­ظٹط§ط،', true),
+  (1, 'ط§ظ„ظƒظٹظ…ظٹط§ط، ط§ظ„ط·ط¨ظٹط©', true),
+  (1, 'ط§ظ„ظپظٹط²ظٹط§ط، ط§ظ„ط·ط¨ظٹط©', true),
+  (1, 'طھط´ط±ظٹط­ ط§ظ„ط£ط³ظ†ط§ظ†', true),
+  (2, 'ط¹ظ„ظ… ط§ظ„ط£ظ†ط³ط¬ط© ط§ظ„ط¹ط§ظ…', true),
+  (2, 'ط¹ظ„ظ… ط§ظ„ط£ظ†ط³ط¬ط© ط§ظ„ظپظ…ظˆظٹط©', true),
+  (2, 'ط§ظ„ظپط³ظ„ط¬ط©', true),
+  (2, 'ط§ظ„ظƒظٹظ…ظٹط§ط، ط§ظ„ط­ظٹط§طھظٹط©', true),
+  (2, 'ط§ظ„ظ…ظˆط§ط¯ ط§ظ„ط³ظ†ظٹط©', true),
+  (2, 'ط§ظ„طھط¹ظˆظٹط¶ط§طھ (ظ…ط§ ظ‚ط¨ظ„ ط§ظ„ط³ط±ظٹط±ظٹ)', true),
+  (3, 'ط¹ظ„ظ… ط§ظ„ط£ظ…ط±ط§ط¶ ط§ظ„ط¹ط§ظ…', true),
+  (3, 'ط§ظ„ط£ط­ظٹط§ط، ط§ظ„ظ…ط¬ظ‡ط±ظٹط©', true),
+  (3, 'ط¹ظ„ظ… ط§ظ„ط£ط¯ظˆظٹط©', true),
+  (3, 'ط§ظ„ط­ط´ظˆط§طھ (ظ…ط§ ظ‚ط¨ظ„ ط§ظ„ط³ط±ظٹط±ظٹ)', true),
+  (3, 'ط§ظ„طھط¹ظˆظٹط¶ط§طھ', true),
+  (3, 'ط§ظ„ط£ط´ط¹ط© ط§ظ„ظپظ…ظˆظٹط©', true),
+  (4, 'ط¬ط±ط§ط­ط© ط§ظ„ظپظ…', true),
+  (4, 'ط£ظ…ط±ط§ط¶ ط§ظ„ظپظ…', true),
+  (4, 'طھظ‚ظˆظٹظ… ط§ظ„ط£ط³ظ†ط§ظ†', true),
+  (4, 'ط·ط¨ ط£ط³ظ†ط§ظ† ط§ظ„ط£ط·ظپط§ظ„', true),
+  (4, 'ط£ظ…ط±ط§ط¶ ط§ظ„ظ„ط«ط©', true),
+  (4, 'ط§ظ„طھط¹ظˆظٹط¶ط§طھ', true),
+  (4, 'ط§ظ„ط­ط´ظˆط§طھ ظˆط¹ظ„ط§ط¬ ط§ظ„ط¬ط°ظˆط±', true),
+  (4, 'ط§ظ„ط·ط¨ ط§ظ„ط¹ط§ظ…', false),
+  (4, 'ط§ظ„ط¬ط±ط§ط­ط© ط§ظ„ط¹ط§ظ…ط©', false),
+  (5, 'ط¬ط±ط§ط­ط© ط§ظ„ظپظ…', true),
+  (5, 'طھظ‚ظˆظٹظ… ط§ظ„ط£ط³ظ†ط§ظ†', true),
+  (5, 'ط·ط¨ ط£ط³ظ†ط§ظ† ط§ظ„ط£ط·ظپط§ظ„', true),
+  (5, 'ط·ط¨ ط§ظ„ط£ط³ظ†ط§ظ† ط§ظ„ظˆظ‚ط§ط¦ظٹ', true),
+  (5, 'ط£ظ…ط±ط§ط¶ ط§ظ„ظ„ط«ط©', true),
+  (5, 'ط§ظ„طھط¹ظˆظٹط¶ط§طھ', true),
+  (5, 'ط§ظ„ط­ط´ظˆط§طھ ظˆط¹ظ„ط§ط¬ ط§ظ„ط¬ط°ظˆط±', true),
+  (5, 'ط·ط¨ ط§ظ„ظپظ…', true);
 
 insert into public.policy_versions (version, summary, is_current) values
-  ('1.0', 'الإصدار الأول من سياسة الاستخدام والخصوصية لمنصة طب الأسنان', true);
+  ('1.0', 'ط§ظ„ط¥طµط¯ط§ط± ط§ظ„ط£ظˆظ„ ظ…ظ† ط³ظٹط§ط³ط© ط§ظ„ط§ط³طھط®ط¯ط§ظ… ظˆط§ظ„ط®طµظˆطµظٹط© ظ„ظ…ظ†طµط© ط·ط¨ ط§ظ„ط£ط³ظ†ط§ظ†', true);
 
 insert into public.app_settings (key, value) values
-  -- عدد الغيابات في المادة: 3 = إنذار أولي، 6 = إنذار نهائي
+  -- ط¹ط¯ط¯ ط§ظ„ط؛ظٹط§ط¨ط§طھ ظپظٹ ط§ظ„ظ…ط§ط¯ط©: 3 = ط¥ظ†ط°ط§ط± ط£ظˆظ„ظٹطŒ 6 = ط¥ظ†ط°ط§ط± ظ†ظ‡ط§ط¦ظٹ
   ('absence_thresholds', '{"first_warning": 3, "final_warning": 6}'::jsonb),
-  ('institution', '{"university": "جامعة أهل البيت", "college": "كلية طب الأسنان", "platform": "طبية"}'::jsonb),
+  ('institution', '{"university": "ط¬ط§ظ…ط¹ط© ط£ظ‡ظ„ ط§ظ„ط¨ظٹطھ", "college": "ظƒظ„ظٹط© ط·ط¨ ط§ظ„ط£ط³ظ†ط§ظ†", "platform": "ط·ط¨ظٹط©"}'::jsonb),
   ('sections', '["A", "B", "C", "D"]'::jsonb);
 
-
-
 -- =====================================================================
---  منصة طبية — كلية طب الأسنان / جامعة أهل البيت — مقدمة من شركة FRD
---  Migration 0002: دوال QR للحضور + إشعارات الإعلانات وإنذارات الغياب
+--  ظ…ظ†طµط© ط·ط¨ظٹط© â€” ظƒظ„ظٹط© ط·ط¨ ط§ظ„ط£ط³ظ†ط§ظ† / ط¬ط§ظ…ط¹ط© ط£ظ‡ظ„ ط§ظ„ط¨ظٹطھ â€” ظ…ظ‚ط¯ظ…ط© ظ…ظ† ط´ط±ظƒط© FRD
+--  Migration 0002: ط¯ظˆط§ظ„ QR ظ„ظ„ط­ط¶ظˆط± + ط¥ط´ط¹ط§ط±ط§طھ ط§ظ„ط¥ط¹ظ„ط§ظ†ط§طھ ظˆط¥ظ†ط°ط§ط±ط§طھ ط§ظ„ط؛ظٹط§ط¨
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
--- 1) توليد رمز QR متغيّر كل 15 ثانية للأستاذ
+-- 1) طھظˆظ„ظٹط¯ ط±ظ…ط² QR ظ…طھط؛ظٹظ‘ط± ظƒظ„ 15 ط«ط§ظ†ظٹط© ظ„ظ„ط£ط³طھط§ط°
 -- ---------------------------------------------------------------------
 create or replace function public.get_session_qr_token(p_session uuid)
 returns jsonb
@@ -821,7 +819,7 @@ declare
   v_token      text;
 begin
   if v_uid is null then
-    raise exception 'غير مسجل الدخول' using errcode = '28000';
+    raise exception 'ط؛ظٹط± ظ…ط³ط¬ظ„ ط§ظ„ط¯ط®ظˆظ„' using errcode = '28000';
   end if;
 
   select subject_id, is_open, qr_secret
@@ -830,15 +828,15 @@ begin
    where id = p_session;
 
   if v_subject_id is null then
-    raise exception 'جلسة الحضور غير موجودة';
+    raise exception 'ط¬ظ„ط³ط© ط§ظ„ط­ط¶ظˆط± ط؛ظٹط± ظ…ظˆط¬ظˆط¯ط©';
   end if;
 
   if not private.teaches_subject(v_subject_id) and not private.is_admin() then
-    raise exception 'غير مصرح لك بعرض رمز هذه الجلسة' using errcode = '42501';
+    raise exception 'ط؛ظٹط± ظ…طµط±ط­ ظ„ظƒ ط¨ط¹ط±ط¶ ط±ظ…ط² ظ‡ط°ظ‡ ط§ظ„ط¬ظ„ط³ط©' using errcode = '42501';
   end if;
 
   if not v_is_open then
-    raise exception 'جلسة الحضور مغلقة حالياً';
+    raise exception 'ط¬ظ„ط³ط© ط§ظ„ط­ط¶ظˆط± ظ…ط؛ظ„ظ‚ط© ط­ط§ظ„ظٹط§ظ‹';
   end if;
 
   v_now        := extract(epoch from now())::bigint;
@@ -855,7 +853,7 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------
--- 2) تسجيل حضور الطالب عبر رابط/مسح QR
+-- 2) طھط³ط¬ظٹظ„ ط­ط¶ظˆط± ط§ظ„ط·ط§ظ„ط¨ ط¹ط¨ط± ط±ط§ط¨ط·/ظ…ط³ط­ QR
 -- ---------------------------------------------------------------------
 create or replace function public.submit_qr_attendance(p_session uuid, p_token text)
 returns jsonb
@@ -880,7 +878,7 @@ declare
   v_clean           text := lower(trim(coalesce(p_token, '')));
 begin
   if v_uid is null then
-    raise exception 'يجب تسجيل الدخول أولاً' using errcode = '28000';
+    raise exception 'ظٹط¬ط¨ طھط³ط¬ظٹظ„ ط§ظ„ط¯ط®ظˆظ„ ط£ظˆظ„ط§ظ‹' using errcode = '28000';
   end if;
 
   select role, section
@@ -889,7 +887,7 @@ begin
    where id = v_uid;
 
   if v_student_role is distinct from 'student' then
-    raise exception 'تسجيل الحضور بالرمز مخصص للطلاب فقط';
+    raise exception 'طھط³ط¬ظٹظ„ ط§ظ„ط­ط¶ظˆط± ط¨ط§ظ„ط±ظ…ط² ظ…ط®طµطµ ظ„ظ„ط·ظ„ط§ط¨ ظپظ‚ط·';
   end if;
 
   select s.subject_id, s.title, s.section, s.is_open, s.qr_secret, sub.name
@@ -899,19 +897,19 @@ begin
    where s.id = p_session;
 
   if v_subject_id is null then
-    raise exception 'جلسة الحضور غير موجودة';
+    raise exception 'ط¬ظ„ط³ط© ط§ظ„ط­ط¶ظˆط± ط؛ظٹط± ظ…ظˆط¬ظˆط¯ط©';
   end if;
 
   if not v_is_open then
-    raise exception 'تم إغلاق جلسة الحضور من قبل الأستاذ';
+    raise exception 'طھظ… ط¥ط؛ظ„ط§ظ‚ ط¬ظ„ط³ط© ط§ظ„ط­ط¶ظˆط± ظ…ظ† ظ‚ط¨ظ„ ط§ظ„ط£ط³طھط§ط°';
   end if;
 
   if not private.is_enrolled(v_subject_id) then
-    raise exception 'أنت غير مسجّل في هذه المادة';
+    raise exception 'ط£ظ†طھ ط؛ظٹط± ظ…ط³ط¬ظ‘ظ„ ظپظٹ ظ‡ط°ظ‡ ط§ظ„ظ…ط§ط¯ط©';
   end if;
 
   if v_session_section is not null and v_student_section is distinct from v_session_section then
-    raise exception 'هذه الجلسة مخصصة لشعبة % فقط', v_session_section;
+    raise exception 'ظ‡ط°ظ‡ ط§ظ„ط¬ظ„ط³ط© ظ…ط®طµطµط© ظ„ط´ط¹ط¨ط© % ظپظ‚ط·', v_session_section;
   end if;
 
   v_now      := extract(epoch from now())::bigint;
@@ -920,7 +918,7 @@ begin
   v_tok_prev := left(encode(hmac(convert_to(p_session::text || ':' || (v_slot - 1)::text, 'utf8'), convert_to(v_secret, 'utf8'), 'sha256'), 'hex'), 12);
 
   if v_clean <> v_tok_curr and v_clean <> v_tok_prev then
-    raise exception 'رمز الحضور منتهي الصلاحية أو غير صحيح، امسح الرمز الظاهر حالياً';
+    raise exception 'ط±ظ…ط² ط§ظ„ط­ط¶ظˆط± ظ…ظ†طھظ‡ظٹ ط§ظ„طµظ„ط§ط­ظٹط© ط£ظˆ ط؛ظٹط± طµط­ظٹط­طŒ ط§ظ…ط³ط­ ط§ظ„ط±ظ…ط² ط§ظ„ط¸ط§ظ‡ط± ط­ط§ظ„ظٹط§ظ‹';
   end if;
 
   insert into public.attendance_records (session_id, student_id, status, method, recorded_by, recorded_at)
@@ -937,7 +935,7 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------
--- 3) تسجيل حضور الطالب بكتابة الرمز مباشرة (12 حرفاً)
+-- 3) طھط³ط¬ظٹظ„ ط­ط¶ظˆط± ط§ظ„ط·ط§ظ„ط¨ ط¨ظƒطھط§ط¨ط© ط§ظ„ط±ظ…ط² ظ…ط¨ط§ط´ط±ط© (12 ط­ط±ظپط§ظ‹)
 -- ---------------------------------------------------------------------
 create or replace function public.submit_code_attendance(p_code text)
 returns jsonb
@@ -957,11 +955,11 @@ declare
   v_tok_prev        text;
 begin
   if v_uid is null then
-    raise exception 'يجب تسجيل الدخول أولاً' using errcode = '28000';
+    raise exception 'ظٹط¬ط¨ طھط³ط¬ظٹظ„ ط§ظ„ط¯ط®ظˆظ„ ط£ظˆظ„ط§ظ‹' using errcode = '28000';
   end if;
 
   if char_length(v_clean) < 6 then
-    raise exception 'يرجى إدخال رمز الحضور كاملاً';
+    raise exception 'ظٹط±ط¬ظ‰ ط¥ط¯ط®ط§ظ„ ط±ظ…ط² ط§ظ„ط­ط¶ظˆط± ظƒط§ظ…ظ„ط§ظ‹';
   end if;
 
   select role, section
@@ -970,7 +968,7 @@ begin
    where id = v_uid;
 
   if v_student_role is distinct from 'student' then
-    raise exception 'تسجيل الحضور بالرمز مخصص للطلاب فقط';
+    raise exception 'طھط³ط¬ظٹظ„ ط§ظ„ط­ط¶ظˆط± ط¨ط§ظ„ط±ظ…ط² ظ…ط®طµطµ ظ„ظ„ط·ظ„ط§ط¨ ظپظ‚ط·';
   end if;
 
   for rec in
@@ -985,7 +983,7 @@ begin
 
     if v_clean = v_tok_curr or v_clean = v_tok_prev then
       if rec.section is not null and v_student_section is distinct from rec.section then
-        raise exception 'هذه الجلسة مخصصة لشعبة % فقط', rec.section;
+        raise exception 'ظ‡ط°ظ‡ ط§ظ„ط¬ظ„ط³ط© ظ…ط®طµطµط© ظ„ط´ط¹ط¨ط© % ظپظ‚ط·', rec.section;
       end if;
 
       insert into public.attendance_records (session_id, student_id, status, method, recorded_by, recorded_at)
@@ -1001,7 +999,7 @@ begin
     end if;
   end loop;
 
-  raise exception 'رمز الحضور غير صحيح أو منتهي الصلاحية أو لا توجد جلسة مفتوحة';
+  raise exception 'ط±ظ…ط² ط§ظ„ط­ط¶ظˆط± ط؛ظٹط± طµط­ظٹط­ ط£ظˆ ظ…ظ†طھظ‡ظٹ ط§ظ„طµظ„ط§ط­ظٹط© ط£ظˆ ظ„ط§ طھظˆط¬ط¯ ط¬ظ„ط³ط© ظ…ظپطھظˆط­ط©';
 end;
 $$;
 
@@ -1013,7 +1011,7 @@ grant execute on function public.submit_qr_attendance(uuid, text) to authenticat
 grant execute on function public.submit_code_attendance(text) to authenticated;
 
 -- ---------------------------------------------------------------------
--- 4) إشعارات تلقائية عند نشر إعلان جديد
+-- 4) ط¥ط´ط¹ط§ط±ط§طھ طھظ„ظ‚ط§ط¦ظٹط© ط¹ظ†ط¯ ظ†ط´ط± ط¥ط¹ظ„ط§ظ† ط¬ط¯ظٹط¯
 -- ---------------------------------------------------------------------
 create or replace function private.notify_on_announcement()
 returns trigger
@@ -1028,7 +1026,7 @@ begin
     select name into v_sub_name from public.subjects where id = new.subject_id;
     insert into public.notifications (user_id, title, body, link)
     select e.student_id,
-           coalesce(v_sub_name, 'إعلان مادة') || ': ' || new.title,
+           coalesce(v_sub_name, 'ط¥ط¹ظ„ط§ظ† ظ…ط§ط¯ط©') || ': ' || new.title,
            left(new.body, 140),
            '/student/subjects/' || new.subject_id::text
       from public.enrollments e
@@ -1036,7 +1034,7 @@ begin
   elsif new.stage_id is not null then
     insert into public.notifications (user_id, title, body, link)
     select p.id,
-           'إعلان مرحلة: ' || new.title,
+           'ط¥ط¹ظ„ط§ظ† ظ…ط±ط­ظ„ط©: ' || new.title,
            left(new.body, 140),
            '/student'
       from public.profiles p
@@ -1044,7 +1042,7 @@ begin
   else
     insert into public.notifications (user_id, title, body, link)
     select p.id,
-           'إعلان من العمادة: ' || new.title,
+           'ط¥ط¹ظ„ط§ظ† ظ…ظ† ط§ظ„ط¹ظ…ط§ط¯ط©: ' || new.title,
            left(new.body, 140),
            '/student'
       from public.profiles p
@@ -1061,7 +1059,7 @@ create trigger announcements_notify
   for each row execute function private.notify_on_announcement();
 
 -- ---------------------------------------------------------------------
--- 5) إشعارات تلقائية عند بلوغ حد الإنذار الأولي أو النهائي للغياب
+-- 5) ط¥ط´ط¹ط§ط±ط§طھ طھظ„ظ‚ط§ط¦ظٹط© ط¹ظ†ط¯ ط¨ظ„ظˆط؛ ط­ط¯ ط§ظ„ط¥ظ†ط°ط§ط± ط§ظ„ط£ظˆظ„ظٹ ط£ظˆ ط§ظ„ظ†ظ‡ط§ط¦ظٹ ظ„ظ„ط؛ظٹط§ط¨
 -- ---------------------------------------------------------------------
 create or replace function private.notify_absence_warning()
 returns trigger
@@ -1113,16 +1111,16 @@ begin
     insert into public.notifications (user_id, title, body, link)
     values (
       new.student_id,
-      '⚠️ إنذار نهائي بالغياب',
-      'بلغ عدد غياباتك في مادة ' || v_subject_name || ' (' || v_absent_count || ') غيابات (الحد النهائي ' || v_final || ').',
+      'âڑ ï¸ڈ ط¥ظ†ط°ط§ط± ظ†ظ‡ط§ط¦ظٹ ط¨ط§ظ„ط؛ظٹط§ط¨',
+      'ط¨ظ„ط؛ ط¹ط¯ط¯ ط؛ظٹط§ط¨ط§طھظƒ ظپظٹ ظ…ط§ط¯ط© ' || v_subject_name || ' (' || v_absent_count || ') ط؛ظٹط§ط¨ط§طھ (ط§ظ„ط­ط¯ ط§ظ„ظ†ظ‡ط§ط¦ظٹ ' || v_final || ').',
       '/student/absences'
     );
   elsif v_absent_count = v_first then
     insert into public.notifications (user_id, title, body, link)
     values (
       new.student_id,
-      '⚠️ إنذار أولي بالغياب',
-      'بلغ عدد غياباتك في مادة ' || v_subject_name || ' (' || v_absent_count || ') غيابات (الإنذار الأولي ' || v_first || ').',
+      'âڑ ï¸ڈ ط¥ظ†ط°ط§ط± ط£ظˆظ„ظٹ ط¨ط§ظ„ط؛ظٹط§ط¨',
+      'ط¨ظ„ط؛ ط¹ط¯ط¯ ط؛ظٹط§ط¨ط§طھظƒ ظپظٹ ظ…ط§ط¯ط© ' || v_subject_name || ' (' || v_absent_count || ') ط؛ظٹط§ط¨ط§طھ (ط§ظ„ط¥ظ†ط°ط§ط± ط§ظ„ط£ظˆظ„ظٹ ' || v_first || ').',
       '/student/absences'
     );
   end if;
@@ -1135,11 +1133,9 @@ drop trigger if exists attendance_absence_notify on public.attendance_records;
 create trigger attendance_absence_notify
   after insert or update of status on public.attendance_records
   for each row execute function private.notify_absence_warning();
-
-
 -- =====================================================================
---  منصة طبية — كلية طب الأسنان / جامعة أهل البيت — مقدمة من شركة FRD
---  Migration 0003: دعم رقم الهاتف (حفظه في الملف الشخصي + الدخول برمز SMS)
+--  ظ…ظ†طµط© ط·ط¨ظٹط© â€” ظƒظ„ظٹط© ط·ط¨ ط§ظ„ط£ط³ظ†ط§ظ† / ط¬ط§ظ…ط¹ط© ط£ظ‡ظ„ ط§ظ„ط¨ظٹطھ â€” ظ…ظ‚ط¯ظ…ط© ظ…ظ† ط´ط±ظƒط© FRD
+--  Migration 0003: ط¯ط¹ظ… ط±ظ‚ظ… ط§ظ„ظ‡ط§طھظپ (ط­ظپط¸ظ‡ ظپظٹ ط§ظ„ظ…ظ„ظپ ط§ظ„ط´ط®طµظٹ + ط§ظ„ط¯ط®ظˆظ„ ط¨ط±ظ…ط² SMS)
 -- =====================================================================
 
 alter table public.profiles
@@ -1149,7 +1145,7 @@ create index if not exists profiles_phone_idx on public.profiles(phone);
 
 grant update (phone) on public.profiles to authenticated;
 
--- تحديث دالة إنشاء المستخدم لتدعم تسجيل الدخول برقم الهاتف أيضاً
+-- طھط­ط¯ظٹط« ط¯ط§ظ„ط© ط¥ظ†ط´ط§ط، ط§ظ„ظ…ط³طھط®ط¯ظ… ظ„طھط¯ط¹ظ… طھط³ط¬ظٹظ„ ط§ظ„ط¯ط®ظˆظ„ ط¨ط±ظ‚ظ… ط§ظ„ظ‡ط§طھظپ ط£ظٹط¶ط§ظ‹
 create or replace function private.handle_new_user()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
@@ -1166,7 +1162,7 @@ begin
 end;
 $$;
 
--- تحديث دالة إكمال الحساب لقبول رقم الهاتف
+-- طھط­ط¯ظٹط« ط¯ط§ظ„ط© ط¥ظƒظ…ط§ظ„ ط§ظ„ط­ط³ط§ط¨ ظ„ظ‚ط¨ظˆظ„ ط±ظ‚ظ… ط§ظ„ظ‡ط§طھظپ
 drop function if exists public.complete_onboarding(public.user_role, text, text, smallint, text, jsonb);
 
 create or replace function public.complete_onboarding(
@@ -1187,24 +1183,24 @@ declare
   v_stage smallint;
 begin
   if v_uid is null then
-    raise exception 'غير مسجل الدخول' using errcode = '28000';
+    raise exception 'ط؛ظٹط± ظ…ط³ط¬ظ„ ط§ظ„ط¯ط®ظˆظ„' using errcode = '28000';
   end if;
 
   if exists (select 1 from public.profiles where id = v_uid and onboarded) then
-    raise exception 'تم إكمال الحساب مسبقاً';
+    raise exception 'طھظ… ط¥ظƒظ…ط§ظ„ ط§ظ„ط­ط³ط§ط¨ ظ…ط³ط¨ظ‚ط§ظ‹';
   end if;
 
   if p_role = 'admin' then
-    raise exception 'لا يمكن اختيار دور الإدارة';
+    raise exception 'ظ„ط§ ظٹظ…ظƒظ† ط§ط®طھظٹط§ط± ط¯ظˆط± ط§ظ„ط¥ط¯ط§ط±ط©';
   end if;
 
   if char_length(coalesce(trim(p_full_name), '')) < 3 then
-    raise exception 'الاسم قصير جداً';
+    raise exception 'ط§ظ„ط§ط³ظ… ظ‚طµظٹط± ط¬ط¯ط§ظ‹';
   end if;
 
   if p_role = 'student' then
     if p_stage_id is null then
-      raise exception 'يجب اختيار المرحلة';
+      raise exception 'ظٹط¬ط¨ ط§ط®طھظٹط§ط± ط§ظ„ظ…ط±ط­ظ„ط©';
     end if;
 
     update public.profiles
@@ -1223,7 +1219,7 @@ begin
 
   else
     if jsonb_array_length(coalesce(p_subjects, '[]'::jsonb)) = 0 then
-      raise exception 'يجب إضافة مادة واحدة على الأقل';
+      raise exception 'ظٹط¬ط¨ ط¥ط¶ط§ظپط© ظ…ط§ط¯ط© ظˆط§ط­ط¯ط© ط¹ظ„ظ‰ ط§ظ„ط£ظ‚ظ„';
     end if;
 
     update public.profiles
@@ -1255,7 +1251,7 @@ begin
     end loop;
 
     insert into public.notifications (user_id, title, body, link)
-    select p.id, 'طلب توثيق أستاذ جديد (بانتظار موافقة العمادة)', trim(p_full_name) || ' بانتظار التوثيق', '/admin'
+    select p.id, 'ط·ظ„ط¨ طھظˆط«ظٹظ‚ ط£ط³طھط§ط° ط¬ط¯ظٹط¯ (ط¨ط§ظ†طھط¸ط§ط± ظ…ظˆط§ظپظ‚ط© ط§ظ„ط¹ظ…ط§ط¯ط©)', trim(p_full_name) || ' ط¨ط§ظ†طھط¸ط§ط± ط§ظ„طھظˆط«ظٹظ‚', '/admin'
     from public.profiles p where p.role = 'admin';
   end if;
 end;
@@ -1263,11 +1259,9 @@ $$;
 
 revoke execute on function public.complete_onboarding(public.user_role, text, text, smallint, text, jsonb, text) from public, anon;
 grant execute on function public.complete_onboarding(public.user_role, text, text, smallint, text, jsonb, text) to authenticated;
-
-
 -- =====================================================================
---  منصة طبية — كلية طب الأسنان / جامعة أهل البيت — مقدمة من شركة FRD
---  Migration 0004: إعدادات الحساب المتكاملة + الصورة الشخصية + مزامنة الهاتف
+--  ظ…ظ†طµط© ط·ط¨ظٹط© â€” ظƒظ„ظٹط© ط·ط¨ ط§ظ„ط£ط³ظ†ط§ظ† / ط¬ط§ظ…ط¹ط© ط£ظ‡ظ„ ط§ظ„ط¨ظٹطھ â€” ظ…ظ‚ط¯ظ…ط© ظ…ظ† ط´ط±ظƒط© FRD
+--  Migration 0004: ط¥ط¹ط¯ط§ط¯ط§طھ ط§ظ„ط­ط³ط§ط¨ ط§ظ„ظ…طھظƒط§ظ…ظ„ط© + ط§ظ„طµظˆط±ط© ط§ظ„ط´ط®طµظٹط© + ظ…ط²ط§ظ…ظ†ط© ط§ظ„ظ‡ط§طھظپ
 -- =====================================================================
 
 alter table public.profiles
@@ -1277,7 +1271,7 @@ alter table public.profiles
 grant update (academic_title, bio, notification_prefs) on public.profiles to authenticated;
 
 -- ---------------------------------------------------------------------
--- 1) تحديث الملف الشخصي ومزامنة رقم الهاتف مع معرّف الدخول الهاتفي
+-- 1) طھط­ط¯ظٹط« ط§ظ„ظ…ظ„ظپ ط§ظ„ط´ط®طµظٹ ظˆظ…ط²ط§ظ…ظ†ط© ط±ظ‚ظ… ط§ظ„ظ‡ط§طھظپ ظ…ط¹ ظ…ط¹ط±ظ‘ظپ ط§ظ„ط¯ط®ظˆظ„ ط§ظ„ظ‡ط§طھظپظٹ
 -- ---------------------------------------------------------------------
 create or replace function public.update_my_profile(
   p_full_name          text,
@@ -1303,18 +1297,18 @@ declare
   v_new_email  text;
 begin
   if v_uid is null then
-    raise exception 'غير مسجل الدخول' using errcode = '28000';
+    raise exception 'ط؛ظٹط± ظ…ط³ط¬ظ„ ط§ظ„ط¯ط®ظˆظ„' using errcode = '28000';
   end if;
 
   if char_length(coalesce(trim(p_full_name), '')) < 3 then
-    raise exception 'الاسم الكامل يجب أن يكون 3 أحرف على الأقل';
+    raise exception 'ط§ظ„ط§ط³ظ… ط§ظ„ظƒط§ظ…ظ„ ظٹط¬ط¨ ط£ظ† ظٹظƒظˆظ† 3 ط£ط­ط±ظپ ط¹ظ„ظ‰ ط§ظ„ط£ظ‚ظ„';
   end if;
 
   select role, stage_id into v_role, v_old_stage
     from public.profiles
    where id = v_uid;
 
-  -- إذا كان الحساب مسجلاً برقم الهاتف، نزَامن البريد الداخلي المولّد مع الرقم الجديد
+  -- ط¥ط°ط§ ظƒط§ظ† ط§ظ„ط­ط³ط§ط¨ ظ…ط³ط¬ظ„ط§ظ‹ ط¨ط±ظ‚ظ… ط§ظ„ظ‡ط§طھظپطŒ ظ†ط²ظژط§ظ…ظ† ط§ظ„ط¨ط±ظٹط¯ ط§ظ„ط¯ط§ط®ظ„ظٹ ط§ظ„ظ…ظˆظ„ظ‘ط¯ ظ…ط¹ ط§ظ„ط±ظ‚ظ… ط§ظ„ط¬ط¯ظٹط¯
   if v_clean_ph is not null then
     select email into v_auth_email from auth.users where id = v_uid;
     if v_auth_email like 'p%@phone.tibbiya.app' then
@@ -1323,7 +1317,7 @@ begin
         v_new_email := 'p' || v_digits || '@phone.tibbiya.app';
         if v_new_email <> v_auth_email then
           if exists (select 1 from auth.users where email = v_new_email and id <> v_uid) then
-            raise exception 'رقم الهاتف هذا مرتبط بحساب آخر بالفعل';
+            raise exception 'ط±ظ‚ظ… ط§ظ„ظ‡ط§طھظپ ظ‡ط°ط§ ظ…ط±طھط¨ط· ط¨ط­ط³ط§ط¨ ط¢ط®ط± ط¨ط§ظ„ظپط¹ظ„';
           end if;
           update auth.users
              set email = v_new_email,
@@ -1346,7 +1340,7 @@ begin
          updated_at         = now()
    where id = v_uid;
 
-  -- عند تغيير الطالب لمرحلته الدراسية، نسجّله في مواد المرحلة الجديدة تلقائياً
+  -- ط¹ظ†ط¯ طھط؛ظٹظٹط± ط§ظ„ط·ط§ظ„ط¨ ظ„ظ…ط±ط­ظ„طھظ‡ ط§ظ„ط¯ط±ط§ط³ظٹط©طŒ ظ†ط³ط¬ظ‘ظ„ظ‡ ظپظٹ ظ…ظˆط§ط¯ ط§ظ„ظ…ط±ط­ظ„ط© ط§ظ„ط¬ط¯ظٹط¯ط© طھظ„ظ‚ط§ط¦ظٹط§ظ‹
   if v_role = 'student' and p_stage_id between 1 and 5 and p_stage_id is distinct from v_old_stage then
     delete from public.enrollments where student_id = v_uid;
     insert into public.enrollments (student_id, subject_id)
@@ -1360,7 +1354,7 @@ revoke execute on function public.update_my_profile(text, text, text, text, smal
 grant execute on function public.update_my_profile(text, text, text, text, smallint, text, jsonb) to authenticated;
 
 -- ---------------------------------------------------------------------
--- 2) حاوية الصور الشخصية (avatars)
+-- 2) ط­ط§ظˆظٹط© ط§ظ„طµظˆط± ط§ظ„ط´ط®طµظٹط© (avatars)
 -- ---------------------------------------------------------------------
 insert into storage.buckets (id, name, public, file_size_limit)
 values ('avatars', 'avatars', true, 5242880) -- 5MB
@@ -1381,14 +1375,12 @@ create policy "avatars_own_update" on storage.objects for update to authenticate
 drop policy if exists "avatars_own_delete" on storage.objects;
 create policy "avatars_own_delete" on storage.objects for delete to authenticated
   using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
-
-
 -- =====================================================================
---  منصة طبية — كلية طب الأسنان / جامعة أهل البيت — مقدمة من شركة FRD
---  Migration 0005: دعم روابط تيليغرام/الروابط الخارجية + صلاحية العمادة لرفع الملازم
+--  ظ…ظ†طµط© ط·ط¨ظٹط© â€” ظƒظ„ظٹط© ط·ط¨ ط§ظ„ط£ط³ظ†ط§ظ† / ط¬ط§ظ…ط¹ط© ط£ظ‡ظ„ ط§ظ„ط¨ظٹطھ â€” ظ…ظ‚ط¯ظ…ط© ظ…ظ† ط´ط±ظƒط© FRD
+--  Migration 0005: ط¯ط¹ظ… ط±ظˆط§ط¨ط· طھظٹظ„ظٹط؛ط±ط§ظ…/ط§ظ„ط±ظˆط§ط¨ط· ط§ظ„ط®ط§ط±ط¬ظٹط© + طµظ„ط§ط­ظٹط© ط§ظ„ط¹ظ…ط§ط¯ط© ظ„ط±ظپط¹ ط§ظ„ظ…ظ„ط§ط²ظ…
 -- =====================================================================
 
--- 1) دعم الروابط الخارجية (مثل روابط تيليغرام أو Google Drive) داخل lecture_files
+-- 1) ط¯ط¹ظ… ط§ظ„ط±ظˆط§ط¨ط· ط§ظ„ط®ط§ط±ط¬ظٹط© (ظ…ط«ظ„ ط±ظˆط§ط¨ط· طھظٹظ„ظٹط؛ط±ط§ظ… ط£ظˆ Google Drive) ط¯ط§ط®ظ„ lecture_files
 alter table public.lecture_files
   alter column storage_path drop not null;
 
@@ -1402,7 +1394,7 @@ alter table public.lecture_files
   add constraint lecture_files_path_or_url
   check (storage_path is not null or external_url is not null);
 
--- 2) السماح للعمادة (admin) برفع وإدارة المحاضرات وملفاتها لأي مادة (للاستيراد الجماعي للملازم)
+-- 2) ط§ظ„ط³ظ…ط§ط­ ظ„ظ„ط¹ظ…ط§ط¯ط© (admin) ط¨ط±ظپط¹ ظˆط¥ط¯ط§ط±ط© ط§ظ„ظ…ط­ط§ط¶ط±ط§طھ ظˆظ…ظ„ظپط§طھظ‡ط§ ظ„ط£ظٹ ظ…ط§ط¯ط© (ظ„ظ„ط§ط³طھظٹط±ط§ط¯ ط§ظ„ط¬ظ…ط§ط¹ظٹ ظ„ظ„ظ…ظ„ط§ط²ظ…)
 drop policy if exists "lectures_insert" on public.lectures;
 create policy "lectures_insert" on public.lectures for insert to authenticated
   with check (
@@ -1439,11 +1431,9 @@ create policy "lectures_bucket_delete" on storage.objects for delete to authenti
       or private.teaches_subject(((storage.foldername(name))[1])::uuid)
     )
   );
-
-
 -- =====================================================================
---  منصة طبية — كلية طب الأسنان / جامعة أهل البيت — مقدمة من شركة FRD
---  Migration 0006: إحصائيات المنصة العامة (عدد الطلاب، الأساتذة، المواد، المحاضرات)
+--  ظ…ظ†طµط© ط·ط¨ظٹط© â€” ظƒظ„ظٹط© ط·ط¨ ط§ظ„ط£ط³ظ†ط§ظ† / ط¬ط§ظ…ط¹ط© ط£ظ‡ظ„ ط§ظ„ط¨ظٹطھ â€” ظ…ظ‚ط¯ظ…ط© ظ…ظ† ط´ط±ظƒط© FRD
+--  Migration 0006: ط¥ط­طµط§ط¦ظٹط§طھ ط§ظ„ظ…ظ†طµط© ط§ظ„ط¹ط§ظ…ط© (ط¹ط¯ط¯ ط§ظ„ط·ظ„ط§ط¨طŒ ط§ظ„ط£ط³ط§طھط°ط©طŒ ط§ظ„ظ…ظˆط§ط¯طŒ ط§ظ„ظ…ط­ط§ط¶ط±ط§طھ)
 -- =====================================================================
 
 create or replace function public.get_platform_stats()
@@ -1464,7 +1454,7 @@ $$;
 revoke execute on function public.get_platform_stats() from public;
 grant execute on function public.get_platform_stats() to anon, authenticated;
 
--- توزيع الطلاب حسب المراحل الدراسية (للعمادة فقط)
+-- طھظˆط²ظٹط¹ ط§ظ„ط·ظ„ط§ط¨ ط­ط³ط¨ ط§ظ„ظ…ط±ط§ط­ظ„ ط§ظ„ط¯ط±ط§ط³ظٹط© (ظ„ظ„ط¹ظ…ط§ط¯ط© ظپظ‚ط·)
 create or replace function public.get_students_by_stage()
 returns table (stage_id smallint, stage_name text, students_count integer)
 language plpgsql
@@ -1474,7 +1464,7 @@ set search_path = ''
 as $$
 begin
   if not private.is_admin() then
-    raise exception 'غير مصرح' using errcode = '42501';
+    raise exception 'ط؛ظٹط± ظ…طµط±ط­' using errcode = '42501';
   end if;
 
   return query
@@ -1490,11 +1480,9 @@ $$;
 
 revoke execute on function public.get_students_by_stage() from public, anon;
 grant execute on function public.get_students_by_stage() to authenticated;
-
-
 -- =====================================================================
---  منصة طبية — كلية طب الأسنان / جامعة أهل البيت — مقدمة من شركة FRD
---  Migration 0007: التواصل المباشر بين الطالب ودكتور المادة + الإشعارات
+--  ظ…ظ†طµط© ط·ط¨ظٹط© â€” ظƒظ„ظٹط© ط·ط¨ ط§ظ„ط£ط³ظ†ط§ظ† / ط¬ط§ظ…ط¹ط© ط£ظ‡ظ„ ط§ظ„ط¨ظٹطھ â€” ظ…ظ‚ط¯ظ…ط© ظ…ظ† ط´ط±ظƒط© FRD
+--  Migration 0007: ط§ظ„طھظˆط§طµظ„ ط§ظ„ظ…ط¨ط§ط´ط± ط¨ظٹظ† ط§ظ„ط·ط§ظ„ط¨ ظˆط¯ظƒطھظˆط± ط§ظ„ظ…ط§ط¯ط© + ط§ظ„ط¥ط´ط¹ط§ط±ط§طھ
 -- =====================================================================
 
 create table if not exists public.subject_messages (
@@ -1530,7 +1518,7 @@ create policy "subject_messages_insert" on public.subject_messages for insert to
   )
 );
 
--- إشعار تلقائي عند إرسال رسالة بين الطالب ودكتور المادة
+-- ط¥ط´ط¹ط§ط± طھظ„ظ‚ط§ط¦ظٹ ط¹ظ†ط¯ ط¥ط±ط³ط§ظ„ ط±ط³ط§ظ„ط© ط¨ظٹظ† ط§ظ„ط·ط§ظ„ط¨ ظˆط¯ظƒطھظˆط± ط§ظ„ظ…ط§ط¯ط©
 create or replace function private.notify_on_subject_message()
 returns trigger
 language plpgsql
@@ -1545,11 +1533,11 @@ begin
   select full_name into v_sender_name from public.profiles where id = new.sender_id;
 
   if new.sender_id = new.student_id then
-    -- الطالب راسل دكتور المادة
+    -- ط§ظ„ط·ط§ظ„ط¨ ط±ط§ط³ظ„ ط¯ظƒطھظˆط± ط§ظ„ظ…ط§ط¯ط©
     insert into public.notifications (user_id, title, body, link)
     select ts.teacher_id,
-           'رسالة جديدة من طالب في ' || coalesce(v_sub_name, 'المادة'),
-           coalesce(v_sender_name, 'طالب') || ': ' || left(new.body, 100),
+           'ط±ط³ط§ظ„ط© ط¬ط¯ظٹط¯ط© ظ…ظ† ط·ط§ظ„ط¨ ظپظٹ ' || coalesce(v_sub_name, 'ط§ظ„ظ…ط§ط¯ط©'),
+           coalesce(v_sender_name, 'ط·ط§ظ„ط¨') || ': ' || left(new.body, 100),
            '/teacher/subjects/' || new.subject_id::text || '/messages'
       from public.teacher_subjects ts
       join public.profiles p on p.id = ts.teacher_id
@@ -1557,12 +1545,12 @@ begin
        and p.role = 'teacher'
        and p.teacher_status = 'approved';
   else
-    -- دكتور المادة ردّ على الطالب
+    -- ط¯ظƒطھظˆط± ط§ظ„ظ…ط§ط¯ط© ط±ط¯ظ‘ ط¹ظ„ظ‰ ط§ظ„ط·ط§ظ„ط¨
     insert into public.notifications (user_id, title, body, link)
     values (
       new.student_id,
-      'رد جديد من دكتور ' || coalesce(v_sub_name, 'المادة'),
-      coalesce(v_sender_name, 'الأستاذ') || ': ' || left(new.body, 100),
+      'ط±ط¯ ط¬ط¯ظٹط¯ ظ…ظ† ط¯ظƒطھظˆط± ' || coalesce(v_sub_name, 'ط§ظ„ظ…ط§ط¯ط©'),
+      coalesce(v_sender_name, 'ط§ظ„ط£ط³طھط§ط°') || ': ' || left(new.body, 100),
       '/student/subjects/' || new.subject_id::text
     );
   end if;
@@ -1575,11 +1563,9 @@ drop trigger if exists subject_messages_notify on public.subject_messages;
 create trigger subject_messages_notify
   after insert on public.subject_messages
   for each row execute function private.notify_on_subject_message();
-
-
 -- =====================================================================
---  منصة طبية — كلية طب الأسنان / جامعة أهل البيت — مقدمة من شركة FRD
---  Migration 0008: فهارس الأداء العالي + تحديث إصدار المنصة (v2.0.0)
+--  ظ…ظ†طµط© ط·ط¨ظٹط© â€” ظƒظ„ظٹط© ط·ط¨ ط§ظ„ط£ط³ظ†ط§ظ† / ط¬ط§ظ…ط¹ط© ط£ظ‡ظ„ ط§ظ„ط¨ظٹطھ â€” ظ…ظ‚ط¯ظ…ط© ظ…ظ† ط´ط±ظƒط© FRD
+--  Migration 0008: ظپظ‡ط§ط±ط³ ط§ظ„ط£ط¯ط§ط، ط§ظ„ط¹ط§ظ„ظٹ + طھط­ط¯ظٹط« ط¥طµط¯ط§ط± ط§ظ„ظ…ظ†طµط© (v2.0.0)
 -- =====================================================================
 
 create index if not exists lectures_pub_subject_week_idx
@@ -1600,56 +1586,62 @@ create index if not exists grade_items_pub_subject_idx
 insert into public.app_settings (key, value)
 values ('platform_version', '{"version": "2.0.0", "released_at": "2026-12-07"}'::jsonb)
 on conflict (key) do update set value = excluded.value;
-
-
 -- =====================================================================
---  منصة طبية — كلية طب الأسنان / جامعة أهل البيت — مقدمة من شركة FRD
---  Migration 0009: إضافة الأسماء الإنكليزية لجميع المواد الدراسية (34 مادة)
+--  ظ…ظ†طµط© ط·ط¨ظٹط© â€” ظƒظ„ظٹط© ط·ط¨ ط§ظ„ط£ط³ظ†ط§ظ† / ط¬ط§ظ…ط¹ط© ط£ظ‡ظ„ ط§ظ„ط¨ظٹطھ â€” ظ…ظ‚ط¯ظ…ط© ظ…ظ† ط´ط±ظƒط© FRD
+--  Migration 0009: ط¥ط¶ط§ظپط© ط§ظ„ط£ط³ظ…ط§ط، ط§ظ„ط¥ظ†ظƒظ„ظٹط²ظٹط© ظ„ط¬ظ…ظٹط¹ ط§ظ„ظ…ظˆط§ط¯ ط§ظ„ط¯ط±ط§ط³ظٹط© (34 ظ…ط§ط¯ط©)
 -- =====================================================================
 
 alter table public.subjects
   add column if not exists name_en text;
 
--- المرحلة الأولى
-update public.subjects set name_en = 'General Anatomy'               where stage_id = 1 and name = 'التشريح العام';
-update public.subjects set name_en = 'Medical Biology'               where stage_id = 1 and name = 'علم الأحياء';
-update public.subjects set name_en = 'Medical Chemistry'             where stage_id = 1 and name = 'الكيمياء الطبية';
-update public.subjects set name_en = 'Medical Physics'               where stage_id = 1 and name = 'الفيزياء الطبية';
-update public.subjects set name_en = 'Dental Anatomy'                where stage_id = 1 and name = 'تشريح الأسنان';
+-- ط§ظ„ظ…ط±ط­ظ„ط© ط§ظ„ط£ظˆظ„ظ‰
+update public.subjects set name_en = 'General Anatomy'               where stage_id = 1 and name = 'ط§ظ„طھط´ط±ظٹط­ ط§ظ„ط¹ط§ظ…';
+update public.subjects set name_en = 'Medical Biology'               where stage_id = 1 and name = 'ط¹ظ„ظ… ط§ظ„ط£ط­ظٹط§ط،';
+update public.subjects set name_en = 'Medical Chemistry'             where stage_id = 1 and name = 'ط§ظ„ظƒظٹظ…ظٹط§ط، ط§ظ„ط·ط¨ظٹط©';
+update public.subjects set name_en = 'Medical Physics'               where stage_id = 1 and name = 'ط§ظ„ظپظٹط²ظٹط§ط، ط§ظ„ط·ط¨ظٹط©';
+update public.subjects set name_en = 'Dental Anatomy'                where stage_id = 1 and name = 'طھط´ط±ظٹط­ ط§ظ„ط£ط³ظ†ط§ظ†';
 
--- المرحلة الثانية
-update public.subjects set name_en = 'General Histology'             where stage_id = 2 and name = 'علم الأنسجة العام';
-update public.subjects set name_en = 'Oral Histology & Embryology'   where stage_id = 2 and name = 'علم الأنسجة الفموية';
-update public.subjects set name_en = 'Human Physiology'              where stage_id = 2 and name = 'الفسلجة';
-update public.subjects set name_en = 'Biochemistry'                  where stage_id = 2 and name = 'الكيمياء الحياتية';
-update public.subjects set name_en = 'Dental Materials'              where stage_id = 2 and name = 'المواد السنية';
-update public.subjects set name_en = 'Preclinical Prosthodontics'    where stage_id = 2 and name = 'التعويضات (ما قبل السريري)';
+-- ط§ظ„ظ…ط±ط­ظ„ط© ط§ظ„ط«ط§ظ†ظٹط©
+update public.subjects set name_en = 'General Histology'             where stage_id = 2 and name = 'ط¹ظ„ظ… ط§ظ„ط£ظ†ط³ط¬ط© ط§ظ„ط¹ط§ظ…';
+update public.subjects set name_en = 'Oral Histology & Embryology'   where stage_id = 2 and name = 'ط¹ظ„ظ… ط§ظ„ط£ظ†ط³ط¬ط© ط§ظ„ظپظ…ظˆظٹط©';
+update public.subjects set name_en = 'Human Physiology'              where stage_id = 2 and name = 'ط§ظ„ظپط³ظ„ط¬ط©';
+update public.subjects set name_en = 'Biochemistry'                  where stage_id = 2 and name = 'ط§ظ„ظƒظٹظ…ظٹط§ط، ط§ظ„ط­ظٹط§طھظٹط©';
+update public.subjects set name_en = 'Dental Materials'              where stage_id = 2 and name = 'ط§ظ„ظ…ظˆط§ط¯ ط§ظ„ط³ظ†ظٹط©';
+update public.subjects set name_en = 'Preclinical Prosthodontics'    where stage_id = 2 and name = 'ط§ظ„طھط¹ظˆظٹط¶ط§طھ (ظ…ط§ ظ‚ط¨ظ„ ط§ظ„ط³ط±ظٹط±ظٹ)';
 
--- المرحلة الثالثة
-update public.subjects set name_en = 'General Pathology'             where stage_id = 3 and name = 'علم الأمراض العام';
-update public.subjects set name_en = 'Medical Microbiology'          where stage_id = 3 and name = 'الأحياء المجهرية';
-update public.subjects set name_en = 'Pharmacology'                  where stage_id = 3 and name = 'علم الأدوية';
-update public.subjects set name_en = 'Preclinical Operative Dentistry' where stage_id = 3 and name = 'الحشوات (ما قبل السريري)';
-update public.subjects set name_en = 'Prosthodontics'                where stage_id = 3 and name = 'التعويضات';
-update public.subjects set name_en = 'Oral Radiology'                where stage_id = 3 and name = 'الأشعة الفموية';
+-- ط§ظ„ظ…ط±ط­ظ„ط© ط§ظ„ط«ط§ظ„ط«ط©
+update public.subjects set name_en = 'General Pathology'             where stage_id = 3 and name = 'ط¹ظ„ظ… ط§ظ„ط£ظ…ط±ط§ط¶ ط§ظ„ط¹ط§ظ…';
+update public.subjects set name_en = 'Medical Microbiology'          where stage_id = 3 and name = 'ط§ظ„ط£ط­ظٹط§ط، ط§ظ„ظ…ط¬ظ‡ط±ظٹط©';
+update public.subjects set name_en = 'Pharmacology'                  where stage_id = 3 and name = 'ط¹ظ„ظ… ط§ظ„ط£ط¯ظˆظٹط©';
+update public.subjects set name_en = 'Preclinical Operative Dentistry' where stage_id = 3 and name = 'ط§ظ„ط­ط´ظˆط§طھ (ظ…ط§ ظ‚ط¨ظ„ ط§ظ„ط³ط±ظٹط±ظٹ)';
+update public.subjects set name_en = 'Prosthodontics'                where stage_id = 3 and name = 'ط§ظ„طھط¹ظˆظٹط¶ط§طھ';
+update public.subjects set name_en = 'Oral Radiology'                where stage_id = 3 and name = 'ط§ظ„ط£ط´ط¹ط© ط§ظ„ظپظ…ظˆظٹط©';
 
--- المرحلة الرابعة
-update public.subjects set name_en = 'Oral & Maxillofacial Surgery'  where stage_id = 4 and name = 'جراحة الفم';
-update public.subjects set name_en = 'Oral Pathology'                where stage_id = 4 and name = 'أمراض الفم';
-update public.subjects set name_en = 'Orthodontics'                  where stage_id = 4 and name = 'تقويم الأسنان';
-update public.subjects set name_en = 'Pediatric Dentistry'           where stage_id = 4 and name = 'طب أسنان الأطفال';
-update public.subjects set name_en = 'Periodontology'                where stage_id = 4 and name = 'أمراض اللثة';
-update public.subjects set name_en = 'Prosthodontics'                where stage_id = 4 and name = 'التعويضات';
-update public.subjects set name_en = 'Operative & Endodontics'       where stage_id = 4 and name = 'الحشوات وعلاج الجذور';
-update public.subjects set name_en = 'General Medicine'              where stage_id = 4 and name = 'الطب العام';
-update public.subjects set name_en = 'General Surgery'               where stage_id = 4 and name = 'الجراحة العامة';
+-- ط§ظ„ظ…ط±ط­ظ„ط© ط§ظ„ط±ط§ط¨ط¹ط©
+update public.subjects set name_en = 'Oral & Maxillofacial Surgery'  where stage_id = 4 and name = 'ط¬ط±ط§ط­ط© ط§ظ„ظپظ…';
+update public.subjects set name_en = 'Oral Pathology'                where stage_id = 4 and name = 'ط£ظ…ط±ط§ط¶ ط§ظ„ظپظ…';
+update public.subjects set name_en = 'Orthodontics'                  where stage_id = 4 and name = 'طھظ‚ظˆظٹظ… ط§ظ„ط£ط³ظ†ط§ظ†';
+update public.subjects set name_en = 'Pediatric Dentistry'           where stage_id = 4 and name = 'ط·ط¨ ط£ط³ظ†ط§ظ† ط§ظ„ط£ط·ظپط§ظ„';
+update public.subjects set name_en = 'Periodontology'                where stage_id = 4 and name = 'ط£ظ…ط±ط§ط¶ ط§ظ„ظ„ط«ط©';
+update public.subjects set name_en = 'Prosthodontics'                where stage_id = 4 and name = 'ط§ظ„طھط¹ظˆظٹط¶ط§طھ';
+update public.subjects set name_en = 'Operative & Endodontics'       where stage_id = 4 and name = 'ط§ظ„ط­ط´ظˆط§طھ ظˆط¹ظ„ط§ط¬ ط§ظ„ط¬ط°ظˆط±';
+update public.subjects set name_en = 'General Medicine'              where stage_id = 4 and name = 'ط§ظ„ط·ط¨ ط§ظ„ط¹ط§ظ…';
+update public.subjects set name_en = 'General Surgery'               where stage_id = 4 and name = 'ط§ظ„ط¬ط±ط§ط­ط© ط§ظ„ط¹ط§ظ…ط©';
 
--- المرحلة الخامسة
-update public.subjects set name_en = 'Oral & Maxillofacial Surgery'  where stage_id = 5 and name = 'جراحة الفم';
-update public.subjects set name_en = 'Orthodontics'                  where stage_id = 5 and name = 'تقويم الأسنان';
-update public.subjects set name_en = 'Pediatric Dentistry'           where stage_id = 5 and name = 'طب أسنان الأطفال';
-update public.subjects set name_en = 'Preventive Dentistry'          where stage_id = 5 and name = 'طب الأسنان الوقائي';
-update public.subjects set name_en = 'Periodontology'                where stage_id = 5 and name = 'أمراض اللثة';
-update public.subjects set name_en = 'Prosthodontics'                where stage_id = 5 and name = 'التعويضات';
-update public.subjects set name_en = 'Operative & Endodontics'       where stage_id = 5 and name = 'الحشوات وعلاج الجذور';
-update public.subjects set name_en = 'Oral Medicine'                 where stage_id = 5 and name = 'طب الفم';
+-- ط§ظ„ظ…ط±ط­ظ„ط© ط§ظ„ط®ط§ظ…ط³ط©
+update public.subjects set name_en = 'Oral & Maxillofacial Surgery'  where stage_id = 5 and name = 'ط¬ط±ط§ط­ط© ط§ظ„ظپظ…';
+update public.subjects set name_en = 'Orthodontics'                  where stage_id = 5 and name = 'طھظ‚ظˆظٹظ… ط§ظ„ط£ط³ظ†ط§ظ†';
+update public.subjects set name_en = 'Pediatric Dentistry'           where stage_id = 5 and name = 'ط·ط¨ ط£ط³ظ†ط§ظ† ط§ظ„ط£ط·ظپط§ظ„';
+update public.subjects set name_en = 'Preventive Dentistry'          where stage_id = 5 and name = 'ط·ط¨ ط§ظ„ط£ط³ظ†ط§ظ† ط§ظ„ظˆظ‚ط§ط¦ظٹ';
+update public.subjects set name_en = 'Periodontology'                where stage_id = 5 and name = 'ط£ظ…ط±ط§ط¶ ط§ظ„ظ„ط«ط©';
+update public.subjects set name_en = 'Prosthodontics'                where stage_id = 5 and name = 'ط§ظ„طھط¹ظˆظٹط¶ط§طھ';
+update public.subjects set name_en = 'Operative & Endodontics'       where stage_id = 5 and name = 'ط§ظ„ط­ط´ظˆط§طھ ظˆط¹ظ„ط§ط¬ ط§ظ„ط¬ط°ظˆط±';
+update public.subjects set name_en = 'Oral Medicine'                 where stage_id = 5 and name = 'ط·ط¨ ط§ظ„ظپظ…';
+grant select on public.stages to anon;
+grant select on public.subjects to anon;
+
+drop policy if exists "stages_read" on public.stages;
+create policy "stages_read" on public.stages for select to anon, authenticated using (true);
+
+drop policy if exists "subjects_read" on public.subjects;
+create policy "subjects_read" on public.subjects for select to anon, authenticated using (true);

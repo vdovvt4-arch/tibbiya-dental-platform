@@ -222,7 +222,7 @@ export function PhoneLoginForm({ next = "/dashboard" }: { next?: string }) {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="0770 000 0000"
-              className="input pr-10 text-right"
+              className="input pr-11 text-right"
             />
           </div>
           {error && <p className="rounded-xl bg-amber-50 p-2.5 text-xs leading-5 text-amber-900">{error}</p>}
@@ -242,7 +242,7 @@ export function PhoneLoginForm({ next = "/dashboard" }: { next?: string }) {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="0770 000 0000"
-              className="input pr-10 text-right"
+              className="input pr-11 text-right"
             />
           </div>
 
@@ -256,7 +256,7 @@ export function PhoneLoginForm({ next = "/dashboard" }: { next?: string }) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="كلمة المرور (6 أحرف أو أكثر)"
-              className="input pr-10 text-right"
+              className="input pr-11 text-right"
             />
           </div>
 

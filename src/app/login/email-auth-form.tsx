@@ -225,7 +225,7 @@ export function EmailAuthForm({ next = "/dashboard" }: { next?: string }) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="name@gmail.com"
-              className="input pr-10 text-right"
+              className="input pr-11 text-right"
             />
           </div>
           {error && <p className="rounded-xl bg-red-50 p-2.5 text-xs text-red-600">{error}</p>}
@@ -247,7 +247,7 @@ export function EmailAuthForm({ next = "/dashboard" }: { next?: string }) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="name@gmail.com"
-              className="input pr-10 text-right"
+              className="input pr-11 text-right"
             />
           </div>
           <div className="relative">
@@ -260,7 +260,7 @@ export function EmailAuthForm({ next = "/dashboard" }: { next?: string }) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="كلمة المرور (6 أحرف فأكثر)"
-              className="input pr-10 text-right"
+              className="input pr-11 text-right"
             />
           </div>
           {error && <p className="rounded-xl bg-red-50 p-2.5 text-xs text-red-600">{error}</p>}
@@ -303,7 +303,7 @@ export function EmailAuthForm({ next = "/dashboard" }: { next?: string }) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="أدخل بريدك لاستعادة كلمة المرور"
-              className="input pr-10 text-right"
+              className="input pr-11 text-right"
             />
           </div>
           {info && <p className="rounded-xl bg-emerald-50 p-2.5 text-xs text-emerald-700">{info}</p>}

@@ -193,23 +193,25 @@ html.dark .bg-grid {
     linear-gradient(to bottom, rgb(93 140 255 / 0.1) 1px, transparent 1px);
 }
 
-.input {
-  @apply w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none transition
-    placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-100;
-}
+@layer components {
+  .input {
+    @apply w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none transition
+      placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-100;
+  }
 
-html.dark .input,
-html.dark select,
-html.dark textarea {
-  background-color: #0b152e !important;
-  border-color: #253b6e !important;
-  color: #f8fafc !important;
-}
+  html.dark .input,
+  html.dark select,
+  html.dark textarea {
+    background-color: #0b152e !important;
+    border-color: #253b6e !important;
+    color: #f8fafc !important;
+  }
 
-html.dark .input::placeholder {
-  color: #64748b !important;
-}
+  html.dark .input::placeholder {
+    color: #64748b !important;
+  }
 
-.label {
-  @apply mb-1.5 block text-sm font-medium text-slate-700;
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-slate-700;
+  }
 }
