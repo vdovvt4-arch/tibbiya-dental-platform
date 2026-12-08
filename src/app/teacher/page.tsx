@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import {
+  ArrowUpLeft,
   Bell,
   BookOpen,
   CalendarCheck,
@@ -9,11 +10,12 @@ import {
   Library,
   MessageSquare,
   Plus,
+  QrCode,
   Sparkles,
   Users,
 } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { AppShell, PageTitle } from "@/components/app-shell";
+import { AppShell } from "@/components/app-shell";
 import { FavoriteButton } from "@/components/favorite-button";
 import { Card, StatCard, Badge } from "@/components/ui/card";
 import { Button, buttonClass } from "@/components/ui/button";
@@ -81,130 +83,211 @@ export default async function TeacherHome() {
   const favSubIds = new Set((favRows ?? []).map((f) => f.subject_id).filter(Boolean));
   const totalStudents = subjects.reduce((n, s) => n + (s.enrollments[0]?.count ?? 0), 0);
   const totalGradeItems = subjects.reduce((n, s) => n + (s.grade_items[0]?.count ?? 0), 0);
+  const theoryCount = subjects.filter((s) => s.course_type !== "practical").length;
+  const practicalCount = subjects.filter((s) => s.course_type === "practical").length;
+
+  const quickTools = [
+    { href: "/teacher/lectures", label: "إدارة المحاضرات", desc: "رفع PDF وعروض وملخصات", icon: BookOpen, tone: "bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300" },
+    { href: "/teacher/attendance", label: "الحضور بالـ QR", desc: "جلسات حضور ذكية مباشرة", icon: QrCode, tone: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300" },
+    { href: "/teacher/grades", label: "الدرجات والتقييم", desc: "تحديث السعي والامتحانات", icon: ChartColumn, tone: "bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300" },
+    { href: "/teacher/students", label: "تخصيصات الطلاب", desc: "بونص، أوسمة، مهام وأعذار", icon: Sparkles, tone: "bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300" },
+  ];
 
   return (
     <AppShell profile={profile}>
-      <PageTitle
-        title={`أهلاً ${profile.academic_title ?? ""} ${profile.full_name ?? ""}`}
-        subtitle="لوحة تحكم دكتور المادة — نظري وعملي مفصولان مع أدوات تخصيص الطلاب"
-      >
-        <Link href="/teacher/students" className={buttonClass("primary", "md", "rounded-2xl shadow-soft")}>
-          <Sparkles className="size-4" /> تخصيصات الدكتور على الطلاب
-        </Link>
-      </PageTitle>
+      {/* رأس القيادة الذكي للأستاذ */}
+      <div className="relative mb-7 overflow-hidden rounded-3xl bg-gradient-to-l from-[#0b1b3f] via-[#132f6b] to-[#0d4a4c] p-5 text-white shadow-soft sm:p-7">
+        <div className="pointer-events-none absolute -top-20 -left-20 size-56 rounded-full bg-cyan-400/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-20 right-10 size-56 rounded-full bg-emerald-400/15 blur-3xl" />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="موادي (نظري / عملي)" value={subjects.length} icon={<Library className="size-6" />} />
-        <StatCard label="الطلاب" value={totalStudents} icon={<BookOpen className="size-6" />} hint="مجموع طلاب موادي" />
-        <StatCard label="محاضراتي" value={lecturesCount ?? 0} icon={<CalendarCheck className="size-6" />} />
-        <StatCard label="بنود الدرجات" value={totalGradeItems} icon={<ChartColumn className="size-6" />} />
-      </div>
+        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-cyan-200 backdrop-blur">
+                <Sparkles className="size-3.5" /> بوابة عضو الهيئة التدريسية
+              </span>
+              <span className="inline-flex items-center rounded-full bg-blue-400/20 px-2.5 py-1 text-xs font-bold text-blue-100">
+                {theoryCount} نظري
+              </span>
+              <span className="inline-flex items-center rounded-full bg-emerald-400/20 px-2.5 py-1 text-xs font-bold text-emerald-100">
+                {practicalCount} عملي / عيادة
+              </span>
+            </div>
 
-      {/* بطاقة تخصيصات الدكتور على الطلاب */}
-      <Card className="mt-8 border-brand-200 bg-gradient-to-l from-brand-50/70 via-white to-emerald-50/40">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h2 className="flex items-center gap-2 text-lg font-extrabold text-slate-900">
-              <Users className="size-5 text-brand-600" />
-              مركز تخصيصات الدكتور على طلاب مواده
-            </h2>
-            <p className="text-sm text-slate-600">
-              امنح الطلاب نقاط بونص، أوسمة تميّز، ملاحظات علمية سرية أو مرئية، عالج الأعذار، وأسند تكليفات ومهام سريرية لكل طالب أو شعبة.
+            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
+              أهلاً {profile.academic_title ?? "د."} {profile.full_name ?? ""}
+            </h1>
+            <p className="max-w-2xl text-xs leading-6 text-slate-200 sm:text-sm">
+              إدارة متكاملة للمحاضرات، الحضور الفوري بالـ QR، الدرجات، وتخصيصات الطلاب من أي جهاز بسهولة تامة.
             </p>
           </div>
-          <Link href="/teacher/students" className={buttonClass("primary", "md")}>
-            فتح مركز تخصيص الطلاب ←
-          </Link>
-        </div>
-      </Card>
 
-      <h2 id="subjects" className="mt-10 mb-4 text-xl font-bold text-slate-900">موادي الدراسية</h2>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              href="/teacher/students"
+              className={buttonClass("white", "md", "rounded-2xl shadow-sm text-brand-900")}
+            >
+              <Users className="size-4" /> مركز تخصيص الطلاب
+            </Link>
+            <Link
+              href="/teacher/lectures"
+              className={buttonClass("secondary", "md", "rounded-2xl border-white/25 bg-white/12 text-white hover:bg-white/20")}
+            >
+              <BookOpen className="size-4" /> رفع محاضرة
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* مؤشرات الأداء الملونة */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <StatCard tone="brand" label="موادي (نظري / عملي)" value={subjects.length} icon={<Library className="size-6" />} />
+        <StatCard tone="green" label="إجمالي طلاب موادي" value={totalStudents} icon={<Users className="size-6" />} />
+        <StatCard tone="violet" label="محاضراتي المنشورة" value={lecturesCount ?? 0} icon={<CalendarCheck className="size-6" />} />
+        <StatCard tone="amber" label="بنود التقييم والدرجات" value={totalGradeItems} icon={<ChartColumn className="size-6" />} />
+      </div>
+
+      {/* شريط الوصول السريع */}
+      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {quickTools.map(({ href, label, desc, icon: Icon, tone }) => (
+          <Link key={href} href={href} className="group block">
+            <Card className="h-full p-4 transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md dark:hover:border-brand-500/40">
+              <div className="flex items-start justify-between gap-2">
+                <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", tone)}>
+                  <Icon className="size-5" />
+                </span>
+                <ArrowUpLeft className="size-4 text-slate-300 transition group-hover:text-brand-600 dark:text-slate-600" />
+              </div>
+              <h3 className="mt-3 text-sm font-bold text-slate-900 dark:text-white">{label}</h3>
+              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">{desc}</p>
+            </Card>
+          </Link>
+        ))}
+      </div>
+
+      {/* المواد الدراسية */}
+      <div id="subjects" className="mt-9 mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">موادي الدراسية</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            كل مادة نظرية ومختبر عملي مفصولان بلوحة إدارة مستقلة
+          </p>
+        </div>
+        <Badge tone="brand">{subjects.length} مادة مسندة</Badge>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {subjects.map((s) => {
           const isPractical = s.course_type === "practical";
           return (
             <Card
               key={s.id}
-              className={cn(
-                "flex flex-col justify-between border-t-4",
-                isPractical ? "border-t-emerald-500" : "border-t-brand-600",
-              )}
+              className="flex flex-col justify-between overflow-hidden p-0 transition hover:-translate-y-0.5 hover:shadow-md"
             >
-              <div>
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
-                    <span
-                      className={cn(
-                        "grid size-10 shrink-0 place-items-center rounded-xl",
-                        isPractical ? "bg-emerald-50 text-emerald-600" : "bg-brand-50 text-brand-600",
-                      )}
-                    >
-                      {isPractical ? <FlaskConical className="size-5" /> : <BookOpen className="size-5" />}
-                    </span>
-                    <div>
-                      <h3 className="text-base font-bold text-slate-900">{s.name}</h3>
-                      {s.name_en && <p dir="ltr" className="text-xs font-medium text-brand-600">{s.name_en}</p>}
-                    </div>
-                  </div>
-                  <FavoriteButton itemType="subject" itemId={s.id} initialFavorited={favSubIds.has(s.id)} compact />
-                </div>
-
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  <Badge>{s.stages?.name}</Badge>
+              {/* غلاف علوي ملون للمادة */}
+              <div className="relative h-20 overflow-hidden">
+                <img
+                  src={isPractical ? "/images/dental-labs-banner.jpg" : "/images/dental-theory-cover.jpg"}
+                  alt={s.name}
+                  className="h-full w-full object-cover"
+                />
+                <div
+                  className={cn(
+                    "absolute inset-0",
+                    isPractical
+                      ? "bg-gradient-to-t from-emerald-950/90 via-emerald-900/45 to-transparent"
+                      : "bg-gradient-to-t from-brand-950/90 via-brand-900/45 to-transparent",
+                  )}
+                />
+                <div className="absolute inset-x-3 top-2.5 flex items-center justify-between">
                   <Badge tone={isPractical ? "green" : "brand"}>
                     {isPractical ? "عملي / عيادة" : "نظري"}
                   </Badge>
-                  <Badge tone="slate">{s.enrollments[0]?.count ?? 0} طالب</Badge>
+                  <FavoriteButton itemType="subject" itemId={s.id} initialFavorited={favSubIds.has(s.id)} compact />
+                </div>
+                <div className="absolute inset-x-3 bottom-2 text-xs font-semibold text-white/90">
+                  {s.stages?.name} · {s.enrollments[0]?.count ?? 0} طالب
                 </div>
               </div>
 
-              <div className="mt-5 grid grid-cols-2 gap-2 text-xs font-semibold">
-                <Link
-                  href={`/teacher/subjects/${s.id}/lectures`}
-                  className="flex items-center justify-center gap-1.5 rounded-xl bg-brand-50 py-2.5 text-brand-700 transition hover:bg-brand-600 hover:text-white"
-                >
-                  <BookOpen className="size-4" /> المحاضرات
-                </Link>
-                <Link
-                  href={`/teacher/subjects/${s.id}/attendance`}
-                  className="flex items-center justify-center gap-1.5 rounded-xl bg-brand-50 py-2.5 text-brand-700 transition hover:bg-brand-600 hover:text-white"
-                >
-                  <CalendarCheck className="size-4" /> الحضور (QR)
-                </Link>
-                <Link
-                  href={`/teacher/subjects/${s.id}/grades`}
-                  className="flex items-center justify-center gap-1.5 rounded-xl bg-brand-50 py-2.5 text-brand-700 transition hover:bg-brand-600 hover:text-white"
-                >
-                  <ChartColumn className="size-4" /> الدرجات
-                </Link>
-                <Link
-                  href={`/teacher/subjects/${s.id}/announcements`}
-                  className="flex items-center justify-center gap-1.5 rounded-xl bg-brand-50 py-2.5 text-brand-700 transition hover:bg-brand-600 hover:text-white"
-                >
-                  <Bell className="size-4" /> الإعلانات
-                </Link>
-                <Link
-                  href={`/teacher/subjects/${s.id}/messages`}
-                  className="flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 py-2.5 text-slate-700 transition hover:bg-brand-600 hover:text-white"
-                >
-                  <MessageSquare className="size-4" /> الرسائل
-                </Link>
-                <Link
-                  href={`/teacher/students?subject=${s.id}`}
-                  className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-50 py-2.5 text-emerald-700 transition hover:bg-emerald-600 hover:text-white"
-                >
-                  <Users className="size-4" /> تخصيص الطلاب
-                </Link>
+              <div className="flex flex-1 flex-col justify-between p-4">
+                <div>
+                  <div className="flex items-start gap-2.5">
+                    <span
+                      className={cn(
+                        "grid size-9 shrink-0 place-items-center rounded-xl",
+                        isPractical
+                          ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300"
+                          : "bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300",
+                      )}
+                    >
+                      {isPractical ? <FlaskConical className="size-4" /> : <BookOpen className="size-4" />}
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="truncate text-base font-bold text-slate-900 dark:text-white">{s.name}</h3>
+                      {s.name_en && (
+                        <p dir="ltr" className="truncate text-xs font-medium text-brand-600 dark:text-brand-300">
+                          {s.name_en}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-4 grid grid-cols-2 gap-2 text-xs font-semibold">
+                  <Link
+                    href={`/teacher/subjects/${s.id}/lectures`}
+                    className="flex items-center justify-center gap-1.5 rounded-xl bg-brand-50 py-2.5 text-brand-700 transition hover:bg-brand-600 hover:text-white dark:bg-brand-500/15 dark:text-brand-200 dark:hover:bg-brand-600"
+                  >
+                    <BookOpen className="size-4" /> المحاضرات
+                  </Link>
+                  <Link
+                    href={`/teacher/subjects/${s.id}/attendance`}
+                    className="flex items-center justify-center gap-1.5 rounded-xl bg-cyan-50 py-2.5 text-cyan-700 transition hover:bg-cyan-600 hover:text-white dark:bg-cyan-500/15 dark:text-cyan-200 dark:hover:bg-cyan-600"
+                  >
+                    <CalendarCheck className="size-4" /> الحضور (QR)
+                  </Link>
+                  <Link
+                    href={`/teacher/subjects/${s.id}/grades`}
+                    className="flex items-center justify-center gap-1.5 rounded-xl bg-violet-50 py-2.5 text-violet-700 transition hover:bg-violet-600 hover:text-white dark:bg-violet-500/15 dark:text-violet-200 dark:hover:bg-violet-600"
+                  >
+                    <ChartColumn className="size-4" /> الدرجات
+                  </Link>
+                  <Link
+                    href={`/teacher/subjects/${s.id}/announcements`}
+                    className="flex items-center justify-center gap-1.5 rounded-xl bg-amber-50 py-2.5 text-amber-700 transition hover:bg-amber-600 hover:text-white dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-600"
+                  >
+                    <Bell className="size-4" /> الإعلانات
+                  </Link>
+                  <Link
+                    href={`/teacher/subjects/${s.id}/messages`}
+                    className="flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 py-2.5 text-slate-700 transition hover:bg-brand-600 hover:text-white dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-brand-600"
+                  >
+                    <MessageSquare className="size-4" /> الرسائل
+                  </Link>
+                  <Link
+                    href={`/teacher/students?subject=${s.id}`}
+                    className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-50 py-2.5 text-emerald-700 transition hover:bg-emerald-600 hover:text-white dark:bg-emerald-500/15 dark:text-emerald-200 dark:hover:bg-emerald-600"
+                  >
+                    <Users className="size-4" /> تخصيص الطلاب
+                  </Link>
+                </div>
               </div>
             </Card>
           );
         })}
 
         {/* إضافة مادة */}
-        <Card className="border-dashed">
-          <h3 className="flex items-center gap-2 font-bold text-slate-900">
-            <Plus className="size-5 text-brand-600" /> إضافة مادة أخرى
+        <Card className="flex flex-col justify-center border-dashed border-slate-300 dark:border-slate-700">
+          <h3 className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
+            <span className="grid size-8 place-items-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300">
+              <Plus className="size-4" />
+            </span>
+            إضافة مادة جديدة
           </h3>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            أضف مادة نظرية أو مختبراً عملياً مستقلاً ليُربط بملفاتك
+          </p>
           <form action={addSubject} className="mt-4 space-y-3">
             <select name="stage_id" className="input">
               {(stages ?? []).map((st) => (
@@ -216,7 +299,9 @@ export default async function TeacherHome() {
               <option value="practical">مادة عملي / عيادة مستقلة</option>
             </select>
             <input name="name" required minLength={2} placeholder="اسم المادة" className="input" />
-            <Button type="submit" variant="secondary" className="w-full">إضافة</Button>
+            <Button type="submit" variant="secondary" className="w-full">
+              <Plus className="size-4" /> إضافة المادة
+            </Button>
           </form>
         </Card>
       </div>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import {
+  ArrowUpLeft,
   Bell,
   BookOpen,
   CalendarDays,
@@ -9,18 +10,20 @@ import {
   Library,
   Presentation,
   Settings,
+  ShieldCheck,
   Sliders,
   Upload,
   Users,
   X,
 } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { AppShell, PageTitle } from "@/components/app-shell";
+import { AppShell } from "@/components/app-shell";
 import { Card, StatCard, Badge } from "@/components/ui/card";
 import { Button, buttonClass } from "@/components/ui/button";
 import { setTeacherStatus, adminManageTeacher } from "./actions";
 import { academicTitles, site } from "@/lib/site";
 import { demoLectures, demoPendingTeachers, demoSubjects } from "@/lib/demo";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "لوحة العمادة" };
 
@@ -122,28 +125,47 @@ export default async function AdminHome() {
     { href: "/admin/schedule", label: "الجدول الأسبوعي الرسمي", desc: "بناء ونشر جداول المحاضرات والعيادات لكل مرحلة", icon: CalendarDays, tone: "bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300" },
     { href: "/admin/announcements", label: "التبليغات الرسمية", desc: "توجيه إعلانات شاملة لكل الكلية أو لمرحلة", icon: Bell, tone: "bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300" },
     { href: "/admin/import", label: "استيراد الملازم", desc: "رفع حزم ملازم أو روابط تيليغرام لأي مادة", icon: Upload, tone: "bg-cyan-50 text-cyan-600 dark:bg-cyan-500/15 dark:text-cyan-300" },
-    { href: "/admin/settings", label: "التخصيصات الضخمة والأمان", desc: "تعميم أعلى الموقع، حدود الغياب والنجاح، وأمان vdovvt4", icon: Settings, tone: "bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300" },
+    { href: "/admin/settings", label: "التخصيصات الضخمة والأمان", desc: "تعميم أعلى الموقع، حدود الغياب والنجاح، وأمان الإدارة", icon: Settings, tone: "bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300" },
+  ];
+
+  const stageBarColors = [
+    "bg-blue-600",
+    "bg-cyan-600",
+    "bg-emerald-600",
+    "bg-violet-600",
+    "bg-amber-600",
   ];
 
   const TeacherRow = ({ t }: { t: T }) => {
     const assignedIds = new Set(t.teacher_subjects.map((ts) => ts.subject_id || ts.subjects?.id).filter(Boolean));
+    const initial = (t.full_name ?? "أ").trim().charAt(0);
     return (
-      <div className="border-b border-slate-100 py-5 last:border-0">
+      <div className="rounded-2xl border border-slate-200/80 bg-slate-50/50 p-4 dark:border-slate-800 dark:bg-slate-900/40">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="font-semibold text-slate-900">{t.academic_title} {t.full_name}</p>
-              {statusBadge[t.teacher_status]}
-            </div>
-            <p className="text-sm text-slate-500" dir="ltr">{t.email}</p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {t.teacher_subjects.map((ts, i) => ts.subjects && (
-                <Badge key={i} tone={ts.subjects.course_type === "practical" ? "green" : "slate"}>
-                  {ts.subjects.name} · {ts.subjects.stages?.name}
-                </Badge>
-              ))}
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-600/10 text-base font-black text-brand-700 dark:bg-brand-500/20 dark:text-brand-200">
+              {initial}
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="font-bold text-slate-900 dark:text-white">
+                  {t.academic_title} {t.full_name}
+                </p>
+                {statusBadge[t.teacher_status]}
+              </div>
+              <p className="truncate text-xs text-slate-500 dark:text-slate-400" dir="ltr">{t.email}</p>
+              {t.teacher_subjects.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {t.teacher_subjects.map((ts, i) => ts.subjects && (
+                    <Badge key={i} tone={ts.subjects.course_type === "practical" ? "green" : "slate"}>
+                      {ts.subjects.name} · {ts.subjects.stages?.name}
+                    </Badge>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
+
           <div className="flex flex-wrap gap-2">
             {t.teacher_status !== "approved" && (
               <form action={setTeacherStatus}>
@@ -156,15 +178,17 @@ export default async function AdminHome() {
               <form action={setTeacherStatus}>
                 <input type="hidden" name="teacher_id" value={t.id} />
                 <input type="hidden" name="status" value="rejected" />
-                <Button size="sm" variant="danger"><X className="size-4" /> {t.teacher_status === "approved" ? "إلغاء التوثيق" : "رفض"}</Button>
+                <Button size="sm" variant="danger">
+                  <X className="size-4" /> {t.teacher_status === "approved" ? "إلغاء التوثيق" : "رفض"}
+                </Button>
               </form>
             )}
           </div>
         </div>
 
         {/* تخصيص المواد واللقب العلمي للأستاذ من العمادة */}
-        <details className="mt-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3">
-          <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-bold text-brand-700">
+        <details className="mt-3 rounded-2xl border border-slate-200/80 bg-white p-3 dark:border-slate-700/80 dark:bg-slate-900">
+          <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-bold text-brand-700 dark:text-brand-300">
             <span className="flex items-center gap-1.5">
               <Sliders className="size-3.5" /> تخصيص اللقب العلمي والمواد المسندة للأستاذ (صلاحية العمادة)
             </span>
@@ -195,9 +219,9 @@ export default async function AdminHome() {
 
             <div>
               <p className="label">المواد المسندة (النظري والعملي مفصولان)</p>
-              <div className="grid max-h-48 gap-2 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid max-h-48 gap-2 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-700 dark:bg-slate-950/60 sm:grid-cols-2 lg:grid-cols-3">
                 {subjectOptions.map((sub) => (
-                  <label key={sub.id} className="flex items-center gap-2 text-xs text-slate-700">
+                  <label key={sub.id} className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-200">
                     <input
                       type="checkbox"
                       name="subject_ids"
@@ -224,78 +248,135 @@ export default async function AdminHome() {
 
   return (
     <AppShell profile={profile}>
-      <PageTitle title="مركز تحكم العمادة الشامل" subtitle={`${site.college} · ${site.university} — صلاحيات إدارية وأكاديمية كاملة`}>
-        <Link href="/admin/settings" className={buttonClass("primary", "md", "rounded-2xl shadow-soft")}>
-          <Settings className="size-4" /> إعدادات وتخصيصات الكلية
-        </Link>
-      </PageTitle>
+      {/* رأس القيادة التنفيذي للعمادة */}
+      <div className="relative mb-7 overflow-hidden rounded-3xl bg-gradient-to-l from-[#0a1432] via-[#132963] to-[#0d4252] p-5 text-white shadow-soft sm:p-7">
+        <div className="pointer-events-none absolute -top-24 -left-24 size-64 rounded-full bg-blue-500/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 right-16 size-64 rounded-full bg-cyan-400/15 blur-3xl" />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-cyan-200 backdrop-blur">
+                <ShieldCheck className="size-3.5" /> مركز تحكم العمادة الشامل
+              </span>
+              {pending.length > 0 && (
+                <a
+                  href="#teachers"
+                  className="inline-flex items-center rounded-full bg-amber-400/25 px-3 py-1 text-xs font-bold text-amber-200 hover:bg-amber-400/35"
+                >
+                  {pending.length} طلب توثيق أستاذ بانتظار المراجعة
+                </a>
+              )}
+            </div>
+
+            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
+              {site.college}
+            </h1>
+            <p className="max-w-2xl text-xs leading-6 text-slate-200 sm:text-sm">
+              {site.university} — إدارة مركزية للطلبة، التدريسيين، المناهج النظرية والعملية، الجداول الرسمية، والتبليغات عبر جميع الأجهزة.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              href="/admin/settings"
+              className={buttonClass("white", "md", "rounded-2xl shadow-sm text-brand-900")}
+            >
+              <Settings className="size-4" /> إعدادات وتخصيصات الكلية
+            </Link>
+            <Link
+              href="/admin/schedule"
+              className={buttonClass("secondary", "md", "rounded-2xl border-white/25 bg-white/12 text-white hover:bg-white/20")}
+            >
+              <CalendarDays className="size-4" /> الجدول الرسمي
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* إحصائيات الكلية الملونة */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard tone="brand" label="إجمالي الطلاب" value={students} icon={<GraduationCap className="size-6" />} />
         <StatCard tone="green" label="الأساتذة الموثّقون" value={teachers} icon={<Presentation className="size-6" />} />
         <StatCard tone="violet" label="المواد (نظري + عملي)" value={subjectsCount} icon={<Library className="size-6" />} />
-        <StatCard tone="amber" label="المحاضرات" value={lecturesCount} icon={<BookOpen className="size-6" />} />
+        <StatCard tone="amber" label="المحاضرات المنشورة" value={lecturesCount} icon={<BookOpen className="size-6" />} />
       </div>
 
       {/* بوابات تحكم العمادة السريعة */}
-      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-7 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
         {deanShortcuts.map(({ href, label, desc, icon: Icon, tone }) => (
           <Link key={href} href={href} className="group block">
-            <Card className="h-full transition hover:-translate-y-1 hover:border-brand-300 hover:shadow-lg dark:hover:border-brand-500/50">
-              <div className="flex items-start gap-3.5">
-                <span className={`grid size-11 shrink-0 place-items-center rounded-2xl transition group-hover:scale-105 ${tone}`}>
-                  <Icon className="size-5" />
-                </span>
-                <div>
-                  <h3 className="font-bold text-slate-900 group-hover:text-brand-700 dark:text-white dark:group-hover:text-brand-300">{label}</h3>
-                  <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">{desc}</p>
+            <Card className="h-full p-4 transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md dark:hover:border-brand-500/50 sm:p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3.5">
+                  <span className={`grid size-11 shrink-0 place-items-center rounded-2xl transition group-hover:scale-105 ${tone}`}>
+                    <Icon className="size-5" />
+                  </span>
+                  <div>
+                    <h3 className="font-bold text-slate-900 group-hover:text-brand-700 dark:text-white dark:group-hover:text-brand-300">{label}</h3>
+                    <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">{desc}</p>
+                  </div>
                 </div>
+                <ArrowUpLeft className="size-4 shrink-0 text-slate-300 transition group-hover:text-brand-600 dark:text-slate-600" />
               </div>
             </Card>
           </Link>
         ))}
       </div>
 
+      {/* توزيع الطلاب حسب المراحل */}
       {stagesBreakdown.length > 0 && (
-        <Card className="mt-8">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-slate-900">توزيع الطلاب حسب المراحل الدراسية</h2>
+        <Card className="mt-7">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">
+              توزيع الطلاب حسب المراحل الدراسية
+            </h2>
             <Badge tone="brand">المجموع: {students} طالب</Badge>
           </div>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            {stagesBreakdown.map((st) => {
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {stagesBreakdown.map((st, idx) => {
               const pct = students > 0 ? Math.round((st.students_count / students) * 100) : 0;
               return (
-                <div key={st.stage_id} className="rounded-2xl border border-slate-100 bg-slate-50 p-4">
-                  <p className="text-xs font-medium text-slate-500">{st.stage_name}</p>
-                  <p className="mt-1 text-2xl font-black text-brand-600">{st.students_count}</p>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
-                    <div className="h-full rounded-full bg-brand-600" style={{ width: `${pct}%` }} />
+                <Link
+                  key={st.stage_id}
+                  href="/admin/students"
+                  className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 transition hover:border-brand-300 dark:border-slate-800 dark:bg-slate-900/60"
+                >
+                  <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">{st.stage_name}</p>
+                  <p className="mt-1 text-2xl font-black text-slate-900 dark:text-white">{st.students_count}</p>
+                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                    <div
+                      className={cn("h-full rounded-full", stageBarColors[idx % stageBarColors.length])}
+                      style={{ width: `${pct}%` }}
+                    />
                   </div>
-                  <p className="mt-1 text-[11px] text-slate-400">{pct}% من الطلاب</p>
-                </div>
+                  <p className="mt-1 text-[11px] text-slate-400">{pct}% من الكلية</p>
+                </Link>
               );
             })}
           </div>
         </Card>
       )}
 
-      <Card id="teachers" className="mt-8">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-slate-900">طلبات توثيق الأساتذة</h2>
+      {/* طلبات توثيق الأساتذة */}
+      <Card id="teachers" className="mt-7">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">طلبات توثيق الأساتذة</h2>
           {pending.length > 0 && <Badge tone="amber">{pending.length} طلب جديد</Badge>}
         </div>
         {pending.length === 0 ? (
-          <p className="py-8 text-center text-slate-500">لا توجد طلبات معلّقة ✨</p>
+          <p className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">لا توجد طلبات معلّقة ✨</p>
         ) : (
-          <div className="mt-2">{pending.map((t) => <TeacherRow key={t.id} t={t} />)}</div>
+          <div className="space-y-3">{pending.map((t) => <TeacherRow key={t.id} t={t} />)}</div>
         )}
       </Card>
 
       {others.length > 0 && (
         <Card className="mt-6">
-          <h2 className="text-lg font-bold text-slate-900">جميع الأساتذة وإسناد المواد ({others.length})</h2>
-          <div className="mt-2">{others.map((t) => <TeacherRow key={t.id} t={t} />)}</div>
+          <h2 className="mb-4 text-lg font-extrabold text-slate-900 dark:text-white">
+            جميع الأساتذة وإسناد المواد ({others.length})
+          </h2>
+          <div className="space-y-3">{others.map((t) => <TeacherRow key={t.id} t={t} />)}</div>
         </Card>
       )}
     </AppShell>
