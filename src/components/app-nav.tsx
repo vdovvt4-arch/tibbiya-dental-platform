@@ -129,6 +129,7 @@ function getRoleNavItems(role: UserRole, lang: Lang, isStageRep = false): NavEnt
     { href: "/admin#teachers", label: t.adminTeachers, icon: "users", group: "main" },
     { href: "/admin/students", label: t.adminStudents, shortLabel: t.adminStudentsShort, icon: "graduation", group: "main", bottom: true },
     { href: "/admin/subjects", label: t.adminSubjects, shortLabel: t.adminSubjectsShort, icon: "library", group: "main", bottom: true },
+    { href: "/admin/absences", label: lang === "en" ? "Absence Lists" : "قوائم الغيابات", shortLabel: "الغيابات", icon: "absences", group: "main" },
     { href: "/admin/schedule", label: t.adminSchedule, icon: "schedule", group: "main" },
     { href: "/admin/import", label: t.adminImport, shortLabel: t.adminImportShort, icon: "import", group: "main" },
     { href: "/admin/announcements", label: t.adminAnnouncements, shortLabel: t.adminAnnouncements, icon: "bell", group: "main", bottom: true },

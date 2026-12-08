@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { generateAndStoreLectureQuestions } from "@/lib/smart-quiz-generator";
 
 export async function teacherAddQuestionAction(formData: FormData) {
   const { profile, isDemo } = await requireUser();
@@ -57,6 +58,32 @@ export async function teacherDeleteQuestionAction(formData: FormData) {
   } else {
     await admin.from("quiz_questions").delete().eq("id", id).eq("created_by", profile.id);
   }
+
+  revalidatePath("/teacher/quizzes");
+  revalidatePath("/student/quizzes");
+}
+
+export async function teacherGenerateFromLecturesAction(formData: FormData) {
+  const { profile, isDemo } = await requireUser();
+  if (isDemo) return;
+
+  if (profile.role !== "admin" && !(profile.role === "teacher" && profile.teacher_status === "approved")) {
+    return;
+  }
+
+  const stageId = Number(formData.get("stage_id") ?? 0) || null;
+  const subjectName = String(formData.get("subject_name") ?? "all").trim() || "all";
+  const maxQuestions = Number(formData.get("max_questions") ?? 8) || 8;
+
+  const admin = createAdminClient();
+  if (!admin) return;
+
+  await generateAndStoreLectureQuestions(admin, {
+    stageId,
+    subjectName,
+    createdBy: profile.id,
+    maxQuestions,
+  });
 
   revalidatePath("/teacher/quizzes");
   revalidatePath("/student/quizzes");

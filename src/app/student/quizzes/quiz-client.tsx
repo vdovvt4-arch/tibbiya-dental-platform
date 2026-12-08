@@ -23,10 +23,12 @@ import {
 import { Badge, Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { createClient as createBrowserSupabase } from "@/lib/supabase/client";
+import { randomizeQuizQuestions } from "@/lib/quiz-randomizer";
 import { cn } from "@/lib/utils";
 import {
   cancelDuelAction,
   createDuelAction,
+  generateStudentLectureQuestionsAction,
   getDuelStateAction,
   joinDuelAction,
   submitDuelAnswerAction,
@@ -112,18 +114,42 @@ export function QuizClient({
   const [timeLeftMs, setTimeLeftMs] = useState<number>(15000);
   const questionStartRef = useRef<number>(Date.now());
 
-  // التدريب الفردي التقليدي
+  // التدريب الفردي التقليدي (بعشوائية كاملة للأسئلة والخيارات)
   const [practiceSubject, setPracticeSubject] = useState<string>("all");
+  const [practiceSeed, setPracticeSeed] = useState<number>(1);
+  const [lectureGenMsg, setLectureGenMsg] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [submitted, setSubmitted] = useState(false);
 
-  const practiceQuestions = useMemo(
-    () =>
+  const practiceQuestions = useMemo(() => {
+    const filtered =
       practiceSubject === "all"
         ? questions
-        : questions.filter((q) => q.subject === practiceSubject),
-    [questions, practiceSubject],
-  );
+        : questions.filter((q) => q.subject === practiceSubject);
+    void practiceSeed;
+    return randomizeQuizQuestions(filtered);
+  }, [questions, practiceSubject, practiceSeed]);
+
+  function handleGenerateFromLectures(subjectName: string) {
+    setArenaError(null);
+    setLectureGenMsg(null);
+    startTransition(async () => {
+      const res = await generateStudentLectureQuestionsAction(subjectName);
+      if (res.error) {
+        setArenaError(res.error);
+        return;
+      }
+      if (res.insertedCount > 0) {
+        setLectureGenMsg(
+          `تم استخلاص ${res.insertedCount} سؤالاً جديداً من الملازم (${res.lecturesUsed.slice(0, 2).join("، ")}) ✓`,
+        );
+      } else {
+        setLectureGenMsg("تم تحديث الأسئلة وخلط الخيارات عشوائياً من بنك الملازم ✓");
+      }
+      setPracticeSeed((s) => s + 1);
+      router.refresh();
+    });
+  }
 
   // مزامنة التحدي الحقيقي عبر Realtime + Polling احتياطي
   const refreshDuel = useCallback(async (duelId: string) => {
@@ -366,9 +392,10 @@ export function QuizClient({
       selectedSubject === "all"
         ? questions
         : questions.filter((q) => q.subject === selectedSubject);
-    const chosen = [...(pool.length >= 3 ? pool : questions)]
-      .sort(() => Math.random() - 0.5)
-      .slice(0, Math.min(questionCount, questions.length));
+    const chosen = randomizeQuizQuestions(pool.length >= 3 ? pool : questions).slice(
+      0,
+      Math.min(questionCount, questions.length),
+    );
 
     setBotMatch({
       questions: chosen,
@@ -578,6 +605,28 @@ export function QuizClient({
                     تحدي فوري ضد الزمن ⚡
                   </Button>
                 </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-200/70 bg-brand-50/50 px-3.5 py-2.5 dark:border-brand-500/20 dark:bg-brand-500/10">
+                  <span className="text-xs font-medium text-brand-900 dark:text-brand-200">
+                    تتجدد الأسئلة والخيارات عشوائياً وتُستخلص تلقائياً من ملازمك المرفوعة.
+                  </span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    disabled={isPending}
+                    onClick={() => handleGenerateFromLectures(selectedSubject)}
+                  >
+                    <Sparkles className="size-3.5" />
+                    توليد أسئلة جديدة من الملازم
+                  </Button>
+                </div>
+
+                {lectureGenMsg && (
+                  <p className="rounded-xl bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
+                    {lectureGenMsg}
+                  </p>
+                )}
 
                 {!duelsEnabled && (
                   <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
@@ -797,7 +846,36 @@ export function QuizClient({
                 </button>
               ))}
             </div>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                disabled={isPending}
+                onClick={() => handleGenerateFromLectures(practiceSubject)}
+              >
+                <Sparkles className="size-3.5" /> استخلاص من الملازم
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="white"
+                onClick={() => {
+                  setAnswers({});
+                  setSubmitted(false);
+                  setPracticeSeed((s) => s + 1);
+                }}
+              >
+                <RotateCcw className="size-3.5" /> خلط الأسئلة والخيارات
+              </Button>
+            </div>
           </div>
+
+          {lectureGenMsg && (
+            <p className="rounded-xl bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
+              {lectureGenMsg}
+            </p>
+          )}
 
           {submitted && (
             <Card className="flex flex-wrap items-center justify-between gap-4 bg-gradient-to-l from-brand-600 to-brand-900 text-white">

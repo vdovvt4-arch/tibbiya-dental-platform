@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   Bell,
   BookOpen,
+  CalendarCheck,
   CalendarClock,
   Check,
   MessageSquare,
@@ -15,6 +16,7 @@ import {
 } from "lucide-react";
 import { Badge, Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { SmartAbsenceUploader } from "@/components/smart-absence-uploader";
 import { cn } from "@/lib/utils";
 import { createStageExamAction, deleteStageExamAction } from "@/app/exams/actions";
 import {
@@ -23,6 +25,7 @@ import {
   repDeleteLecture,
   repPublishLecture,
   repReplyToStudent,
+  repUploadAbsenceListAction,
 } from "./actions";
 
 interface StageSubjectItem {
@@ -84,7 +87,7 @@ export function RepPortalClient({
   exams: RepExamItem[];
 }) {
   const router = useRouter();
-  const [tab, setTab] = useState<"announcements" | "lectures" | "exams" | "messages">("announcements");
+  const [tab, setTab] = useState<"announcements" | "lectures" | "absences" | "exams" | "messages">("announcements");
   const [isPending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -153,6 +156,7 @@ export function RepPortalClient({
           [
             { id: "announcements", label: `تبليغات ${stageName} (${announcements.length})`, icon: Bell },
             { id: "lectures", label: `نشر المحاضرات (${lectures.length})`, icon: BookOpen },
+            { id: "absences", label: "توزيع الغيابات 📄", icon: CalendarCheck },
             { id: "exams", label: `عدّاد الامتحانات (${exams.length})`, icon: CalendarClock },
             { id: "messages", label: `رسائل الطلبة (${threads.length})`, icon: MessageSquare },
           ] as const
@@ -182,6 +186,16 @@ export function RepPortalClient({
           <Check className="size-4" />
           {feedback}
         </div>
+      )}
+
+      {/* 2.5 توزيع قوائم الغيابات الذكية */}
+      {tab === "absences" && (
+        <SmartAbsenceUploader
+          subjects={subjects.map((s) => ({ id: s.id, name: s.name }))}
+          onUploadAction={repUploadAbsenceListAction}
+          title={`توزيع قوائم غيابات ${stageName}`}
+          subtitle="ارفع ملف الغيابات (Excel / CSV / Word / PDF) لأي مادة في مرحلتك، وسيتم مطابقة الطلبة وإرسال الإشعارات لهم تلقائياً"
+        />
       )}
 
       {/* 1. التبليغات */}

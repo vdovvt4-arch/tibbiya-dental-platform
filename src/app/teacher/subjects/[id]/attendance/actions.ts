@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { distributeAbsenceList, type AbsenceDistributionReport } from "@/lib/smart-absence-parser";
 import type { AttendanceStatus } from "@/lib/types";
 
 async function assertTeacherSubject(subjectId: string) {
@@ -186,5 +187,45 @@ export async function markAttendanceByUniversityId(
     };
   } catch (e) {
     return { error: e instanceof Error ? e.message : "تعذر تسجيل الحضور بالهوية" };
+  }
+}
+
+export async function teacherUploadAbsenceListAction(
+  subjectId: string,
+  formData: FormData,
+): Promise<{ report?: AbsenceDistributionReport; error?: string }> {
+  try {
+    const { profile } = await assertTeacherSubject(subjectId);
+    const admin = createAdminClient();
+    if (!admin) return { error: "تعذر الاتصال بالخادم" };
+
+    const file = formData.get("file") as File | null;
+    if (!file || file.size === 0) return { error: "يرجى إرفاق ملف الغيابات" };
+    if (file.size > 10 * 1024 * 1024) return { error: "حجم الملف يجب ألا يتجاوز 10MB" };
+
+    const sessionTitle = String(formData.get("session_title") ?? "").trim();
+    const sessionDate =
+      String(formData.get("session_date") ?? "").trim() || new Date().toISOString().slice(0, 10);
+
+    const res = await distributeAbsenceList(admin, {
+      subjectId,
+      actorId: profile.id,
+      sessionTitle,
+      sessionDate,
+      fileBuffer: await file.arrayBuffer(),
+      fileName: file.name,
+      mimeType: file.type,
+    });
+
+    if (res.report) {
+      revalidatePath(`/teacher/subjects/${subjectId}/attendance`);
+      revalidatePath(`/teacher/attendance`);
+      revalidatePath(`/student/absences`);
+      revalidatePath(`/student/subjects/${subjectId}`);
+    }
+
+    return res;
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "تعذر معالجة ملف الغيابات" };
   }
 }

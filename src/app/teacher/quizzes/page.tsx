@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
-import { CalendarClock, ClipboardCheck, Plus, Trash2 } from "lucide-react";
+import { CalendarClock, ClipboardCheck, Plus, Sparkles, Trash2 } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { AppShell, PageTitle } from "@/components/app-shell";
 import { Badge, Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { createStageExamAction, deleteStageExamAction } from "@/app/exams/actions";
-import { teacherAddQuestionAction, teacherDeleteQuestionAction } from "./actions";
+import {
+  teacherAddQuestionAction,
+  teacherDeleteQuestionAction,
+  teacherGenerateFromLecturesAction,
+} from "./actions";
 
 export const metadata: Metadata = { title: "بنك الأسئلة ومواعيد الامتحانات" };
 
@@ -35,8 +39,54 @@ export default async function TeacherQuizzesAndExamsPage() {
     <AppShell profile={profile}>
       <PageTitle
         title="بنك الأسئلة وعدّاد الامتحانات"
-        subtitle="أضف أسئلة لتحديات الطلبة (1 ضد 1) وحدّد مواعيد الكوزات والامتحانات القادمة"
+        subtitle="أضف أسئلة لتحديات الطلبة (1 ضد 1) أو استخلصها تلقائياً من الملازم، وحدّد مواعيد الكوزات والامتحانات القادمة"
       />
+
+      {/* التوليد الذكي من الملازم المرفوعة */}
+      <Card className="mb-6 border-brand-200 bg-gradient-to-l from-brand-50/60 to-white dark:border-brand-500/30 dark:from-brand-500/10 dark:to-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="flex items-center gap-2 text-base font-extrabold text-slate-900 dark:text-white">
+              <Sparkles className="size-5 text-brand-600" />
+              توليد أسئلة عشوائية ذكية من الملازم المرفوعة (PDF / Word / PowerPoint)
+            </h2>
+            <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+              يقرأ النظام محتوى الملازم المنشورة للمرحلة والمادة ويستخلص أسئلة اختيار من متعدد لإدخالها في التحديات تلقائياً.
+            </p>
+          </div>
+          <form action={teacherGenerateFromLecturesAction} className="flex flex-wrap items-end gap-2.5">
+            <div>
+              <label className="label text-[11px]">المرحلة</label>
+              <select name="stage_id" defaultValue="2" className="input py-1.5 text-xs">
+                <option value="0">كل المراحل</option>
+                {(stages ?? []).map((st) => (
+                  <option key={st.id} value={st.id}>{st.name}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="label text-[11px]">المادة</label>
+              <select name="subject_name" defaultValue="all" className="input py-1.5 text-xs">
+                <option value="all">جميع المواد</option>
+                {uniqueSubjectNames.map((n) => (
+                  <option key={n} value={n}>{n}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="label text-[11px]">عدد الأسئلة</label>
+              <select name="max_questions" defaultValue="8" className="input py-1.5 text-xs">
+                <option value="5">5 أسئلة</option>
+                <option value="8">8 أسئلة</option>
+                <option value="12">12 سؤالاً</option>
+              </select>
+            </div>
+            <Button type="submit" size="sm">
+              <Sparkles className="size-4" /> توليد وحفظ من الملازم
+            </Button>
+          </form>
+        </div>
+      </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* إضافة سؤال جديد لبنك الأسئلة */}

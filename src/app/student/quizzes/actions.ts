@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { generateAndStoreLectureQuestions } from "@/lib/smart-quiz-generator";
+import { shuffleArray } from "@/lib/quiz-randomizer";
 import type { DuelAnswerRow, DuelRoom, QuizQuestion } from "./types";
 
 function generateDuelCode(): string {
@@ -12,15 +14,6 @@ function generateDuelCode(): string {
     code += chars[Math.floor(Math.random() * chars.length)];
   }
   return code;
-}
-
-function shuffleArray<T>(arr: T[]): T[] {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
 }
 
 export async function createDuelAction(input: {
@@ -45,6 +38,13 @@ export async function createDuelAction(input: {
 
   const qCount = Math.min(Math.max(input.questionCount || 5, 3), 10);
   const seconds = Math.min(Math.max(input.secondsPerQuestion || 15, 8), 45);
+
+  // سحب أسئلة ذكية عشوائية من الملازم المرفوعة للمرحلة/المادة قبل اختيار أسئلة التحدي
+  await generateAndStoreLectureQuestions(admin, {
+    subjectName: input.subjectName,
+    stageId: profile?.stage_id ?? null,
+    maxQuestions: 4,
+  }).catch(() => null);
 
   let qQuery = admin
     .from("quiz_questions")
@@ -484,4 +484,35 @@ export async function cancelDuelAction(duelId: string) {
 
   revalidatePath("/student/quizzes");
   return { ok: true };
+}
+
+export async function generateStudentLectureQuestionsAction(
+  subjectName: string,
+): Promise<{ insertedCount: number; lecturesUsed: string[]; error?: string }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { insertedCount: 0, lecturesUsed: [], error: "يرجى تسجيل الدخول أولاً" };
+
+  const admin = createAdminClient();
+  if (!admin) return { insertedCount: 0, lecturesUsed: [], error: "الخدمة غير مفعلة حالياً" };
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("stage_id")
+    .eq("id", user.id)
+    .single();
+
+  const report = await generateAndStoreLectureQuestions(admin, {
+    subjectName,
+    stageId: profile?.stage_id ?? null,
+    maxQuestions: 6,
+  });
+
+  revalidatePath("/student/quizzes");
+  return {
+    insertedCount: report.insertedCount,
+    lecturesUsed: report.lecturesUsed,
+  };
 }

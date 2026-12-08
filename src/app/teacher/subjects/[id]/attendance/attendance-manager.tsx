@@ -28,10 +28,12 @@ import {
   createAttendanceSession,
   deleteAttendanceSession,
   saveAttendanceRecords,
+  teacherUploadAbsenceListAction,
   toggleSessionOpen,
 } from "./actions";
 import { LiveQr } from "./live-qr";
 import { BarcodeAttendanceScanner } from "./barcode-scanner";
+import { SmartAbsenceUploader } from "@/components/smart-absence-uploader";
 
 export interface AttendanceStudent {
   id: string;
@@ -243,6 +245,10 @@ export function AttendanceManager({
 
   return (
     <div className="space-y-6">
+      <SmartAbsenceUploader
+        fixedSubjectId={subjectId}
+        onUploadAction={(fd) => teacherUploadAbsenceListAction(subjectId, fd)}
+      />
       {/* شريط الإجراءات */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
