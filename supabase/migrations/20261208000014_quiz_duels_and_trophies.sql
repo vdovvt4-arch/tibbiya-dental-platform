@@ -90,13 +90,13 @@ create policy "quiz_questions_read" on public.quiz_questions
 drop policy if exists "quiz_questions_manage" on public.quiz_questions;
 create policy "quiz_questions_manage" on public.quiz_questions
   for all to authenticated
-  using (private.current_role() in ('admin', 'teacher'))
-  with check (private.current_role() in ('admin', 'teacher'));
+  using (private.is_admin() or private.is_approved_teacher())
+  with check (private.is_admin() or private.is_approved_teacher());
 
 drop policy if exists "quiz_duels_read" on public.quiz_duels;
 create policy "quiz_duels_read" on public.quiz_duels
   for select to authenticated
-  using (status = 'waiting' or host_id = auth.uid() or guest_id = auth.uid() or private.current_role() = 'admin');
+  using (status = 'waiting' or host_id = auth.uid() or guest_id = auth.uid() or private.is_admin());
 
 drop policy if exists "quiz_duels_insert" on public.quiz_duels;
 create policy "quiz_duels_insert" on public.quiz_duels
