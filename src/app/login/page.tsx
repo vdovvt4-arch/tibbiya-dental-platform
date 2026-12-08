@@ -20,7 +20,7 @@ export default async function LoginPage({
   const demoMode = isDemoAvailable();
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
+    <main className="grid min-h-screen lg:grid-cols-2">
       <div className="flex flex-col justify-between p-6 sm:p-10 md:p-12">
         <div className="flex items-center justify-between">
           <Logo />
@@ -115,6 +115,6 @@ export default async function LoginPage({
           </ul>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
