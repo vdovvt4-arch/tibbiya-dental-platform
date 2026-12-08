@@ -11,6 +11,8 @@ const updateSchema = z.object({
   section: z.string().trim().max(10).optional(),
   account_status: z.enum(["active", "warned", "excused", "suspended"]),
   dean_note: z.string().trim().max(400).optional(),
+  university_id: z.string().trim().max(30).optional(),
+  study_type: z.enum(["صباحي", "مسائي"]).optional(),
 });
 
 export async function adminUpdateStudent(
@@ -25,6 +27,8 @@ export async function adminUpdateStudent(
     section: formData.get("section") || undefined,
     account_status: formData.get("account_status"),
     dean_note: formData.get("dean_note") || undefined,
+    university_id: formData.get("university_id") || undefined,
+    study_type: formData.get("study_type") || "صباحي",
   });
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "بيانات غير صالحة" };
@@ -39,6 +43,21 @@ export async function adminUpdateStudent(
   });
 
   if (error) return { error: error.message };
+
+  const admin = createAdminClient();
+  if (admin) {
+    const uniId = parsed.data.university_id?.trim() || null;
+    const { error: idErr } = await admin
+      .from("profiles")
+      .update({
+        university_id: uniId,
+        study_type: parsed.data.study_type ?? "صباحي",
+      })
+      .eq("id", parsed.data.student_id);
+    if (idErr && idErr.code === "23505") {
+      return { error: "رقم الهوية الجامعية مستخدم لطالب آخر" };
+    }
+  }
 
   revalidatePath("/admin/students");
   revalidatePath("/admin");

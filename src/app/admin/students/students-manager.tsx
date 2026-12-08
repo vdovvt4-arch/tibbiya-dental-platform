@@ -2,10 +2,11 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Award, Bell, Check, Search, ShieldAlert, Sliders } from "lucide-react";
+import { Award, Bell, Check, Download, Search, ShieldAlert, Sliders } from "lucide-react";
 import { Badge, Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { accountStatusMeta } from "@/lib/college";
+import { downloadCsv } from "@/lib/csv";
 import type { AccountStatus, Stage } from "@/lib/types";
 import { adminSendStudentNotice, adminToggleStageRep, adminUpdateStudent } from "./actions";
 
@@ -19,6 +20,8 @@ export interface AdminStudentItem {
   account_status: AccountStatus;
   dean_note: string | null;
   is_stage_rep?: boolean;
+  university_id?: string | null;
+  study_type?: "صباحي" | "مسائي" | null;
   absent_count: number;
 }
 
@@ -50,7 +53,8 @@ export function AdminStudentsManager({
       return (
         (st.full_name ?? "").toLowerCase().includes(q) ||
         (st.email ?? "").toLowerCase().includes(q) ||
-        (st.phone ?? "").toLowerCase().includes(q)
+        (st.phone ?? "").toLowerCase().includes(q) ||
+        (st.university_id ?? "").toLowerCase().includes(q)
       );
     }
     return true;
@@ -99,6 +103,32 @@ export function AdminStudentsManager({
     });
   }
 
+  function handleExportStudentsCsv() {
+    const headers = [
+      "رقم الهوية الجامعية",
+      "الاسم الكامل",
+      "المرحلة",
+      "الشعبة",
+      "الدراسة",
+      "البريد الإلكتروني",
+      "الهاتف",
+      "عدد الغيابات",
+      "الحالة",
+    ];
+    const rows = filtered.map((st) => [
+      st.university_id ?? "",
+      st.full_name ?? "",
+      st.stage_id ? (stageMap.get(st.stage_id) ?? "") : "",
+      st.section ?? "",
+      st.study_type ?? "صباحي",
+      st.email ?? "",
+      st.phone ?? "",
+      st.absent_count,
+      (accountStatusMeta[st.account_status] ?? accountStatusMeta.active).label,
+    ]);
+    downloadCsv("سجل-الطلبة", headers, rows);
+  }
+
   return (
     <div className="space-y-6">
       <Card className="flex flex-wrap items-center gap-3 p-4">
@@ -107,23 +137,26 @@ export function AdminStudentsManager({
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="بحث باسم الطالب، البريد، أو رقم الهاتف..."
+            placeholder="بحث باسم الطالب، رقم الهوية، البريد، أو الهاتف..."
             className="input pr-10"
           />
         </div>
-        <select value={stageFilter} onChange={(e) => setStageFilter(e.target.value)} className="input w-44">
+        <select value={stageFilter} onChange={(e) => setStageFilter(e.target.value)} className="input w-40">
           <option value="all">كل المراحل</option>
           {stages.map((st) => (
             <option key={st.id} value={String(st.id)}>{st.name}</option>
           ))}
         </select>
-        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="input w-44">
+        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="input w-40">
           <option value="all">كل الحالات</option>
           <option value="active">نشط ومنتظم</option>
           <option value="warned">تحت إنذار العمادة</option>
           <option value="excused">مجاز إدارياً</option>
           <option value="suspended">مجمّد / محروم</option>
         </select>
+        <Button type="button" variant="secondary" size="sm" onClick={handleExportStudentsCsv}>
+          <Download className="size-4" /> تصدير CSV
+        </Button>
       </Card>
 
       {feedback && (
@@ -149,6 +182,8 @@ export function AdminStudentsManager({
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-base font-bold text-slate-900 dark:text-white">{st.full_name ?? "طالب"}</h3>
                       <Badge tone="brand">{st.stage_id ? stageMap.get(st.stage_id) : "—"}</Badge>
+                      {st.university_id && <Badge tone="slate">🪪 {st.university_id}</Badge>}
+                      {st.study_type && <Badge tone="slate">{st.study_type}</Badge>}
                       {st.is_stage_rep && <Badge tone="amber">🎖️ ممثل المرحلة</Badge>}
                       {st.section && <Badge tone="slate">شعبة {st.section}</Badge>}
                       <Badge tone={meta.tone}>{meta.label}</Badge>
@@ -229,7 +264,24 @@ export function AdminStudentsManager({
                         <option value="suspended">مجمّد / محروم</option>
                       </select>
                     </div>
-                    <div className="sm:col-span-2 lg:col-span-4">
+                    <div>
+                      <label className="label">الدراسة</label>
+                      <select name="study_type" defaultValue={st.study_type ?? "صباحي"} className="input">
+                        <option value="صباحي">صباحي</option>
+                        <option value="مسائي">مسائي</option>
+                      </select>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="label">رقم الهوية الجامعية</label>
+                      <input
+                        name="university_id"
+                        dir="ltr"
+                        defaultValue={st.university_id ?? ""}
+                        placeholder="25101138"
+                        className="input text-right"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
                       <label className="label">ملاحظة العمادة (تظهر للطالب)</label>
                       <input
                         name="dean_note"

@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 const schema = z.discriminatedUnion("role", [
   z.object({
@@ -11,6 +12,8 @@ const schema = z.discriminatedUnion("role", [
     phone: z.string().trim().max(20).optional(),
     stage_id: z.coerce.number().int().min(1).max(5),
     section: z.string().trim().max(10).optional(),
+    university_id: z.string().trim().max(30).optional(),
+    study_type: z.enum(["صباحي", "مسائي"]).optional(),
   }),
   z.object({
     role: z.literal("teacher"),
@@ -60,6 +63,8 @@ export async function completeOnboarding(_: OnboardingState, formData: FormData)
           phone: formData.get("phone") || undefined,
           stage_id: formData.get("stage_id"),
           section: formData.get("section") || undefined,
+          university_id: formData.get("university_id") || undefined,
+          study_type: formData.get("study_type") || "صباحي",
         };
 
   const parsed = schema.safeParse(raw);
@@ -80,6 +85,26 @@ export async function completeOnboarding(_: OnboardingState, formData: FormData)
     p_phone: data.phone ?? null,
   });
   if (error) return { error: error.message };
+
+  if (data.role === "student") {
+    const admin = createAdminClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (admin && user) {
+      const uniId = data.university_id?.trim() || null;
+      const { error: idErr } = await admin
+        .from("profiles")
+        .update({
+          university_id: uniId,
+          study_type: data.study_type ?? "صباحي",
+        })
+        .eq("id", user.id);
+      if (idErr && idErr.code === "23505") {
+        return { error: "رقم الهوية الجامعية مسجّل مسبقاً لحساب آخر" };
+      }
+    }
+  }
 
   const { error: policyError } = await supabase.rpc("accept_current_policy");
   if (policyError) return { error: policyError.message };

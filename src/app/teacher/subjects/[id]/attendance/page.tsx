@@ -75,7 +75,7 @@ export default async function TeacherSubjectAttendancePage({
   const [{ data: enrollments }, { data: sessions }, thresholds] = await Promise.all([
     supabase
       .from("enrollments")
-      .select("student:profiles(id, full_name, email, section)")
+      .select("student:profiles(id, full_name, email, section, university_id, study_type)")
       .eq("subject_id", id),
     supabase
       .from("attendance_sessions")

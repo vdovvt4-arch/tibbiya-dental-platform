@@ -30,6 +30,8 @@ export interface GradeStudent {
   full_name: string | null;
   email: string | null;
   section: string | null;
+  university_id?: string | null;
+  study_type?: string | null;
 }
 
 const categoryLabels: Record<GradeCategory, string> = {
@@ -142,8 +144,10 @@ export function GradesManager({
 
   function handleExportCsv() {
     const headers = [
+      "رقم الهوية الجامعية",
       "الاسم الكامل",
       "الشعبة",
+      "الدراسة",
       "البريد الإلكتروني",
       ...gradeItems.map((it) => `${it.title} (${it.max_score})`),
       "المجموع",
@@ -161,7 +165,17 @@ export function GradesManager({
         return v;
       });
       const pct = totalMax > 0 ? Math.round((sum / totalMax) * 100) : 0;
-      return [st.full_name ?? "", st.section ?? "", st.email ?? "", ...itemVals, sum, totalMax, pct];
+      return [
+        st.university_id ?? "",
+        st.full_name ?? "",
+        st.section ?? "",
+        st.study_type ?? "صباحي",
+        st.email ?? "",
+        ...itemVals,
+        sum,
+        totalMax,
+        pct,
+      ];
     });
 
     downloadCsv(`درجات-${subjectName}`, headers, rows);

@@ -37,6 +37,8 @@ export interface AttendanceStudent {
   full_name: string | null;
   email: string | null;
   section: string | null;
+  university_id?: string | null;
+  study_type?: string | null;
 }
 
 const statusButtons: { value: AttendanceStatus; label: string; activeClass: string }[] = [
@@ -181,8 +183,10 @@ export function AttendanceManager({
   function handleExportCsv() {
     const orderedSessions = [...sessions].sort((a, b) => a.session_date.localeCompare(b.session_date));
     const headers = [
+      "رقم الهوية الجامعية",
       "الاسم الكامل",
       "الشعبة",
+      "الدراسة",
       "البريد الإلكتروني",
       ...orderedSessions.map((s) => `${s.title} (${s.session_date})`),
       "مجموع الغيابات",
@@ -205,8 +209,10 @@ export function AttendanceManager({
       const abs = absentCountByStudent.get(st.id) ?? 0;
       const warn = getAbsenceWarning(abs, thresholds);
       return [
+        st.university_id ?? "",
         st.full_name ?? "",
         st.section ?? "",
+        st.study_type ?? "صباحي",
         st.email ?? "",
         ...orderedSessions.map((ses) => {
           const v = recLookup.get(`${ses.id}:${st.id}`);

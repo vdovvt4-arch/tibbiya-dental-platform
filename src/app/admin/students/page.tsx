@@ -26,6 +26,8 @@ export default async function AdminStudentsPage() {
             account_status: "active" as AccountStatus,
             dean_note: null,
             is_stage_rep: false,
+            university_id: null,
+            study_type: "صباحي" as const,
           })),
         },
         { data: demoStages },
@@ -35,7 +37,7 @@ export default async function AdminStudentsPage() {
     : await Promise.all([
         supabase
           .from("profiles")
-          .select("id, full_name, email, phone, stage_id, section, account_status, dean_note, is_stage_rep")
+          .select("id, full_name, email, phone, stage_id, section, account_status, dean_note, is_stage_rep, university_id, study_type")
           .eq("role", "student")
           .order("stage_id", { ascending: true })
           .order("full_name", { ascending: true }),
@@ -59,6 +61,8 @@ export default async function AdminStudentsPage() {
     account_status: (st.account_status as AccountStatus) ?? "active",
     dean_note: st.dean_note,
     is_stage_rep: Boolean((st as { is_stage_rep?: boolean }).is_stage_rep),
+    university_id: (st as { university_id?: string | null }).university_id ?? null,
+    study_type: ((st as { study_type?: string | null }).study_type as "صباحي" | "مسائي" | null) ?? "صباحي",
     absent_count: absMap.get(st.id) ?? 0,
   }));
 

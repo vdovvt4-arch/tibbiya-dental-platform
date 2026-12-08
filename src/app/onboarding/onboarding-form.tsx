@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { GraduationCap, Plus, Presentation, Trash2 } from "lucide-react";
+import { Camera, GraduationCap, Plus, Presentation, ScanBarcode, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { academicTitles, sections } from "@/lib/site";
@@ -24,7 +24,69 @@ export function OnboardingForm({
 }) {
   const [role, setRole] = useState<"student" | "teacher">("student");
   const [rows, setRows] = useState<Row[]>([{ key: 1, stage: 1, name: "", courseType: "theory" }]);
+  const [universityId, setUniversityId] = useState("");
+  const [scanning, setScanning] = useState(false);
+  const [scanError, setScanError] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const [state, action, pending] = useActionState<OnboardingState, FormData>(completeOnboarding, undefined);
+
+  useEffect(() => {
+    if (!scanning) return;
+    let cancelled = false;
+    let stream: MediaStream | null = null;
+    let timer: ReturnType<typeof setInterval> | null = null;
+
+    async function startScan() {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        if (cancelled) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          await videoRef.current.play();
+        }
+        const BarcodeDetectorCtor = (
+          window as unknown as {
+            BarcodeDetector?: new (opts: { formats: string[] }) => {
+              detect: (src: HTMLVideoElement) => Promise<{ rawValue?: string }[]>;
+            };
+          }
+        ).BarcodeDetector;
+
+        if (!BarcodeDetectorCtor) {
+          setScanError("متصفحك لا يدعم المسح التلقائي للباركود — يمكنك كتابة الرقم يدوياً.");
+          return;
+        }
+        const detector = new BarcodeDetectorCtor({
+          formats: ["code_128", "code_39", "ean_13", "codabar", "itf"],
+        });
+        timer = setInterval(async () => {
+          if (!videoRef.current || cancelled) return;
+          try {
+            const found = await detector.detect(videoRef.current);
+            const val = found[0]?.rawValue?.trim();
+            if (val) {
+              setUniversityId(val);
+              setScanning(false);
+            }
+          } catch {
+            // تجاهل أخطاء الإطار الفردية
+          }
+        }, 350);
+      } catch {
+        setScanError("تعذر فتح الكاميرا — يرجى كتابة رقم الهوية يدوياً.");
+      }
+    }
+    void startScan();
+
+    return () => {
+      cancelled = true;
+      if (timer) clearInterval(timer);
+      stream?.getTracks().forEach((t) => t.stop());
+    };
+  }, [scanning]);
 
   const updateRow = (key: number, patch: Partial<Row>) =>
     setRows((r) => r.map((x) => (x.key === key ? { ...x, ...patch } : x)));
@@ -101,6 +163,57 @@ export function OnboardingForm({
               ))}
             </select>
           </div>
+          <div>
+            <label className="label" htmlFor="study_type">الدراسة</label>
+            <select id="study_type" name="study_type" defaultValue="صباحي" className="input">
+              <option value="صباحي">صباحي</option>
+              <option value="مسائي">مسائي</option>
+            </select>
+          </div>
+          <div>
+            <label className="label" htmlFor="university_id">رقم الهوية الجامعية (مثال: 25101138)</label>
+            <div className="flex gap-2">
+              <input
+                id="university_id"
+                name="university_id"
+                dir="ltr"
+                value={universityId}
+                onChange={(e) => setUniversityId(e.target.value)}
+                placeholder="25101138"
+                className="input flex-1 text-right"
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  setScanError(null);
+                  setScanning((s) => !s);
+                }}
+                title="مسح باركود الهوية"
+              >
+                <ScanBarcode className="size-4" />
+                <span className="hidden sm:inline">مسح الهوية</span>
+              </Button>
+            </div>
+            {scanError && <p className="mt-1 text-xs text-amber-600">{scanError}</p>}
+          </div>
+          {scanning && (
+            <div className="sm:col-span-2 rounded-2xl border border-brand-200 bg-slate-950 p-3 text-white">
+              <div className="mb-2 flex items-center justify-between text-xs">
+                <span className="flex items-center gap-1.5 font-semibold text-cyan-300">
+                  <Camera className="size-4" /> وجّه الكاميرا نحو باركود بطاقتك الجامعية
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setScanning(false)}
+                  className="cursor-pointer rounded-lg bg-white/10 p-1 hover:bg-white/20"
+                >
+                  <X className="size-4" />
+                </button>
+              </div>
+              <video ref={videoRef} playsInline muted className="h-44 w-full rounded-xl object-cover" />
+            </div>
+          )}
         </div>
       ) : (
         <div>
