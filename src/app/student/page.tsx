@@ -16,6 +16,7 @@ import {
   Star,
 } from "lucide-react";
 import { requireUser } from "@/lib/auth";
+import { ensureStudentStageEnrollments } from "@/lib/supabase/admin";
 import { getAbsenceThresholds, getAbsenceWarning } from "@/lib/absence";
 import { accountStatusMeta, doctorBadgeMeta } from "@/lib/college";
 import { AppShell } from "@/components/app-shell";
@@ -166,9 +167,31 @@ export default async function StudentHome() {
     );
   }
 
+  type SubjectRow = {
+    id: string;
+    name: string;
+    name_en?: string | null;
+    has_practical: boolean;
+    course_type?: "theory" | "practical";
+    teacher_subjects: { profiles: { full_name: string | null; academic_title: string | null; teacher_status: string | null } | null }[];
+  };
+
+  const [{ data: stageSubjects }, { data: myEnrollments }] = await Promise.all([
+    supabase
+      .from("subjects")
+      .select("id, name, name_en, has_practical, course_type, teacher_subjects(profiles(full_name, academic_title, teacher_status))")
+      .eq("stage_id", profile.stage_id!)
+      .order("course_type", { ascending: false })
+      .order("name"),
+    supabase.from("enrollments").select("subject_id").eq("student_id", profile.id),
+  ]);
+
+  const subjects = ((stageSubjects ?? []) as unknown as SubjectRow[]);
+  const enrolledSet = new Set((myEnrollments ?? []).map((e) => e.subject_id));
+  await ensureStudentStageEnrollments(profile.id, subjects, enrolledSet);
+
   const [
     { data: stage },
-    { data: stageSubjects },
     { data: stageScheduleRows },
     { data: lectures },
     { data: sessions },
@@ -181,12 +204,6 @@ export default async function StudentHome() {
     { data: doctorTasks },
   ] = await Promise.all([
     supabase.from("stages").select("name").eq("id", profile.stage_id!).single(),
-    supabase
-      .from("subjects")
-      .select("id, name, name_en, has_practical, course_type, teacher_subjects(profiles(full_name, academic_title, teacher_status))")
-      .eq("stage_id", profile.stage_id!)
-      .order("course_type", { ascending: false })
-      .order("name"),
     supabase
       .from("college_schedules")
       .select(
@@ -223,15 +240,6 @@ export default async function StudentHome() {
       .limit(6),
   ]);
 
-  type SubjectRow = {
-    id: string;
-    name: string;
-    name_en?: string | null;
-    has_practical: boolean;
-    course_type?: "theory" | "practical";
-    teacher_subjects: { profiles: { full_name: string | null; academic_title: string | null; teacher_status: string | null } | null }[];
-  };
-  const subjects = ((stageSubjects ?? []) as unknown as SubjectRow[]);
   const stageSchedule = (stageScheduleRows ?? []) as CollegeScheduleItem[];
 
   const favSubIds = new Set((favorites ?? []).map((f) => f.subject_id).filter(Boolean));

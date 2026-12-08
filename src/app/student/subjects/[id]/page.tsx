@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ArrowRight } from "lucide-react";
 import { requireUser } from "@/lib/auth";
+import { ensureStudentStageEnrollments } from "@/lib/supabase/admin";
 import { getAbsenceThresholds } from "@/lib/absence";
 import { AppShell } from "@/components/app-shell";
 import { FavoriteButton } from "@/components/favorite-button";
@@ -137,6 +138,10 @@ export default async function StudentSubjectPage({
       ? candidate
       : null;
   if (!subject) notFound();
+
+  if (!enrollment && candidate?.stage_id === profile.stage_id) {
+    await ensureStudentStageEnrollments(profile.id, [{ id: subject.id }], new Set());
+  }
 
   const teachers = subject.teacher_subjects
     .map((t) => t.profiles)
