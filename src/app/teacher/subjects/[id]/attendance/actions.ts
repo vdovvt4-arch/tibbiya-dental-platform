@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { AttendanceStatus } from "@/lib/types";
 
 async function assertTeacherSubject(subjectId: string) {
@@ -131,5 +132,59 @@ export async function saveAttendanceRecords(
     return {};
   } catch (e) {
     return { error: e instanceof Error ? e.message : "تعذر حفظ سجل الحضور" };
+  }
+}
+
+/** تحضير الطالب فوراً بمسح باركود الهوية الجامعية */
+export async function markAttendanceByUniversityId(
+  subjectId: string,
+  sessionId: string,
+  universityId: string,
+): Promise<{ ok?: boolean; studentId?: string; studentName?: string | null; universityId?: string; error?: string }> {
+  try {
+    const cleanId = universityId.trim();
+    if (!cleanId) return { error: "أدخل رقم الهوية الجامعية" };
+
+    const { profile } = await assertTeacherSubject(subjectId);
+    const admin = createAdminClient();
+    if (!admin) return { error: "تعذر الاتصال بالخادم" };
+
+    const { data: student } = await admin
+      .from("profiles")
+      .select("id, full_name, university_id, stage_id")
+      .eq("role", "student")
+      .eq("university_id", cleanId)
+      .maybeSingle();
+
+    if (!student) {
+      return { error: `لم يتم العثور على طالب برقم الهوية ${cleanId}` };
+    }
+
+    const { error: upErr } = await admin.from("attendance_records").upsert(
+      {
+        session_id: sessionId,
+        student_id: student.id,
+        status: "present",
+        method: "manual",
+        recorded_by: profile.id,
+        recorded_at: new Date().toISOString(),
+      },
+      { onConflict: "session_id,student_id" },
+    );
+
+    if (upErr) return { error: upErr.message };
+
+    revalidatePath(`/teacher/subjects/${subjectId}/attendance`);
+    revalidatePath(`/student/subjects/${subjectId}`);
+    revalidatePath(`/student/absences`);
+
+    return {
+      ok: true,
+      studentId: student.id,
+      studentName: student.full_name,
+      universityId: student.university_id ?? cleanId,
+    };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "تعذر تسجيل الحضور بالهوية" };
   }
 }

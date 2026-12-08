@@ -31,6 +31,7 @@ import {
   toggleSessionOpen,
 } from "./actions";
 import { LiveQr } from "./live-qr";
+import { BarcodeAttendanceScanner } from "./barcode-scanner";
 
 export interface AttendanceStudent {
   id: string;
@@ -233,7 +234,8 @@ export function AttendanceManager({
       const q = search.toLowerCase();
       return (
         (st.full_name ?? "").toLowerCase().includes(q) ||
-        (st.email ?? "").toLowerCase().includes(q)
+        (st.email ?? "").toLowerCase().includes(q) ||
+        (st.university_id ?? "").toLowerCase().includes(q)
       );
     }
     return true;
@@ -425,9 +427,52 @@ export function AttendanceManager({
                 </div>
 
                 {activeSession.is_open && (
-                  <LiveQr sessionId={activeSession.id} sessionTitle={activeSession.title} />
+                  <div className="space-y-4">
+                    <LiveQr sessionId={activeSession.id} sessionTitle={activeSession.title} />
+                    <BarcodeAttendanceScanner
+                      subjectId={subjectId}
+                      sessionId={activeSession.id}
+                      onStudentMarked={(studentId) => {
+                        setDraft((prev) => ({ ...prev, [studentId]: "present" }));
+                        router.refresh();
+                      }}
+                    />
+                  </div>
                 )}
               </Card>
+
+              {/* إحصائيات الجلسة المباشرة */}
+              {(() => {
+                const presentCount = visibleStudents.filter((s) => draft[s.id] === "present").length;
+                const absentCount = visibleStudents.filter((s) => draft[s.id] === "absent").length;
+                const excusedCount = visibleStudents.filter((s) => draft[s.id] === "excused").length;
+                const lateCount = visibleStudents.filter((s) => draft[s.id] === "late").length;
+                const pct = visibleStudents.length > 0 ? Math.round(((presentCount + lateCount) / visibleStudents.length) * 100) : 0;
+                return (
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+                    <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3 text-center dark:border-emerald-500/30 dark:bg-emerald-500/10">
+                      <p className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">حاضر</p>
+                      <p className="text-xl font-black text-emerald-700 dark:text-emerald-200">{presentCount}</p>
+                    </div>
+                    <div className="rounded-2xl border border-red-200 bg-red-50/70 p-3 text-center dark:border-red-500/30 dark:bg-red-500/10">
+                      <p className="text-[11px] font-bold text-red-700 dark:text-red-300">غائب</p>
+                      <p className="text-xl font-black text-red-700 dark:text-red-200">{absentCount}</p>
+                    </div>
+                    <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3 text-center dark:border-amber-500/30 dark:bg-amber-500/10">
+                      <p className="text-[11px] font-bold text-amber-700 dark:text-amber-300">مجاز</p>
+                      <p className="text-xl font-black text-amber-700 dark:text-amber-200">{excusedCount}</p>
+                    </div>
+                    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-center dark:border-slate-700 dark:bg-slate-800/50">
+                      <p className="text-[11px] font-bold text-slate-600 dark:text-slate-300">متأخر</p>
+                      <p className="text-xl font-black text-slate-700 dark:text-slate-200">{lateCount}</p>
+                    </div>
+                    <div className="col-span-2 rounded-2xl border border-brand-200 bg-brand-50/70 p-3 text-center dark:border-brand-500/30 dark:bg-brand-500/10 sm:col-span-1">
+                      <p className="text-[11px] font-bold text-brand-700 dark:text-brand-300">نسبة الحضور</p>
+                      <p className="text-xl font-black text-brand-700 dark:text-brand-200">{pct}%</p>
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* ورقة الحضور اليدوي */}
               <Card className="space-y-4">
@@ -463,7 +508,7 @@ export function AttendanceManager({
                     <input
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
-                      placeholder="ابحث باسم الطالب..."
+                      placeholder="ابحث باسم الطالب أو رقم الهوية..."
                       className="input pr-9"
                     />
                   </div>
@@ -498,9 +543,10 @@ export function AttendanceManager({
                         >
                           <div>
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-semibold text-slate-900">
+                              <span className="font-semibold text-slate-900 dark:text-white">
                                 {st.full_name ?? st.email}
                               </span>
+                              {st.university_id && <Badge tone="slate">🪪 {st.university_id}</Badge>}
                               {st.section && <Badge tone="slate">شعبة {st.section}</Badge>}
                               {method === "qr" && <Badge tone="brand">QR</Badge>}
                               {warn.label && <Badge tone={warn.tone}>{warn.label}</Badge>}
