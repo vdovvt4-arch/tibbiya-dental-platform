@@ -102,26 +102,26 @@ export default async function HomePage() {
           <div className="pointer-events-none absolute -bottom-24 -left-24 size-96 rounded-full bg-emerald-400/20 blur-3xl" />
           <div className="bg-grid absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black,transparent_75%)]" />
 
-          <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-2 lg:gap-12 lg:py-20">
+          <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-2 lg:gap-12 lg:py-16">
             <div>
               <div className="mb-5 flex flex-wrap items-center gap-2.5">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-l from-brand-600 via-blue-600 to-teal-500 px-3.5 py-1 text-xs font-bold text-white shadow-sm">
                   <Sparkles className="size-3.5" />
                   {site.college} · {site.university}
                 </span>
-                <FrdBadge className="rounded-full border border-brand-100 bg-white px-3 py-1 shadow-2xs" />
+                <FrdBadge className="rounded-full border border-brand-100 bg-white px-3 py-1 shadow-2xs dark:border-slate-700 dark:bg-slate-900" />
               </div>
 
-              <h1 className="text-4xl leading-[1.2] font-black text-slate-900 sm:text-5xl lg:text-6xl">
+              <h1 className="text-4xl leading-[1.18] font-black tracking-tight text-slate-900 dark:text-white sm:text-5xl lg:text-[3.4rem]">
                 منصتك التفاعلية لـ
-                <span className="mt-1 block bg-gradient-to-l from-blue-600 via-teal-500 to-indigo-600 bg-clip-text text-transparent">
+                <span className="mt-1.5 block bg-gradient-to-l from-blue-600 via-teal-500 to-indigo-600 bg-clip-text text-transparent dark:from-cyan-300 dark:via-teal-300 dark:to-blue-400">
                   تعلّم طب الأسنان
                 </span>
               </h1>
 
-              <p className="mt-5 max-w-xl text-base leading-8 text-slate-600 sm:text-lg">
-                محاضراتك وملازمك مجاناً ومرتبة كوحدات، بنك أسئلة تفاعلي، حضور ذكي بالـ QR،
-                درجاتك، وتواصل مباشر مع دكتور المادة — تجربة تعليمية متكاملة على غرار أبواب.
+              <p className="mt-4 max-w-xl text-base leading-8 text-slate-600 dark:text-slate-300 sm:text-lg">
+                محاضراتك وملازمك مجاناً ومرتبة بالأسابيع، تحديات بنك الأسئلة 1 ضد 1 مع الكؤوس، حضور ذكي بالـ QR،
+                درجاتك، وتواصل مباشر مع دكتور المادة.
               </p>
 
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -158,9 +158,9 @@ export default async function HomePage() {
 
             {/* واجهة معاينة تفاعلية + لوحة طبية ثلاثية الأبعاد */}
             <div className="relative mx-auto w-full max-w-lg space-y-4 lg:max-w-none">
-              <div className="animate-float-delayed absolute -top-5 left-2 z-20 hidden items-center gap-2 rounded-2xl border border-amber-200 bg-white px-4 py-2.5 shadow-xl sm:flex">
-                <Flame className="size-5 text-amber-500" />
-                <span className="text-xs font-bold text-slate-800">تقدّم أسبوعي مستمر · +85%</span>
+              <div className="animate-float-delayed absolute -top-4 left-3 z-20 hidden items-center gap-2 rounded-2xl border border-amber-200 bg-white/95 px-4 py-2 shadow-xl backdrop-blur dark:border-amber-500/30 dark:bg-slate-900/95 sm:flex">
+                <Flame className="size-4.5 text-amber-500" />
+                <span className="text-xs font-bold text-slate-800 dark:text-slate-100">تقدّم أسبوعي مستمر · +85%</span>
               </div>
 
               <div className="relative overflow-hidden rounded-[2rem] border border-brand-200/80 bg-white shadow-2xl shadow-brand-900/15 dark:border-slate-800 dark:bg-[#0d1935]">
@@ -230,9 +230,9 @@ export default async function HomePage() {
                 </div>
               </div>
 
-              <div className="animate-float absolute -right-4 -bottom-4 z-20 hidden items-center gap-2.5 rounded-2xl border border-brand-200 bg-white px-4 py-2.5 shadow-xl sm:flex">
-                <MessageSquare className="size-4.5 text-brand-600" />
-                <span className="text-xs font-bold text-slate-800">تواصل مباشر مع دكتور المادة</span>
+              <div className="animate-float absolute -right-3 -bottom-4 z-20 hidden items-center gap-2.5 rounded-2xl border border-brand-200 bg-white/95 px-4 py-2 shadow-xl backdrop-blur dark:border-brand-500/30 dark:bg-slate-900/95 sm:flex">
+                <MessageSquare className="size-4.5 text-brand-600 dark:text-brand-300" />
+                <span className="text-xs font-bold text-slate-800 dark:text-slate-100">تحديات 1 ضد 1 وتواصل مباشر</span>
               </div>
             </div>
           </div>
@@ -248,14 +248,14 @@ export default async function HomePage() {
         />
 
         {/* المميزات (Bento Grid) */}
-        <section id="features" className="border-y border-slate-200/70 bg-white py-20">
+        <section id="features" className="border-y border-slate-200/70 bg-white py-16 dark:border-slate-800/80 dark:bg-[#081229] sm:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <div className="mx-auto max-w-2xl text-center">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3.5 py-1 text-xs font-bold text-brand-700">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3.5 py-1 text-xs font-bold text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
                 <Award className="size-3.5" />
                 بيئة تعليمية متكاملة
               </span>
-              <h2 className="mt-3 text-3xl font-extrabold text-slate-900 md:text-4xl">
+              <h2 className="mt-3 text-3xl font-extrabold text-slate-900 dark:text-white md:text-4xl">
                 كل أدوات النجاح في كلية طب الأسنان
               </h2>
             </div>
@@ -264,7 +264,7 @@ export default async function HomePage() {
               {bentoFeatures.map(({ icon: Icon, title, text, color, cardTone }) => (
                 <div
                   key={title}
-                  className={`group rounded-3xl border border-slate-200/80 p-7 transition-all hover:-translate-y-1 hover:shadow-xl dark:border-slate-800 ${cardTone}`}
+                  className={`group rounded-3xl border border-slate-200/80 p-6 transition-all hover:-translate-y-1 hover:shadow-xl dark:border-slate-800 sm:p-7 ${cardTone}`}
                 >
                   <div className={`grid size-13 place-items-center rounded-2xl transition group-hover:scale-105 ${color}`}>
                     <Icon className="size-6" />
@@ -278,11 +278,16 @@ export default async function HomePage() {
         </section>
 
         {/* رحلتك الدراسية في 4 خطوات */}
-        <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
-          <h2 className="text-center text-3xl font-extrabold text-slate-900">كيف تتعلّم على منصة طبية؟</h2>
-          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20">
+          <div className="text-center">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3.5 py-1 text-xs font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+              خطوات بسيطة للبداية
+            </span>
+            <h2 className="mt-3 text-3xl font-extrabold text-slate-900 dark:text-white">كيف تتعلّم على منصة طبية؟</h2>
+          </div>
+          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {journeySteps.map((step) => (
-              <div key={step.n} className="rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs transition hover:-translate-y-1 hover:shadow-lg dark:border-slate-800 dark:bg-[#0d1935]">
+              <div key={step.n} className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xs transition hover:-translate-y-1 hover:shadow-lg dark:border-slate-800 dark:bg-[#0d1935]">
                 <span className={`inline-block rounded-2xl bg-gradient-to-l ${step.grad} px-3.5 py-1 text-sm font-black text-white shadow-sm`}>
                   {step.n}
                 </span>
@@ -294,29 +299,43 @@ export default async function HomePage() {
         </section>
 
         {/* للطلاب والأساتذة */}
-        <section id="roles" className="bg-gradient-to-br from-brand-700 via-brand-800 to-brand-950 py-20 text-white">
-          <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 md:grid-cols-2">
-            <div className="rounded-3xl bg-white/10 p-8 ring-1 ring-white/15 backdrop-blur">
-              <GraduationCap className="size-11 text-cyan-300" />
-              <h3 className="mt-4 text-2xl font-extrabold">للطالب</h3>
-              <ul className="mt-5 space-y-3 text-sm leading-7 text-brand-50">
-                <li>✓ محاضرات وملازم مجانية مرتبة بالأسابيع بدون اشتراك</li>
-                <li>✓ مسح حضور QR السريع ومتابعة الإنذارات (3 أولي / 6 نهائي)</li>
-                <li>✓ تواصل مباشر مع دكتور المادة وبنك أسئلة مع تصحيح فوري</li>
-                <li>✓ درجاتك اليومية والشهرية والعملية لحظة نشرها</li>
-              </ul>
+        <section id="roles" className="relative overflow-hidden bg-gradient-to-br from-[#0d2254] via-[#13357a] to-[#0a4b5c] py-16 text-white sm:py-20">
+          <div className="pointer-events-none absolute -top-20 -right-20 size-72 rounded-full bg-cyan-400/15 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-20 -left-20 size-72 rounded-full bg-blue-400/15 blur-3xl" />
+          <div className="relative mx-auto grid max-w-7xl gap-6 px-4 sm:px-6 md:grid-cols-2 md:gap-8">
+            <div className="flex flex-col justify-between rounded-3xl border border-white/15 bg-white/10 p-7 backdrop-blur-md sm:p-8">
+              <div>
+                <div className="inline-flex size-12 items-center justify-center rounded-2xl bg-cyan-400/20 text-cyan-300">
+                  <GraduationCap className="size-7" />
+                </div>
+                <h3 className="mt-4 text-2xl font-extrabold">للطالب</h3>
+                <ul className="mt-5 space-y-3 text-sm leading-7 text-brand-50">
+                  <li>✓ محاضرات وملازم مجانية مرتبة بالأسابيع بدون اشتراك</li>
+                  <li>✓ تحدي 1 ضد 1 في بنك الأسئلة مع عداد السرعة والكؤوس 🏆</li>
+                  <li>✓ مسح حضور QR السريع ومتابعة الإنذارات (3 أولي / 6 نهائي)</li>
+                  <li>✓ تواصل مباشر مع دكتور المادة ودرجاتك لحظة نشرها</li>
+                </ul>
+              </div>
+              <Link href="/login" className={buttonClass("white", "md", "mt-8 w-fit rounded-xl text-brand-900")}>
+                ابدأ كطالب
+                <ArrowLeft className="size-4" />
+              </Link>
             </div>
 
-            <div className="rounded-3xl bg-white p-8 text-slate-800 shadow-2xl">
-              <Presentation className="size-11 text-brand-600" />
-              <h3 className="mt-4 text-2xl font-extrabold text-slate-900">للأستاذ ودكتور المادة</h3>
-              <ul className="mt-5 space-y-3 text-sm leading-7">
-                <li>✓ سجّل واختر مادتك ليتم توثيقك مباشرة من العمادة</li>
-                <li>✓ ارفع ملازم عامة أو محاضرات خاصة لشعب محددة</li>
-                <li>✓ افتح جلسة QR متغيّر كل 15 ثانية أو ارصد الغياب بـ Excel</li>
-                <li>✓ جدول درجات سريع مع استيراد وتصدير CSV وسجل تدقيق</li>
-              </ul>
-              <Link href="/login" className={buttonClass("primary", "md", "mt-8 rounded-xl")}>
+            <div className="flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white p-7 text-slate-800 shadow-2xl dark:border-slate-700 dark:bg-[#0d1935] dark:text-slate-100 sm:p-8">
+              <div>
+                <div className="inline-flex size-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300">
+                  <Presentation className="size-7" />
+                </div>
+                <h3 className="mt-4 text-2xl font-extrabold text-slate-900 dark:text-white">للأستاذ ودكتور المادة</h3>
+                <ul className="mt-5 space-y-3 text-sm leading-7 text-slate-600 dark:text-slate-300">
+                  <li>✓ سجّل واختر مادتك ليتم توثيقك مباشرة من العمادة</li>
+                  <li>✓ ارفع ملازم عامة أو محاضرات خاصة لشعب محددة</li>
+                  <li>✓ افتح جلسة QR متغيّر كل 15 ثانية أو خصّص نقاط وأوسمة للطلبة</li>
+                  <li>✓ جدول درجات سريع مع استيراد وتصدير CSV وسجل تدقيق</li>
+                </ul>
+              </div>
+              <Link href="/login" className={buttonClass("primary", "md", "mt-8 w-fit rounded-xl")}>
                 ابدأ كأستاذ
                 <ArrowLeft className="size-4" />
               </Link>
@@ -325,12 +344,12 @@ export default async function HomePage() {
         </section>
 
         {/* دعوة أخيرة */}
-        <section className="mx-auto max-w-5xl px-4 py-16 text-center sm:px-6">
+        <section className="mx-auto max-w-5xl px-4 py-14 text-center sm:px-6 sm:py-16">
           <div className="relative overflow-hidden rounded-3xl border border-brand-200/80 bg-gradient-to-l from-brand-50 via-white to-cyan-50 p-7 shadow-soft dark:border-brand-500/30 dark:from-[#0f2454] dark:via-[#0b1838] dark:to-[#0c2648] sm:p-10 md:p-12">
-            <h2 className="text-2xl font-black text-slate-900 sm:text-3xl">
+            <h2 className="text-2xl font-black text-slate-900 dark:text-white sm:text-3xl">
               جاهز ترتّب دراستك في كلية طب الأسنان؟
             </h2>
-            <p className="mt-3 text-slate-600">
+            <p className="mt-3 text-slate-600 dark:text-slate-300">
               انضم مجاناً الآن وشارك زملاءك في {site.university} — منصة متكاملة مقدَّمة من شركة FRD.
             </p>
             <div className="mt-7 flex flex-wrap justify-center gap-3">
