@@ -2,6 +2,7 @@ import Link from "next/link";
 import { LogOut } from "lucide-react";
 import { Logo } from "@/components/brand";
 import { NotificationsBell } from "@/components/notifications-bell";
+import { RealtimeStatusPill } from "@/components/realtime-status-pill";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { DesktopSidebar, MobileBottomNav, MobileDrawerButton } from "@/components/app-nav";
 import { signOut } from "@/app/auth/actions";
@@ -91,8 +92,9 @@ export async function AppShell({
             <div className="hidden lg:block" />
 
             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+              <RealtimeStatusPill userId={profile.id} role={profile.role} />
               <ThemeToggle />
-              <NotificationsBell notifications={notifications} />
+              <NotificationsBell notifications={notifications} userId={profile.id} />
 
               <Link
                 href="/settings"

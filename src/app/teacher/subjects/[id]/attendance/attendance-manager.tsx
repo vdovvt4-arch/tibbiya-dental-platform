@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge, Card } from "@/components/ui/card";
+import { createClient as createBrowserSupabase } from "@/lib/supabase/client";
 import { sections as allSections } from "@/lib/site";
 import { getAbsenceWarning } from "@/lib/absence";
 import { downloadCsv } from "@/lib/csv";
@@ -110,6 +111,35 @@ export function AttendanceManager({
     setDirty(false);
     setSavedMsg(null);
   }, [selectedId, records]);
+
+  // مزامنة الحضور بالوقت الحقيقي عند مسح الطلبة لرمز QR
+  useEffect(() => {
+    if (!selectedId) return;
+    const supabase = createBrowserSupabase();
+    const channel = supabase
+      .channel(`realtime-attendance-${selectedId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "attendance_records",
+          filter: `session_id=eq.${selectedId}`,
+        },
+        (payload) => {
+          const rec = payload.new as { student_id?: string; status?: AttendanceStatus } | undefined;
+          if (rec?.student_id && rec?.status) {
+            setDraft((prev) => ({ ...prev, [rec.student_id!]: rec.status! }));
+          }
+          router.refresh();
+        },
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [selectedId, router]);
 
   // حساب إجمالي غيابات كل طالب في المادة
   const absentCountByStudent = new Map<string, number>();

@@ -1,17 +1,57 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, CheckCheck } from "lucide-react";
+import { createClient as createBrowserSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import type { NotificationItem } from "@/lib/types";
 import { markAllNotificationsRead, markNotificationRead } from "@/app/notifications/actions";
 
-export function NotificationsBell({ notifications }: { notifications: NotificationItem[] }) {
+export function NotificationsBell({
+  notifications,
+  userId,
+}: {
+  notifications: NotificationItem[];
+  userId?: string;
+}) {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState(notifications);
   const [, startTransition] = useTransition();
   const router = useRouter();
+
+  useEffect(() => {
+    setItems(notifications);
+  }, [notifications]);
+
+  useEffect(() => {
+    if (!userId || userId.startsWith("demo-")) return;
+    const supabase = createBrowserSupabase();
+    const channel = supabase
+      .channel(`realtime-notifs-${userId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "notifications",
+          filter: `user_id=eq.${userId}`,
+        },
+        (payload) => {
+          const next = payload.new as NotificationItem;
+          if (!next?.id) return;
+          setItems((prev) => {
+            if (prev.some((x) => x.id === next.id)) return prev;
+            return [next, ...prev].slice(0, 30);
+          });
+        },
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [userId]);
 
   const unreadCount = items.filter((n) => !n.read_at).length;
 

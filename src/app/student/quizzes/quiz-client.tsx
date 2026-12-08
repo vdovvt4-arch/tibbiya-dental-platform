@@ -198,13 +198,28 @@ export function QuizClient({
     };
   }, [activeDuel?.id, activeDuel?.status, refreshDuel]);
 
-  // تحديث الغرف المفتوحة في الردهة تلقائياً كل 5 ثوانٍ
+  // تحديث الغرف المفتوحة في الردهة بالوقت الحقيقي (WebSocket) + احتياطي كل 8 ثوانٍ
   useEffect(() => {
     if (activeDuel || botMatch || tab !== "arena" || !duelsEnabled) return;
+    const supabase = createBrowserSupabase();
+    const lobbyChannel = supabase
+      .channel("realtime-duels-lobby")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "quiz_duels" },
+        () => {
+          router.refresh();
+        },
+      )
+      .subscribe();
+
     const lobbyTimer = setInterval(() => {
       router.refresh();
-    }, 5000);
-    return () => clearInterval(lobbyTimer);
+    }, 8000);
+    return () => {
+      clearInterval(lobbyTimer);
+      void supabase.removeChannel(lobbyChannel);
+    };
   }, [activeDuel, botMatch, tab, duelsEnabled, router]);
 
   // تشغيل مؤقت السؤال عند بداية كل سؤال في التحدي الحقيقي أو الفوري
