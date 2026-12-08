@@ -231,10 +231,10 @@ export default async function AdminHome() {
       </PageTitle>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="إجمالي الطلاب" value={students} icon={<GraduationCap className="size-6" />} />
-        <StatCard label="الأساتذة الموثّقون" value={teachers} icon={<Presentation className="size-6" />} />
-        <StatCard label="المواد (نظري + عملي)" value={subjectsCount} icon={<Library className="size-6" />} />
-        <StatCard label="المحاضرات" value={lecturesCount} icon={<BookOpen className="size-6" />} />
+        <StatCard tone="brand" label="إجمالي الطلاب" value={students} icon={<GraduationCap className="size-6" />} />
+        <StatCard tone="green" label="الأساتذة الموثّقون" value={teachers} icon={<Presentation className="size-6" />} />
+        <StatCard tone="violet" label="المواد (نظري + عملي)" value={subjectsCount} icon={<Library className="size-6" />} />
+        <StatCard tone="amber" label="المحاضرات" value={lecturesCount} icon={<BookOpen className="size-6" />} />
       </div>
 
       {/* بوابات تحكم العمادة السريعة */}

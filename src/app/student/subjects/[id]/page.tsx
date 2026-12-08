@@ -96,17 +96,25 @@ export default async function StudentSubjectPage({
     );
   }
 
-  const { data: enrollment } = await supabase
-    .from("enrollments")
-    .select(
-      "subject:subjects(id, name, name_en, has_practical, course_type, stages(name), teacher_subjects(profiles(full_name, academic_title, phone, email, teacher_status)))",
-    )
-    .eq("student_id", profile.id)
-    .eq("subject_id", id)
-    .maybeSingle();
+  const [{ data: directSubject }, { data: enrollment }] = await Promise.all([
+    supabase
+      .from("subjects")
+      .select(
+        "id, stage_id, name, name_en, has_practical, course_type, stages(name), teacher_subjects(profiles(full_name, academic_title, phone, email, teacher_status))",
+      )
+      .eq("id", id)
+      .maybeSingle(),
+    supabase
+      .from("enrollments")
+      .select("subject_id")
+      .eq("student_id", profile.id)
+      .eq("subject_id", id)
+      .maybeSingle(),
+  ]);
 
   type SubjectData = {
     id: string;
+    stage_id: number;
     name: string;
     name_en?: string | null;
     has_practical: boolean;
@@ -123,7 +131,11 @@ export default async function StudentSubjectPage({
     }[];
   };
 
-  const subject = (enrollment as unknown as { subject: SubjectData | null } | null)?.subject;
+  const candidate = directSubject as unknown as SubjectData | null;
+  const subject =
+    candidate && (candidate.stage_id === profile.stage_id || Boolean(enrollment))
+      ? candidate
+      : null;
   if (!subject) notFound();
 
   const teachers = subject.teacher_subjects
@@ -220,29 +232,41 @@ export default async function StudentSubjectPage({
 
   return (
     <AppShell profile={profile}>
-      <div className="mb-6">
-        <Link href="/student" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-brand-600">
-          <ArrowRight className="size-4" />
-          العودة إلى موادي
-        </Link>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <div>
-              <h1 className="text-2xl font-bold text-slate-900 md:text-3xl">{subject.name}</h1>
-              {subject.name_en && <p dir="ltr" className="text-sm font-medium text-brand-600">{subject.name_en}</p>}
+      <div className="mb-6 overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#0d1935] sm:p-6">
+        <div className="grid items-center gap-5 md:grid-cols-[1fr_210px]">
+          <div>
+            <Link href="/student" className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-brand-600 dark:text-slate-300">
+              <ArrowRight className="size-4" />
+              العودة إلى موادي
+            </Link>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <div>
+                  <h1 className="text-2xl font-bold text-slate-900 dark:text-white md:text-3xl">{subject.name}</h1>
+                  {subject.name_en && <p dir="ltr" className="text-sm font-semibold text-brand-600 dark:text-brand-300">{subject.name_en}</p>}
+                </div>
+                {subject.stages?.name && <Badge tone="brand">{subject.stages.name}</Badge>}
+                <Badge tone={isPracticalSubject ? "green" : "brand"}>
+                  {isPracticalSubject ? "عملي / عيادة مستقلة" : "مادة نظري"}
+                </Badge>
+              </div>
+              <FavoriteButton itemType="subject" itemId={subject.id} initialFavorited={isSubjectFavorited} label="إضافة للمفضلة" />
             </div>
-            {subject.stages?.name && <Badge tone="brand">{subject.stages.name}</Badge>}
-            <Badge tone={isPracticalSubject ? "green" : "brand"}>
-              {isPracticalSubject ? "عملي / عيادة مستقلة" : "مادة نظري"}
-            </Badge>
+            {teachers.length > 0 && (
+              <p className="mt-2 text-sm text-slate-500 dark:text-slate-300">
+                تدريس: {teachers.map((t) => `${t!.academic_title ?? ""} ${t!.full_name}`.trim()).join("، ")}
+              </p>
+            )}
           </div>
-          <FavoriteButton itemType="subject" itemId={subject.id} initialFavorited={isSubjectFavorited} label="إضافة للمفضلة" />
+          <div className="hidden overflow-hidden rounded-2xl border border-slate-200/70 shadow-sm dark:border-slate-700 md:block">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={isPracticalSubject ? "/images/dental-labs-banner.jpg" : "/images/dental-theory-cover.jpg"}
+              alt={subject.name}
+              className="h-28 w-full object-cover object-center"
+            />
+          </div>
         </div>
-        {teachers.length > 0 && (
-          <p className="mt-1.5 text-sm text-slate-500">
-            تدريس: {teachers.map((t) => `${t!.academic_title ?? ""} ${t!.full_name}`.trim()).join("، ")}
-          </p>
-        )}
       </div>
 
       <StudentSubjectClient

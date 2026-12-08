@@ -34,45 +34,51 @@ const bentoFeatures = [
     icon: BookOpen,
     title: "محاضرات مجانية بالأسابيع",
     text: "ملفات PDF وعروض وفيديو مرتبة كوحدات دراسية على غرار أبواب — بدون أي اشتراك.",
-    color: "bg-blue-50 text-blue-600 group-hover:bg-blue-600",
+    color: "bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-lg shadow-blue-500/25",
+    cardTone: "hover:border-blue-300 dark:hover:border-blue-500/50 bg-gradient-to-br from-white to-blue-50/60 dark:from-[#0f1d3d] dark:to-[#11244d]",
   },
   {
     icon: Lock,
     title: "عزل النظري عن العملي + المفضلة",
     text: "كل مادة نظرية وكل مختبر عملي مادة مستقلة بحضور ودرجات، مع قائمة مفضلة للوصول السريع.",
-    color: "bg-amber-50 text-amber-600 group-hover:bg-amber-600",
+    color: "bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-lg shadow-amber-500/25",
+    cardTone: "hover:border-amber-300 dark:hover:border-amber-500/50 bg-gradient-to-br from-white to-amber-50/60 dark:from-[#0f1d3d] dark:to-[#241c10]",
   },
   {
     icon: QrCode,
     title: "حضور ذكي بالـ QR",
     text: "رمز متغيّر كل 15 ثانية يمنع التلاعب، مع متابعة الغيابات والإنذارات تلقائياً.",
-    color: "bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600",
+    color: "bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/25",
+    cardTone: "hover:border-emerald-300 dark:hover:border-emerald-500/50 bg-gradient-to-br from-white to-emerald-50/60 dark:from-[#0f1d3d] dark:to-[#0d2828]",
   },
   {
     icon: ChartColumn,
     title: "الدرجات أولاً بأول",
     text: "يومي، شهري، عملي، ونهائي — تصلك الدرجة فور اعتمادها ونشرها.",
-    color: "bg-violet-50 text-violet-600 group-hover:bg-violet-600",
+    color: "bg-gradient-to-br from-violet-500 to-purple-600 text-white shadow-lg shadow-violet-500/25",
+    cardTone: "hover:border-violet-300 dark:hover:border-violet-500/50 bg-gradient-to-br from-white to-violet-50/60 dark:from-[#0f1d3d] dark:to-[#1d1942]",
   },
   {
     icon: MessageSquare,
     title: "تواصل مباشر مع الدكتور",
     text: "محادثة خاصة داخل كل مادة لطرح استفساراتك العلمية على دكتور المادة.",
-    color: "bg-cyan-50 text-cyan-600 group-hover:bg-cyan-600",
+    color: "bg-gradient-to-br from-cyan-500 to-sky-600 text-white shadow-lg shadow-cyan-500/25",
+    cardTone: "hover:border-cyan-300 dark:hover:border-cyan-500/50 bg-gradient-to-br from-white to-cyan-50/60 dark:from-[#0f1d3d] dark:to-[#0d243b]",
   },
   {
     icon: Smartphone,
     title: "تطبيق يتثبت على جهازك",
     text: "يدعم الهاتف والتابلت والكمبيوتر باللغتين العربية والإنكليزية مع الوضع الليلي.",
-    color: "bg-rose-50 text-rose-600 group-hover:bg-rose-600",
+    color: "bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-lg shadow-rose-500/25",
+    cardTone: "hover:border-rose-300 dark:hover:border-rose-500/50 bg-gradient-to-br from-white to-rose-50/60 dark:from-[#0f1d3d] dark:to-[#281529]",
   },
 ];
 
 const journeySteps = [
-  { n: "01", title: "سجّل في ثوانٍ", desc: "ادخل بحساب Google أو بريدك الإلكتروني برمز تحقق أو برقم هاتفك." },
-  { n: "02", title: "اختر مرحلتك", desc: "تظهر لك جميع مواد مرحلتك (النظري والعملي كمواد مستقلة) باللغتين العربية والإنكليزية." },
-  { n: "03", title: "تعلّم واختبر نفسك", desc: "اقرأ الملازم، حدّد المنجز، وحل بنك الأسئلة مع تصحيح فوري." },
-  { n: "04", title: "راقب حضورك ودرجاتك", desc: `تنبيهات تلقائية عند ${absenceDefaults.firstWarning} و${absenceDefaults.finalWarning} غيابات ودرجات لحظية.` },
+  { n: "01", title: "سجّل في ثوانٍ", desc: "ادخل بحساب Google أو بريدك الإلكتروني برمز تحقق أو برقم هاتفك.", grad: "from-blue-600 to-indigo-600" },
+  { n: "02", title: "اختر مرحلتك", desc: "تظهر لك جميع مواد مرحلتك (النظري والعملي كمواد مستقلة) باللغتين العربية والإنكليزية.", grad: "from-emerald-500 to-teal-600" },
+  { n: "03", title: "تعلّم واختبر نفسك", desc: "اقرأ الملازم، حدّد المنجز، وحل بنك الأسئلة مع تصحيح فوري.", grad: "from-violet-500 to-purple-600" },
+  { n: "04", title: "راقب حضورك ودرجاتك", desc: `تنبيهات تلقائية عند ${absenceDefaults.firstWarning} و${absenceDefaults.finalWarning} غيابات ودرجات لحظية.`, grad: "from-amber-500 to-orange-500" },
 ];
 
 export default async function HomePage() {
@@ -90,15 +96,16 @@ export default async function HomePage() {
 
       <main className="flex-1">
         {/* البطل التفاعلي الحيوي */}
-        <section className="relative overflow-hidden bg-gradient-to-br from-brand-50 via-white to-cyan-50/40">
-          <div className="pointer-events-none absolute -top-24 -right-24 size-96 rounded-full bg-brand-400/20 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-24 -left-24 size-96 rounded-full bg-cyan-400/20 blur-3xl" />
+        <section className="relative overflow-hidden bg-gradient-to-br from-blue-50 via-white via-45% to-teal-50/70 dark:from-[#091534] dark:via-[#071128] dark:to-[#082236]">
+          <div className="pointer-events-none absolute -top-24 -right-24 size-96 rounded-full bg-brand-400/25 blur-3xl" />
+          <div className="pointer-events-none absolute top-1/3 left-1/3 size-72 rounded-full bg-violet-400/15 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 -left-24 size-96 rounded-full bg-emerald-400/20 blur-3xl" />
           <div className="bg-grid absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black,transparent_75%)]" />
 
-          <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-24">
+          <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-2 lg:gap-12 lg:py-20">
             <div>
               <div className="mb-5 flex flex-wrap items-center gap-2.5">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-l from-brand-600 to-brand-800 px-3.5 py-1 text-xs font-bold text-white shadow-sm">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-l from-brand-600 via-blue-600 to-teal-500 px-3.5 py-1 text-xs font-bold text-white shadow-sm">
                   <Sparkles className="size-3.5" />
                   {site.college} · {site.university}
                 </span>
@@ -107,7 +114,7 @@ export default async function HomePage() {
 
               <h1 className="text-4xl leading-[1.2] font-black text-slate-900 sm:text-5xl lg:text-6xl">
                 منصتك التفاعلية لـ
-                <span className="mt-1 block bg-gradient-to-l from-brand-600 via-blue-600 to-cyan-500 bg-clip-text text-transparent">
+                <span className="mt-1 block bg-gradient-to-l from-blue-600 via-teal-500 to-indigo-600 bg-clip-text text-transparent">
                   تعلّم طب الأسنان
                 </span>
               </h1>
@@ -120,104 +127,110 @@ export default async function HomePage() {
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <Link
                   href={user ? "/dashboard" : demoMode ? "/demo/student" : "/login"}
-                  className={buttonClass("primary", "lg", "rounded-2xl shadow-lg")}
+                  className={buttonClass("primary", "lg", "rounded-2xl bg-gradient-to-l from-brand-600 to-indigo-600 shadow-lg shadow-brand-600/30")}
                 >
                   {user ? "ادخل إلى لوحتك" : demoMode ? "معاينة المنصة من الداخل" : "ابدأ التعلّم الآن مجاناً"}
                   <ArrowLeft className="size-5" />
                 </Link>
-                <a href="#stages" className={buttonClass("white", "lg", "rounded-2xl")}>
-                  استكشف المواد
+                <a href="#stages" className={buttonClass("white", "lg", "rounded-2xl border border-brand-200")}>
+                  استكشف المواد والجدول
                 </a>
               </div>
 
-              {/* عداد المنصة الحي */}
+              {/* عداد المنصة الحي بألوان متدرجة */}
               <div className="mt-9 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {[
-                  { label: "طالب مسجّل", value: stats.students, accent: "text-brand-600" },
-                  { label: "أستاذ موثّق", value: stats.teachers, accent: "text-emerald-600" },
-                  { label: "مادة دراسية", value: stats.subjects, accent: "text-violet-600" },
-                  { label: "محاضرة منشورة", value: stats.lectures, accent: "text-amber-600" },
+                  { label: "طالب مسجّل", value: stats.students, accent: "text-blue-600 dark:text-blue-300", box: "border-blue-200/80 bg-gradient-to-br from-white to-blue-50 dark:border-blue-500/30 dark:from-[#0f1d3d] dark:to-[#11244d]" },
+                  { label: "أستاذ موثّق", value: stats.teachers, accent: "text-emerald-600 dark:text-emerald-300", box: "border-emerald-200/80 bg-gradient-to-br from-white to-emerald-50 dark:border-emerald-500/30 dark:from-[#0f1d3d] dark:to-[#0d2828]" },
+                  { label: "مادة دراسية", value: stats.subjects, accent: "text-violet-600 dark:text-violet-300", box: "border-violet-200/80 bg-gradient-to-br from-white to-violet-50 dark:border-violet-500/30 dark:from-[#0f1d3d] dark:to-[#1d1942]" },
+                  { label: "محاضرة منشورة", value: stats.lectures, accent: "text-amber-600 dark:text-amber-300", box: "border-amber-200/80 bg-gradient-to-br from-white to-amber-50 dark:border-amber-500/30 dark:from-[#0f1d3d] dark:to-[#271d10]" },
                 ].map((item) => (
                   <div
                     key={item.label}
-                    className="rounded-2xl border border-slate-200/80 bg-white/90 p-3.5 text-center shadow-sm backdrop-blur"
+                    className={`rounded-2xl border p-3.5 text-center shadow-sm backdrop-blur ${item.box}`}
                   >
                     <p className={`text-2xl font-black ${item.accent}`}>{item.value}</p>
-                    <p className="mt-0.5 text-xs font-medium text-slate-500">{item.label}</p>
+                    <p className="mt-0.5 text-xs font-medium text-slate-600 dark:text-slate-300">{item.label}</p>
                   </div>
                 ))}
               </div>
             </div>
 
-            {/* واجهة معاينة تفاعلية متحركة بأسلوب أبواب */}
-            <div className="relative mx-auto w-full max-w-lg lg:max-w-none">
+            {/* واجهة معاينة تفاعلية + لوحة طبية ثلاثية الأبعاد */}
+            <div className="relative mx-auto w-full max-w-lg space-y-4 lg:max-w-none">
               <div className="animate-float-delayed absolute -top-5 left-2 z-20 hidden items-center gap-2 rounded-2xl border border-amber-200 bg-white px-4 py-2.5 shadow-xl sm:flex">
                 <Flame className="size-5 text-amber-500" />
                 <span className="text-xs font-bold text-slate-800">تقدّم أسبوعي مستمر · +85%</span>
               </div>
 
-              <div className="relative rounded-[2rem] border border-brand-100 bg-white p-6 shadow-2xl shadow-brand-900/15">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="grid size-12 place-items-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-soft">
-                      <ToothIcon className="size-6" />
-                    </div>
-                    <div>
-                      <p className="font-extrabold text-slate-900">التعويضات — Prosthodontics</p>
-                      <p className="text-xs text-slate-500">المرحلة الرابعة · شعبة A</p>
-                    </div>
-                  </div>
-                  <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
-                    78% مكتمل
-                  </span>
-                </div>
-
-                {/* شريط تقدم المادة */}
-                <div className="mt-4">
-                  <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
-                    <div className="h-full w-[78%] rounded-full bg-gradient-to-l from-brand-500 to-cyan-500" />
+              <div className="relative overflow-hidden rounded-[2rem] border border-brand-200/80 bg-white shadow-2xl shadow-brand-900/15 dark:border-slate-800 dark:bg-[#0d1935]">
+                {/* صورة ثلاثية الأبعاد مخصصة لطب الأسنان */}
+                <div className="relative h-44 w-full overflow-hidden bg-gradient-to-l from-blue-100 to-cyan-100 sm:h-52">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/images/dental-hero.jpg"
+                    alt="منصة طبية — كلية طب الأسنان"
+                    className="h-full w-full object-cover object-center"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent" />
+                  <div className="absolute right-4 bottom-3 left-4 flex items-center justify-between gap-2 text-white">
+                    <span className="inline-flex items-center gap-2 rounded-xl bg-slate-950/55 px-3 py-1.5 text-xs font-bold backdrop-blur-md">
+                      <ToothIcon className="size-4 text-cyan-300" />
+                      التعويضات — Prosthodontics
+                    </span>
+                    <span className="rounded-full bg-emerald-500 px-3 py-1 text-xs font-extrabold text-white shadow">
+                      78% مكتمل
+                    </span>
                   </div>
                 </div>
 
-                {/* قائمة الوحدات */}
-                <div className="mt-5 space-y-2.5">
-                  {[
-                    { title: "الوحدة 7: Complete Denture Impression", badge: "جديد", done: true },
-                    { title: "الوحدة 6: Jaw Relation Records", badge: "تمت المذاكرة", done: true },
-                    { title: "عيادة 5: Try-in Clinical Steps", badge: "محاضرة خاصة", done: false },
-                  ].map((u) => (
-                    <div
-                      key={u.title}
-                      className="flex items-center justify-between gap-2 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3"
-                    >
-                      <span className="flex items-center gap-2.5 text-sm font-medium text-slate-800">
-                        <CheckCircle2
-                          className={`size-4.5 shrink-0 ${u.done ? "text-emerald-500" : "text-slate-300"}`}
-                        />
-                        {u.title}
-                      </span>
-                      <span className="shrink-0 rounded-lg bg-brand-600/10 px-2.5 py-0.5 text-[11px] font-bold text-brand-700">
-                        {u.badge}
-                      </span>
+                <div className="p-5 sm:p-6">
+                  <div>
+                    <div className="h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                      <div className="h-full w-[78%] rounded-full bg-gradient-to-l from-brand-500 via-cyan-500 to-emerald-500" />
                     </div>
-                  ))}
-                </div>
+                  </div>
 
-                <div className="mt-5 grid grid-cols-3 gap-3 text-center">
-                  {[
-                    { k: "بنك الأسئلة", v: "95%", c: "text-emerald-600 bg-emerald-50" },
-                    { k: "الحضور", v: "QR حي", c: "text-brand-700 bg-brand-50" },
-                    { k: "الغيابات", v: "1 / 6", c: "text-amber-700 bg-amber-50" },
-                  ].map((m) => (
-                    <div key={m.k} className={`rounded-2xl p-3 ${m.c}`}>
-                      <p className="text-[11px] opacity-80">{m.k}</p>
-                      <p className="mt-0.5 text-base font-black">{m.v}</p>
-                    </div>
-                  ))}
+                  {/* قائمة الوحدات */}
+                  <div className="mt-4 space-y-2.5">
+                    {[
+                      { title: "الوحدة 7: Complete Denture Impression", badge: "جديد", done: true, pill: "bg-blue-500/15 text-blue-700 dark:text-blue-300" },
+                      { title: "الوحدة 6: Jaw Relation Records", badge: "تمت المذاكرة", done: true, pill: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
+                      { title: "عيادة 5: Try-in Clinical Steps", badge: "محاضرة خاصة", done: false, pill: "bg-violet-500/15 text-violet-700 dark:text-violet-300" },
+                    ].map((u) => (
+                      <div
+                        key={u.title}
+                        className="flex items-center justify-between gap-2 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-900/80"
+                      >
+                        <span className="flex items-center gap-2.5 text-sm font-medium text-slate-800 dark:text-slate-100">
+                          <CheckCircle2
+                            className={`size-4.5 shrink-0 ${u.done ? "text-emerald-500" : "text-slate-300 dark:text-slate-600"}`}
+                          />
+                          {u.title}
+                        </span>
+                        <span className={`shrink-0 rounded-lg px-2.5 py-0.5 text-[11px] font-bold ${u.pill}`}>
+                          {u.badge}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-3 gap-3 text-center">
+                    {[
+                      { k: "بنك الأسئلة", v: "95%", c: "text-emerald-700 bg-emerald-50 dark:bg-emerald-500/15 dark:text-emerald-300" },
+                      { k: "الحضور", v: "QR حي", c: "text-brand-700 bg-brand-50 dark:bg-brand-500/15 dark:text-brand-300" },
+                      { k: "الغيابات", v: "1 / 6", c: "text-amber-700 bg-amber-50 dark:bg-amber-500/15 dark:text-amber-300" },
+                    ].map((m) => (
+                      <div key={m.k} className={`rounded-2xl p-2.5 ${m.c}`}>
+                        <p className="text-[11px] opacity-80">{m.k}</p>
+                        <p className="mt-0.5 text-base font-black">{m.v}</p>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
 
-              <div className="animate-float absolute -right-4 -bottom-5 z-20 hidden items-center gap-2.5 rounded-2xl border border-brand-200 bg-white px-4 py-2.5 shadow-xl sm:flex">
+              <div className="animate-float absolute -right-4 -bottom-4 z-20 hidden items-center gap-2.5 rounded-2xl border border-brand-200 bg-white px-4 py-2.5 shadow-xl sm:flex">
                 <MessageSquare className="size-4.5 text-brand-600" />
                 <span className="text-xs font-bold text-slate-800">تواصل مباشر مع دكتور المادة</span>
               </div>
@@ -248,16 +261,16 @@ export default async function HomePage() {
             </div>
 
             <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {bentoFeatures.map(({ icon: Icon, title, text, color }) => (
+              {bentoFeatures.map(({ icon: Icon, title, text, color, cardTone }) => (
                 <div
                   key={title}
-                  className="group rounded-3xl border border-slate-200/80 bg-slate-50/70 p-7 transition-all hover:-translate-y-1 hover:border-brand-200 hover:bg-white hover:shadow-xl"
+                  className={`group rounded-3xl border border-slate-200/80 p-7 transition-all hover:-translate-y-1 hover:shadow-xl dark:border-slate-800 ${cardTone}`}
                 >
-                  <div className={`grid size-13 place-items-center rounded-2xl transition group-hover:text-white ${color}`}>
+                  <div className={`grid size-13 place-items-center rounded-2xl transition group-hover:scale-105 ${color}`}>
                     <Icon className="size-6" />
                   </div>
-                  <h3 className="mt-5 text-lg font-extrabold text-slate-900">{title}</h3>
-                  <p className="mt-2 text-sm leading-7 text-slate-600">{text}</p>
+                  <h3 className="mt-5 text-lg font-extrabold text-slate-900 dark:text-white">{title}</h3>
+                  <p className="mt-2 text-sm leading-7 text-slate-600 dark:text-slate-300">{text}</p>
                 </div>
               ))}
             </div>
@@ -269,12 +282,12 @@ export default async function HomePage() {
           <h2 className="text-center text-3xl font-extrabold text-slate-900">كيف تتعلّم على منصة طبية؟</h2>
           <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {journeySteps.map((step) => (
-              <div key={step.n} className="rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs">
-                <span className="inline-block rounded-2xl bg-gradient-to-l from-brand-600 to-cyan-600 px-3.5 py-1 text-sm font-black text-white">
+              <div key={step.n} className="rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs transition hover:-translate-y-1 hover:shadow-lg dark:border-slate-800 dark:bg-[#0d1935]">
+                <span className={`inline-block rounded-2xl bg-gradient-to-l ${step.grad} px-3.5 py-1 text-sm font-black text-white shadow-sm`}>
                   {step.n}
                 </span>
-                <h3 className="mt-4 text-lg font-bold text-slate-900">{step.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-500">{step.desc}</p>
+                <h3 className="mt-4 text-lg font-bold text-slate-900 dark:text-white">{step.title}</h3>
+                <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-300">{step.desc}</p>
               </div>
             ))}
           </div>

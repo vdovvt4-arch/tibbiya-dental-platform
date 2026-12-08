@@ -420,14 +420,23 @@ export function StudentSubjectClient({
                     ) : (
                       activeLecture.lecture_files.map((f) => {
                         const canPreview = !f.external_url && previewKind(f.file_name, f.mime_type) !== null;
+                        const ext = f.file_name.split(".").pop()?.toUpperCase() || "FILE";
+                        const extBadge =
+                          ext === "PDF"
+                            ? "bg-rose-500/15 text-rose-700 dark:text-rose-300"
+                            : ext === "PPTX" || ext === "PPT"
+                              ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                              : "bg-blue-500/15 text-blue-700 dark:text-blue-300";
                         return (
                           <div
                             key={f.id}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3 text-sm"
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-gradient-to-l from-slate-50 to-white px-4 py-3 text-sm transition hover:border-brand-300 dark:border-slate-800 dark:from-slate-900 dark:to-[#0f1d3d]"
                           >
                             <div className="flex min-w-0 items-center gap-2.5">
-                              <FileText className="size-4.5 shrink-0 text-brand-600" />
-                              <span className="truncate font-semibold text-slate-800">{f.file_name}</span>
+                              <span className={cn("grid h-8 min-w-11 shrink-0 place-items-center rounded-xl px-2 text-[10px] font-black tracking-wide", extBadge)}>
+                                {ext}
+                              </span>
+                              <span className="truncate font-semibold text-slate-800 dark:text-slate-100">{f.file_name}</span>
                               {f.size_bytes && (
                                 <span className="text-xs text-slate-400">({formatBytes(f.size_bytes)})</span>
                               )}

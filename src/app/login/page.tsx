@@ -76,29 +76,39 @@ export default async function LoginPage({
         <FrdBadge />
       </div>
 
-      <div className="relative hidden overflow-hidden bg-gradient-to-br from-brand-600 via-brand-800 to-brand-950 p-12 text-white lg:flex lg:flex-col lg:justify-center">
+      <div className="relative hidden overflow-hidden bg-gradient-to-br from-blue-700 via-indigo-900 to-teal-950 p-12 text-white lg:flex lg:flex-col lg:justify-center">
         <div className="bg-grid absolute inset-0 opacity-30" />
-        <div className="relative max-w-md">
-          <span className="inline-block rounded-full bg-white/15 px-3.5 py-1 text-xs font-bold">
-            بيئة تعليمية متكاملة
-          </span>
-          <h2 className="mt-4 text-4xl leading-tight font-black">
-            {site.college}
-            <span className="mt-1 block text-cyan-300">{site.university}</span>
-          </h2>
-          <ul className="mt-10 space-y-6">
+        <div className="relative mx-auto w-full max-w-md space-y-6">
+          <div className="overflow-hidden rounded-3xl border border-white/20 bg-white/10 p-2 shadow-2xl backdrop-blur">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/dental-hero.jpg"
+              alt="كلية طب الأسنان — طبية"
+              className="h-48 w-full rounded-2xl object-cover object-center"
+            />
+          </div>
+          <div>
+            <span className="inline-block rounded-full bg-white/15 px-3.5 py-1 text-xs font-bold text-cyan-200">
+              بيئة تعليمية متكاملة
+            </span>
+            <h2 className="mt-3 text-3xl leading-tight font-black">
+              {site.college}
+              <span className="mt-1 block text-cyan-300">{site.university}</span>
+            </h2>
+          </div>
+          <ul className="space-y-4">
             {[
-              { icon: GraduationCap, t: "للطلاب", d: "ملازم مجانية بالأسابيع، بنك أسئلة، وحضور بالـ QR" },
-              { icon: Presentation, t: "للأساتذة", d: "سجّل واختر مادتك وابدأ النشر والتواصل مع طلابك" },
-              { icon: ShieldCheck, t: "موثوقة وآمنة", d: "توثيق الأساتذة من العمادة وحماية كاملة للدرجات والغياب" },
-            ].map(({ icon: Icon, t, d }) => (
-              <li key={t} className="flex gap-4">
-                <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white/10 ring-1 ring-white/20">
-                  <Icon className="size-6 text-cyan-300" />
+              { icon: GraduationCap, t: "للطلاب", d: "ملازم مجانية بالأسابيع، بنك أسئلة، وحضور بالـ QR", pill: "bg-cyan-500/20 text-cyan-300" },
+              { icon: Presentation, t: "للأساتذة", d: "سجّل واختر مادتك وابدأ النشر والتواصل مع طلابك", pill: "bg-emerald-500/20 text-emerald-300" },
+              { icon: ShieldCheck, t: "موثوقة وآمنة", d: "توثيق الأساتذة من العمادة وحماية كاملة للدرجات والغياب", pill: "bg-amber-500/20 text-amber-300" },
+            ].map(({ icon: Icon, t, d, pill }) => (
+              <li key={t} className="flex gap-3.5">
+                <span className={`grid size-11 shrink-0 place-items-center rounded-2xl ring-1 ring-white/20 ${pill}`}>
+                  <Icon className="size-5.5" />
                 </span>
                 <span>
-                  <span className="block font-bold">{t}</span>
-                  <span className="text-sm text-brand-100">{d}</span>
+                  <span className="block text-sm font-bold">{t}</span>
+                  <span className="text-xs text-brand-100">{d}</span>
                 </span>
               </li>
             ))}

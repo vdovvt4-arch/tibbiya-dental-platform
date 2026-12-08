@@ -20,6 +20,7 @@ import { getAbsenceThresholds, getAbsenceWarning } from "@/lib/absence";
 import { accountStatusMeta, doctorBadgeMeta } from "@/lib/college";
 import { AppShell } from "@/components/app-shell";
 import { StudentSubjectsGrid, type StudentSubjectCardItem } from "@/components/student-subjects-grid";
+import { TimetableBoard } from "@/components/timetable-board";
 import { Card, StatCard, Badge } from "@/components/ui/card";
 import { buttonClass } from "@/components/ui/button";
 import {
@@ -27,11 +28,12 @@ import {
   demoAttendanceRecords,
   demoGradeItems,
   demoLectures,
+  demoSchedule,
   demoSessions,
   demoSubjects,
   demoThresholds,
 } from "@/lib/demo";
-import type { DoctorBadgeType } from "@/lib/types";
+import type { CollegeScheduleItem, DoctorBadgeType } from "@/lib/types";
 
 export const metadata: Metadata = { title: "لوحة الطالب" };
 
@@ -67,48 +69,68 @@ export default async function StudentHome() {
       };
     });
 
+    const demoScheduleRows: CollegeScheduleItem[] = demoSchedule.map((s, i) => ({
+      id: `demo-sch-${i}`,
+      stage_id: 2,
+      subject_id: null,
+      subject_name: s.subject,
+      course_type: s.type === "عملي" ? "practical" : s.type === "نظري + عملي" ? "both" : "theory",
+      section: s.section ?? null,
+      day_of_week: s.day,
+      time_slot: s.time,
+      room: s.room,
+      instructor_name: s.teacher || null,
+      created_at: new Date().toISOString(),
+    }));
+
     return (
       <AppShell profile={profile}>
-        <div className="mb-8 overflow-hidden rounded-3xl bg-gradient-to-l from-brand-700 via-brand-600 to-cyan-600 p-6 text-white shadow-xl md:p-8">
-          <div className="flex flex-wrap items-center justify-between gap-6">
+        <div className="relative mb-8 overflow-hidden rounded-3xl bg-gradient-to-l from-indigo-700 via-brand-600 to-teal-500 p-6 text-white shadow-xl md:p-8">
+          <div className="pointer-events-none absolute -top-20 -left-20 size-72 rounded-full bg-cyan-300/20 blur-3xl" />
+          <div className="relative grid items-center gap-6 lg:grid-cols-[1fr_220px]">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-bold">
-                <Sparkles className="size-3.5" /> المرحلة الرابعة · شعبة A
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-bold backdrop-blur-xs">
+                <Sparkles className="size-3.5 text-amber-300" /> المرحلة الرابعة · شعبة A
               </span>
               <h1 className="mt-3 text-2xl font-black sm:text-3xl">
                 أهلاً {profile.full_name?.split(" ")[0] ?? ""}، جاهز للمذاكرة اليوم؟ 👋
               </h1>
-              <p className="mt-1.5 text-sm text-brand-100">
+              <p className="mt-1.5 text-sm text-brand-50">
                 لديك {demoSubjects.length} مادة مستقلة (نظري وعملي) و{demoLectures.length} محاضرات جاهزة للمراجعة.
               </p>
+              <div className="mt-5 flex flex-wrap gap-2.5">
+                <Link href="/student/attendance" className={buttonClass("white", "md", "rounded-2xl font-bold shadow-md")}>
+                  <QrCode className="size-4" /> تسجيل حضور (QR)
+                </Link>
+                <a href="#my-schedule" className="inline-flex h-11 items-center gap-2 rounded-2xl bg-white/15 px-4 text-sm font-bold text-white ring-1 ring-white/25 transition hover:bg-white/25">
+                  <CalendarDays className="size-4" /> الجدول الأسبوعي
+                </a>
+                <Link href="/favorites" className="inline-flex h-11 items-center gap-2 rounded-2xl bg-white/15 px-4 text-sm font-bold text-white ring-1 ring-white/25 transition hover:bg-white/25">
+                  <Star className="size-4 text-amber-300" /> المفضلة
+                </Link>
+                <Link href="/student/quizzes" className="inline-flex h-11 items-center gap-2 rounded-2xl bg-white/15 px-4 text-sm font-bold text-white ring-1 ring-white/25 transition hover:bg-white/25">
+                  <ClipboardCheck className="size-4" /> بنك الأسئلة
+                </Link>
+              </div>
             </div>
-            <div className="flex flex-wrap gap-2.5">
-              <Link href="/student/attendance" className={buttonClass("white", "md", "rounded-2xl font-bold")}>
-                <QrCode className="size-4" /> تسجيل حضور (QR)
-              </Link>
-              <Link href="/favorites" className="inline-flex h-11 items-center gap-2 rounded-2xl bg-white/15 px-4 text-sm font-bold text-white ring-1 ring-white/25 transition hover:bg-white/25">
-                <Star className="size-4" /> المفضلة
-              </Link>
-              <Link href="/student/quizzes" className="inline-flex h-11 items-center gap-2 rounded-2xl bg-white/15 px-4 text-sm font-bold text-white ring-1 ring-white/25 transition hover:bg-white/25">
-                <ClipboardCheck className="size-4" /> بنك الأسئلة
-              </Link>
-              <Link href="/student/schedule" className="inline-flex h-11 items-center gap-2 rounded-2xl bg-white/15 px-4 text-sm font-bold text-white ring-1 ring-white/25 transition hover:bg-white/25">
-                <CalendarDays className="size-4" /> الجدول
-              </Link>
+            <div className="hidden overflow-hidden rounded-2xl border border-white/25 bg-white/15 p-1.5 shadow-lg backdrop-blur lg:block">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/images/dental-hero.jpg" alt="" className="h-36 w-full rounded-xl object-cover" />
             </div>
           </div>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard label="موادي (نظري + عملي)" value={demoSubjects.length} icon={<BookOpen className="size-6" />} />
-          <StatCard label="المحاضرات المتاحة" value={demoLectures.length} icon={<FlaskConical className="size-6" />} />
+          <StatCard tone="brand" label="موادي (نظري + عملي)" value={demoSubjects.length} icon={<BookOpen className="size-6" />} />
+          <StatCard tone="green" label="المحاضرات المتاحة" value={demoLectures.length} icon={<FlaskConical className="size-6" />} />
           <StatCard
+            tone="amber"
             label="غياباتي"
             value={totalAbs}
             icon={<CalendarCheck className="size-6" />}
             hint={`أولي عند ${demoThresholds.first_warning} · نهائي عند ${demoThresholds.final_warning}`}
           />
-          <StatCard label="تقييمات الدرجات" value={demoGradeItems.length} icon={<ChartColumn className="size-6" />} />
+          <StatCard tone="violet" label="تقييمات الدرجات" value={demoGradeItems.length} icon={<ChartColumn className="size-6" />} />
         </div>
 
         <div className="mt-10">
@@ -131,13 +153,23 @@ export default async function StudentHome() {
 
         <h2 id="subjects" className="mt-10 mb-4 text-xl font-bold text-slate-900">موادي الدراسية (نظري وعملي مفصولان)</h2>
         <StudentSubjectsGrid items={demoCards} />
+
+        <div id="my-schedule" className="mt-10">
+          <TimetableBoard
+            items={demoScheduleRows}
+            defaultSection={profile.section}
+            signedIn
+            title="الجدول الأسبوعي الرسمي (2026 - 2027)"
+          />
+        </div>
       </AppShell>
     );
   }
 
   const [
     { data: stage },
-    { data: enrollments },
+    { data: stageSubjects },
+    { data: stageScheduleRows },
     { data: lectures },
     { data: sessions },
     { data: myRecords },
@@ -150,9 +182,18 @@ export default async function StudentHome() {
   ] = await Promise.all([
     supabase.from("stages").select("name").eq("id", profile.stage_id!).single(),
     supabase
-      .from("enrollments")
-      .select("subject:subjects(id, name, name_en, has_practical, course_type, teacher_subjects(profiles(full_name, academic_title, teacher_status)))")
-      .eq("student_id", profile.id),
+      .from("subjects")
+      .select("id, name, name_en, has_practical, course_type, teacher_subjects(profiles(full_name, academic_title, teacher_status))")
+      .eq("stage_id", profile.stage_id!)
+      .order("course_type", { ascending: false })
+      .order("name"),
+    supabase
+      .from("college_schedules")
+      .select(
+        "id, stage_id, subject_id, subject_name, course_type, section, day_of_week, time_slot, room, instructor_name, created_at",
+      )
+      .eq("stage_id", profile.stage_id ?? 2)
+      .order("time_slot", { ascending: true }),
     supabase.from("lectures").select("id, subject_id").eq("published", true),
     supabase.from("attendance_sessions").select("id, subject_id"),
     supabase.from("attendance_records").select("session_id, status").eq("student_id", profile.id),
@@ -182,19 +223,16 @@ export default async function StudentHome() {
       .limit(6),
   ]);
 
-  type Row = {
-    subject: {
-      id: string;
-      name: string;
-      name_en?: string | null;
-      has_practical: boolean;
-      course_type?: "theory" | "practical";
-      teacher_subjects: { profiles: { full_name: string | null; academic_title: string | null; teacher_status: string | null } | null }[];
-    } | null;
+  type SubjectRow = {
+    id: string;
+    name: string;
+    name_en?: string | null;
+    has_practical: boolean;
+    course_type?: "theory" | "practical";
+    teacher_subjects: { profiles: { full_name: string | null; academic_title: string | null; teacher_status: string | null } | null }[];
   };
-  const subjects = ((enrollments ?? []) as unknown as Row[])
-    .map((e) => e.subject)
-    .filter((s) => s !== null);
+  const subjects = ((stageSubjects ?? []) as unknown as SubjectRow[]);
+  const stageSchedule = (stageScheduleRows ?? []) as CollegeScheduleItem[];
 
   const favSubIds = new Set((favorites ?? []).map((f) => f.subject_id).filter(Boolean));
   const lectureCountBySubject = new Map<string, number>();
@@ -290,46 +328,58 @@ export default async function StudentHome() {
       )}
 
       {/* بطاقة الترحيب بأسلوب أبواب */}
-      <div className="mb-8 overflow-hidden rounded-3xl bg-gradient-to-l from-brand-700 via-brand-600 to-cyan-600 p-6 text-white shadow-xl md:p-8">
-        <div className="flex flex-wrap items-center justify-between gap-6">
+      <div className="relative mb-8 overflow-hidden rounded-3xl bg-gradient-to-l from-indigo-700 via-brand-600 to-teal-500 p-6 text-white shadow-xl md:p-8">
+        <div className="pointer-events-none absolute -top-20 -left-20 size-72 rounded-full bg-cyan-300/20 blur-3xl" />
+        <div className="relative grid items-center gap-6 lg:grid-cols-[1fr_230px]">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-bold">
-              <Sparkles className="size-3.5" /> {stage?.name ?? ""}{profile.section ? ` · شعبة ${profile.section}` : ""}
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-bold backdrop-blur-xs">
+              <Sparkles className="size-3.5 text-amber-300" /> {stage?.name ?? ""}{profile.section ? ` · شعبة ${profile.section}` : ""}
             </span>
             <h1 className="mt-3 text-2xl font-black sm:text-3xl">
               أهلاً {profile.full_name?.split(" ")[0] ?? ""}، جاهز للمذاكرة اليوم؟ 👋
             </h1>
-            <p className="mt-1.5 text-sm text-brand-100">
-              لديك {subjects.length} مادة مستقلة (نظري وعملي مفصولان) و{(lectures ?? []).length} محاضرات متاحة مجاناً.
+            <p className="mt-1.5 text-sm text-brand-50">
+              لديك {subjects.length} مادة مستقلة (نظري وعملي مفصولان) و{(lectures ?? []).length} محاضرة وملف جاهز مجاناً.
             </p>
+            <div className="mt-5 flex flex-wrap gap-2.5">
+              <Link href="/student/attendance" className={buttonClass("white", "md", "rounded-2xl font-bold shadow-md")}>
+                <QrCode className="size-4" /> تسجيل حضور (QR)
+              </Link>
+              {stageSchedule.length > 0 ? (
+                <a href="#my-schedule" className="inline-flex h-11 items-center gap-2 rounded-2xl bg-white/15 px-4 text-sm font-bold text-white ring-1 ring-white/25 transition hover:bg-white/25">
+                  <CalendarDays className="size-4 text-cyan-200" /> الجدول الأسبوعي ({stageSchedule.length})
+                </a>
+              ) : (
+                <Link href="/student/schedule" className="inline-flex h-11 items-center gap-2 rounded-2xl bg-white/15 px-4 text-sm font-bold text-white ring-1 ring-white/25 transition hover:bg-white/25">
+                  <CalendarDays className="size-4" /> الجدول
+                </Link>
+              )}
+              <Link href="/favorites" className="inline-flex h-11 items-center gap-2 rounded-2xl bg-white/15 px-4 text-sm font-bold text-white ring-1 ring-white/25 transition hover:bg-white/25">
+                <Star className="size-4 text-amber-300" /> المفضلة ({favSubIds.size})
+              </Link>
+              <Link href="/student/quizzes" className="inline-flex h-11 items-center gap-2 rounded-2xl bg-white/15 px-4 text-sm font-bold text-white ring-1 ring-white/25 transition hover:bg-white/25">
+                <ClipboardCheck className="size-4" /> بنك الأسئلة
+              </Link>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2.5">
-            <Link href="/student/attendance" className={buttonClass("white", "md", "rounded-2xl font-bold")}>
-              <QrCode className="size-4" /> تسجيل حضور (QR)
-            </Link>
-            <Link href="/favorites" className="inline-flex h-11 items-center gap-2 rounded-2xl bg-white/15 px-4 text-sm font-bold text-white ring-1 ring-white/25 transition hover:bg-white/25">
-              <Star className="size-4" /> المفضلة ({favSubIds.size})
-            </Link>
-            <Link href="/student/quizzes" className="inline-flex h-11 items-center gap-2 rounded-2xl bg-white/15 px-4 text-sm font-bold text-white ring-1 ring-white/25 transition hover:bg-white/25">
-              <ClipboardCheck className="size-4" /> بنك الأسئلة
-            </Link>
-            <Link href="/student/schedule" className="inline-flex h-11 items-center gap-2 rounded-2xl bg-white/15 px-4 text-sm font-bold text-white ring-1 ring-white/25 transition hover:bg-white/25">
-              <CalendarDays className="size-4" /> الجدول
-            </Link>
+          <div className="hidden overflow-hidden rounded-2xl border border-white/25 bg-white/15 p-1.5 shadow-lg backdrop-blur lg:block">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/images/dental-hero.jpg" alt="" className="h-36 w-full rounded-xl object-cover" />
           </div>
         </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="موادي (نظري + عملي)" value={subjects.length} icon={<BookOpen className="size-6" />} />
-        <StatCard label="المحاضرات المتاحة" value={(lectures ?? []).length} icon={<FlaskConical className="size-6" />} />
+        <StatCard tone="brand" label="موادي (نظري + عملي)" value={subjects.length} icon={<BookOpen className="size-6" />} />
+        <StatCard tone="green" label="المحاضرات والملفات المتاحة" value={(lectures ?? []).length} icon={<FlaskConical className="size-6" />} />
         <StatCard
+          tone="amber"
           label="غياباتي"
           value={totalAbsences}
           icon={<CalendarCheck className="size-6" />}
           hint={`أولي عند ${thresholds.first_warning} · نهائي عند ${thresholds.final_warning}`}
         />
-        <StatCard label="تقييمات الدرجات" value={publishedGradesCount ?? 0} icon={<ChartColumn className="size-6" />} />
+        <StatCard tone="violet" label="تقييمات الدرجات" value={publishedGradesCount ?? 0} icon={<ChartColumn className="size-6" />} />
       </div>
 
       {/* تخصيصات وتكليفات الأساتذة إن وجدت */}
@@ -426,6 +476,26 @@ export default async function StudentHome() {
         <Card className="text-center text-slate-500">لا توجد مواد لمرحلتك بعد.</Card>
       ) : (
         <StudentSubjectsGrid items={subjectCards} />
+      )}
+
+      {stageSchedule.length > 0 && (
+        <div id="my-schedule" className="mt-12">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="flex items-center gap-2 text-xl font-bold text-slate-900 dark:text-white">
+              <CalendarDays className="size-5 text-brand-600 dark:text-brand-300" />
+              الجدول الأسبوعي الرسمي ({stage?.name ?? `المرحلة ${profile.stage_id ?? 2}`})
+            </h2>
+            <Link href="/student/schedule" className="text-xs font-bold text-brand-600 hover:underline dark:text-brand-300">
+              فتح الجدول في صفحة مستقلة ←
+            </Link>
+          </div>
+          <TimetableBoard
+            items={stageSchedule}
+            defaultSection={profile.section}
+            signedIn
+            title={`الجدول الأسبوعي الرسمي ${stage?.name ?? ""} (2026 - 2027)`}
+          />
+        </div>
       )}
     </AppShell>
   );

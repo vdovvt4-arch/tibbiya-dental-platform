@@ -52,18 +52,56 @@ export function StageExplorer({
   const practicalCount = stageSubjects.filter((s) => s.course_type === "practical").length;
 
   return (
-    <section id="stages" className="relative mx-auto max-w-7xl px-4 py-20 sm:px-6">
+    <section id="stages" className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-20">
       <div className="mx-auto max-w-2xl text-center">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-4 py-1.5 text-xs font-bold text-brand-700 ring-1 ring-brand-200">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-l from-brand-600 to-teal-600 px-4 py-1.5 text-xs font-bold text-white shadow-sm">
           <Sparkles className="size-3.5" />
           مناهج كلية طب الأسنان التفاعلية · نظري وعملي منفصلان
         </span>
-        <h2 className="mt-4 text-3xl font-extrabold text-slate-900 md:text-4xl">
+        <h2 className="mt-4 text-3xl font-extrabold text-slate-900 dark:text-white md:text-4xl">
           اختر مرحلتك وابدأ التعلّم فوراً
         </h2>
-        <p className="mt-2.5 text-slate-500">
+        <p className="mt-2.5 text-slate-500 dark:text-slate-300">
           المواد النظرية والمختبرات/العيادات العملية مفصولة كمواد مستقلة باللغتين العربية والإنكليزية
         </p>
+      </div>
+
+      {/* بطاقة بصرية تفاعلية للتعريف بالمختبرات والنظري + زر جدول المرحلة الثانية */}
+      <div className="mt-8 overflow-hidden rounded-3xl border border-emerald-200/80 bg-gradient-to-l from-emerald-50 via-white to-blue-50 shadow-soft dark:border-emerald-500/25 dark:from-[#0c2727] dark:via-[#0d1935] dark:to-[#10224a]">
+        <div className="grid items-center gap-6 p-5 sm:p-7 lg:grid-cols-[1.2fr_1fr]">
+          <div className="space-y-3">
+            <div className="flex flex-wrap gap-2">
+              <Badge tone="brand">مواد نظرية مستقلة</Badge>
+              <Badge tone="green">مختبرات وعيادات عملية</Badge>
+              <Badge tone="amber">93+ ملف وملزمة مرفوعة للمرحلة 2</Badge>
+            </div>
+            <h3 className="text-xl font-black text-slate-900 dark:text-white sm:text-2xl">
+              تعلّم متكامل بالصور والملازم والجدول الرسمي
+            </h3>
+            <p className="text-sm leading-7 text-slate-600 dark:text-slate-300">
+              صُممت كل مادة نظرية وكل مختبر عملي بمساحة مستقلة تضم ملفات PDF وعروض PPTX، مع جدول المرحلة الثانية الرسمي المعتمد لقاعة 4 وقاعة 5 ومجموعات المختبرات.
+            </p>
+            {stage2Schedule.length > 0 && (
+              <div className="pt-1">
+                <a
+                  href="#stage2-schedule"
+                  onClick={() => setActiveStage(2)}
+                  className={buttonClass("primary", "md", "rounded-2xl bg-gradient-to-l from-emerald-600 to-teal-600 shadow-md")}
+                >
+                  عرض الجدول الأسبوعي للمرحلة الثانية ({stage2Schedule.length} حصة)
+                </a>
+              </div>
+            )}
+          </div>
+          <div className="overflow-hidden rounded-2xl border border-white/80 bg-white/70 p-1.5 shadow-lg dark:border-slate-700 dark:bg-slate-900/60">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/dental-labs-banner.jpg"
+              alt="مختبرات ومناهج كلية طب الأسنان"
+              className="h-44 w-full rounded-xl object-cover object-center sm:h-52"
+            />
+          </div>
+        </div>
       </div>
 
       {/* شريط اختيار المرحلة بأسلوب أبواب */}
@@ -141,66 +179,92 @@ export function StageExplorer({
 
       {/* شبكة مواد المرحلة */}
       <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {currentSubjects.map((sub) => {
+        {currentSubjects.map((sub, idx) => {
           const isPractical = sub.course_type === "practical";
+          const theoryGrads = [
+            "from-blue-600/80 via-indigo-600/45 to-slate-950/75",
+            "from-cyan-600/80 via-sky-600/45 to-slate-950/75",
+            "from-violet-600/80 via-purple-600/45 to-slate-950/75",
+            "from-indigo-600/80 via-blue-600/45 to-slate-950/75",
+          ];
+          const practicalGrads = [
+            "from-emerald-600/80 via-teal-600/45 to-slate-950/75",
+            "from-teal-600/80 via-cyan-600/45 to-slate-950/75",
+          ];
+          const overlayGrad = isPractical
+            ? practicalGrads[idx % practicalGrads.length]
+            : theoryGrads[idx % theoryGrads.length];
+          const coverImg = isPractical
+            ? "/images/dental-labs-banner.jpg"
+            : "/images/dental-theory-cover.jpg";
+
           return (
             <Link
               key={sub.id}
               href={subjectHref(sub.id)}
               className={cn(
-                "group relative flex flex-col justify-between overflow-hidden rounded-3xl border bg-white p-6 transition-all duration-200 hover:-translate-y-1.5 hover:shadow-xl dark:bg-[#0d1935]",
+                "group relative flex flex-col justify-between overflow-hidden rounded-3xl border bg-white transition-all duration-200 hover:-translate-y-1.5 hover:shadow-xl dark:bg-[#0d1935]",
                 isPractical
-                  ? "border-emerald-200/80 hover:border-emerald-400 dark:border-emerald-500/30 dark:hover:border-emerald-400/60"
-                  : "border-slate-200 hover:border-brand-300 dark:border-slate-800 dark:hover:border-brand-500/60",
+                  ? "border-emerald-200/90 hover:border-emerald-400 dark:border-emerald-500/30 dark:hover:border-emerald-400/60"
+                  : "border-blue-200/80 hover:border-brand-300 dark:border-slate-800 dark:hover:border-brand-500/60",
               )}
             >
-              <div
-                className={cn(
-                  "absolute inset-x-0 top-0 h-1.5 bg-gradient-to-l",
-                  isPractical ? "from-emerald-500 to-teal-600" : "from-blue-600 to-indigo-600",
-                )}
-              />
-
               <div>
-                <div className="flex items-start justify-between gap-2 pt-1">
-                  <span
-                    className={cn(
-                      "grid size-12 shrink-0 place-items-center rounded-2xl transition group-hover:scale-110",
-                      isPractical
-                        ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300"
-                        : "bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300",
-                    )}
-                  >
-                    {isPractical ? <FlaskConical className="size-6" /> : <BookOpen className="size-6" />}
-                  </span>
-                  <div className="flex flex-wrap items-center justify-end gap-1.5">
-                    {(sub.lecture_count ?? 0) > 0 && (
-                      <Badge tone="amber">{sub.lecture_count} ملف</Badge>
-                    )}
-                    <Badge tone={isPractical ? "green" : "brand"}>
-                      {isPractical ? "عملي / عيادة" : "نظري"}
-                    </Badge>
+                <div className="relative h-24 w-full overflow-hidden">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={coverImg}
+                    alt=""
+                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                  />
+                  <div className={cn("absolute inset-0 bg-gradient-to-t", overlayGrad)} />
+                  <div className="absolute inset-x-4 top-3 flex items-center justify-between gap-2">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/92 text-slate-900 shadow-sm backdrop-blur transition group-hover:scale-110">
+                      {isPractical ? (
+                        <FlaskConical className="size-5 text-emerald-600" />
+                      ) : (
+                        <BookOpen className="size-5 text-blue-600" />
+                      )}
+                    </span>
+                    <div className="flex flex-wrap items-center justify-end gap-1.5">
+                      {(sub.lecture_count ?? 0) > 0 && (
+                        <span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-[11px] font-extrabold text-slate-900 shadow-xs">
+                          {sub.lecture_count} ملف
+                        </span>
+                      )}
+                      <span
+                        className={cn(
+                          "rounded-full px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow-xs backdrop-blur",
+                          isPractical ? "bg-emerald-500/90" : "bg-brand-600/90",
+                        )}
+                      >
+                        {isPractical ? "عملي / عيادة" : "نظري"}
+                      </span>
+                    </div>
                   </div>
                 </div>
-                <h3 className="mt-4 text-lg font-extrabold text-slate-900 group-hover:text-brand-700">
-                  {sub.name}
-                </h3>
-                {sub.name_en && (
-                  <p
-                    dir="ltr"
-                    className={cn(
-                      "mt-0.5 text-xs font-bold tracking-wide",
-                      isPractical ? "text-emerald-600" : "text-brand-600",
-                    )}
-                  >
-                    {sub.name_en}
-                  </p>
-                )}
+
+                <div className="px-6 pt-4">
+                  <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-brand-700 dark:text-white dark:group-hover:text-brand-300">
+                    {sub.name}
+                  </h3>
+                  {sub.name_en && (
+                    <p
+                      dir="ltr"
+                      className={cn(
+                        "mt-0.5 text-xs font-bold tracking-wide",
+                        isPractical ? "text-emerald-600 dark:text-emerald-300" : "text-brand-600 dark:text-brand-300",
+                      )}
+                    >
+                      {sub.name_en}
+                    </p>
+                  )}
+                </div>
               </div>
 
               <div
                 className={cn(
-                  "mt-6 flex items-center justify-between border-t border-slate-100 pt-3.5 text-xs font-bold dark:border-slate-800",
+                  "mx-6 mt-5 flex items-center justify-between border-t border-slate-100 py-3.5 text-xs font-bold dark:border-slate-800",
                   isPractical ? "text-emerald-600 dark:text-emerald-300" : "text-brand-600 dark:text-brand-300",
                 )}
               >

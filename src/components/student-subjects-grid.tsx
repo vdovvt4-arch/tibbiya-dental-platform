@@ -99,67 +99,90 @@ export function StudentSubjectsGrid({ items }: { items: StudentSubjectCardItem[]
         </Card>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((s) => {
+          {filtered.map((s, idx) => {
             const isPractical = s.course_type === "practical";
+            const theoryAccents = [
+              "from-blue-600/80 via-indigo-600/45 to-slate-950/75",
+              "from-cyan-600/80 via-sky-600/45 to-slate-950/75",
+              "from-violet-600/80 via-purple-600/45 to-slate-950/75",
+              "from-indigo-600/80 via-blue-600/45 to-slate-950/75",
+            ];
+            const practicalAccents = [
+              "from-emerald-600/80 via-teal-600/45 to-slate-950/75",
+              "from-teal-600/80 via-cyan-600/45 to-slate-950/75",
+            ];
+            const overlayGrad = isPractical
+              ? practicalAccents[idx % practicalAccents.length]
+              : theoryAccents[idx % theoryAccents.length];
+            const coverImg = isPractical
+              ? "/images/dental-labs-banner.jpg"
+              : "/images/dental-theory-cover.jpg";
+
             return (
               <Link key={s.id} href={`/student/subjects/${s.id}`} className="group block">
                 <Card
                   className={cn(
-                    "relative h-full overflow-hidden transition-all duration-200 group-hover:-translate-y-1.5 group-hover:shadow-xl",
+                    "relative flex h-full flex-col justify-between overflow-hidden p-0 transition-all duration-200 group-hover:-translate-y-1.5 group-hover:shadow-xl",
                     isPractical
-                      ? "border-emerald-200/80 group-hover:border-emerald-400"
-                      : "group-hover:border-brand-300",
+                      ? "border-emerald-200/90 group-hover:border-emerald-400 dark:border-emerald-500/30"
+                      : "border-blue-200/80 group-hover:border-brand-400 dark:border-blue-500/30",
                   )}
                 >
-                  <div
-                    className={cn(
-                      "absolute inset-x-0 top-0 h-1.5 bg-gradient-to-l",
-                      isPractical ? "from-emerald-500 to-teal-600" : "from-blue-600 to-indigo-600",
-                    )}
-                  />
-                  <div className="flex items-start justify-between gap-2 pt-1">
-                    <span
-                      className={cn(
-                        "grid size-11 shrink-0 place-items-center rounded-2xl transition group-hover:text-white",
-                        isPractical
-                          ? "bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600"
-                          : "bg-blue-50 text-blue-600 group-hover:bg-blue-600",
-                      )}
-                    >
-                      {isPractical ? <FlaskConical className="size-5" /> : <BookOpen className="size-5" />}
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <Badge tone={isPractical ? "green" : "brand"}>
-                        {isPractical ? "عملي / عيادة" : "نظري"}
-                      </Badge>
-                      <FavoriteButton
-                        itemType="subject"
-                        itemId={s.id}
-                        initialFavorited={s.isFavorited}
-                        compact
+                  <div>
+                    {/* غلاف مصوّر ملوّن للمادة */}
+                    <div className="relative h-24 w-full overflow-hidden">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={coverImg}
+                        alt=""
+                        className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                       />
+                      <div className={cn("absolute inset-0 bg-gradient-to-t", overlayGrad)} />
+                      <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
+                        <span className="grid size-9 place-items-center rounded-xl bg-white/90 text-slate-900 shadow-sm backdrop-blur">
+                          {isPractical ? <FlaskConical className="size-4.5 text-emerald-600" /> : <BookOpen className="size-4.5 text-blue-600" />}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={cn(
+                              "rounded-full px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow-xs backdrop-blur",
+                              isPractical ? "bg-emerald-500/90" : "bg-brand-600/90",
+                            )}
+                          >
+                            {isPractical ? "عملي / عيادة" : "نظري"}
+                          </span>
+                          <FavoriteButton
+                            itemType="subject"
+                            itemId={s.id}
+                            initialFavorited={s.isFavorited}
+                            compact
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="px-5 pt-4">
+                      <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-brand-700 dark:text-white dark:group-hover:text-brand-300">
+                        {s.name}
+                      </h3>
+                      {s.name_en && (
+                        <p
+                          dir="ltr"
+                          className={cn(
+                            "mt-0.5 text-xs font-bold",
+                            isPractical ? "text-emerald-600 dark:text-emerald-300" : "text-brand-600 dark:text-brand-300",
+                          )}
+                        >
+                          {s.name_en}
+                        </p>
+                      )}
+                      <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{s.teachersText}</p>
                     </div>
                   </div>
-                  <div className="mt-4">
-                    <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-brand-700">
-                      {s.name}
-                    </h3>
-                    {s.name_en && (
-                      <p
-                        dir="ltr"
-                        className={cn(
-                          "text-xs font-bold",
-                          isPractical ? "text-emerald-600" : "text-brand-600",
-                        )}
-                      >
-                        {s.name_en}
-                      </p>
-                    )}
-                  </div>
-                  <p className="mt-2 text-xs text-slate-500">{s.teachersText}</p>
-                  <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3.5">
+
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-5 py-3.5 dark:border-slate-800">
                     <div className="flex flex-wrap gap-1.5">
-                      <Badge tone="brand">{s.lectureCount} محاضرة</Badge>
+                      <Badge tone={s.lectureCount > 0 ? "amber" : "brand"}>{s.lectureCount} محاضرة / ملف</Badge>
                       {s.warningLabel ? (
                         <Badge tone={s.warningTone}>{s.warningLabel}</Badge>
                       ) : (
@@ -169,7 +192,7 @@ export function StudentSubjectsGrid({ items }: { items: StudentSubjectCardItem[]
                     <span
                       className={cn(
                         "inline-flex items-center gap-1 text-xs font-bold",
-                        isPractical ? "text-emerald-600" : "text-brand-600",
+                        isPractical ? "text-emerald-600 dark:text-emerald-300" : "text-brand-600 dark:text-brand-300",
                       )}
                     >
                       {isPractical ? "دخول العملي" : "ابدأ المذاكرة"}{" "}
