@@ -32,6 +32,7 @@ interface RepAnnouncementItem {
   id: string;
   title: string;
   body: string;
+  image_url?: string | null;
   created_at: string;
 }
 
@@ -192,6 +193,10 @@ export function RepPortalClient({
                   className="input resize-none"
                 />
               </div>
+              <div>
+                <label className="label">صورة مرفقة بالتبليغ (اختياري)</label>
+                <input name="image" type="file" accept="image/*" className="input py-2 text-xs" />
+              </div>
               <Button type="submit" disabled={isPending} className="w-full">
                 <Send className="size-4" /> نشر التبليغ للمرحلة
               </Button>
@@ -212,6 +217,12 @@ export function RepPortalClient({
                       <Badge tone="amber">{stageName}</Badge>
                     </div>
                     <p className="mt-1.5 text-sm leading-6 text-slate-600 dark:text-slate-300">{a.body}</p>
+                    {a.image_url && (
+                      <div className="mt-2.5 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={a.image_url} alt={a.title} className="max-h-52 w-full object-cover" />
+                      </div>
+                    )}
                     <p className="mt-2 text-[11px] text-slate-400">
                       {new Date(a.created_at).toLocaleString("ar-IQ")}
                     </p>

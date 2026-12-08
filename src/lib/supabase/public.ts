@@ -4,7 +4,7 @@ import { demoSchedule, demoStages, demoSubjects, isDemoAvailable } from "@/lib/d
 import type { CollegeScheduleItem, Stage, Subject } from "@/lib/types";
 
 export interface PublicLandingData {
-  stats: { students: number; teachers: number; subjects: number; lectures: number };
+  stats: { students: number; studying_now: number; teachers: number; subjects: number; lectures: number };
   stages: Stage[];
   subjects: Subject[];
   stage2Schedule: CollegeScheduleItem[];
@@ -14,7 +14,7 @@ export const getPublicLandingData = unstable_cache(
   async (): Promise<PublicLandingData> => {
     if (isDemoAvailable()) {
       return {
-        stats: { students: 320, teachers: 18, subjects: demoSubjects.length, lectures: 42 },
+        stats: { students: 320, studying_now: 24, teachers: 18, subjects: demoSubjects.length, lectures: 42 },
         stages: demoStages,
         subjects: demoSubjects.map((s) => ({ ...s, lecture_count: s.lectureCount })),
         stage2Schedule: demoSchedule.map((s, i) => ({
@@ -71,6 +71,7 @@ export const getPublicLandingData = unstable_cache(
     return {
       stats: {
         students: Number(s.students ?? 0),
+        studying_now: Number(s.studying_now ?? 0),
         teachers: Number(s.teachers ?? 0),
         subjects: Number(s.subjects ?? enrichedSubjects.length ?? 69),
         lectures: Number(s.lectures ?? 0),
@@ -80,6 +81,6 @@ export const getPublicLandingData = unstable_cache(
       stage2Schedule: (scheduleData ?? []) as CollegeScheduleItem[],
     };
   },
-  ["public-landing-data-v5"],
+  ["public-landing-data-v6"],
   { revalidate: 30 },
 );

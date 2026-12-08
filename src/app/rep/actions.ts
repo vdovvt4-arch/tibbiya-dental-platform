@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createAdminClient, uploadAnnouncementImage } from "@/lib/supabase/admin";
 
 async function requireStageRep() {
   const ctx = await requireUser("student");
@@ -28,12 +28,16 @@ export async function repCreateAnnouncement(
     const admin = createAdminClient();
     if (!admin) return { error: "تعذر الاتصال بالخادم" };
 
+    const imageFile = formData.get("image") as File | null;
+    const imageUrl = await uploadAnnouncementImage(imageFile, "rep");
+
     const { error } = await admin.from("announcements").insert({
       author_id: profile.id,
       subject_id: null,
       stage_id: profile.stage_id,
       title,
       body,
+      image_url: imageUrl,
     });
     if (error) return { error: error.message };
 

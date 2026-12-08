@@ -16,7 +16,7 @@ import {
   Star,
 } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { ensureStudentStageEnrollments } from "@/lib/supabase/admin";
+import { ensureStudentStageEnrollments, touchStudyPresence } from "@/lib/supabase/admin";
 import { getAbsenceThresholds, getAbsenceWarning } from "@/lib/absence";
 import { accountStatusMeta, doctorBadgeMeta } from "@/lib/college";
 import { AppShell } from "@/components/app-shell";
@@ -191,6 +191,7 @@ export default async function StudentHome() {
   await ensureStudentStageEnrollments(profile.id, subjects, enrolledSet);
 
   const [
+    _presence,
     { data: stage },
     { data: stageScheduleRows },
     { data: lectures },
@@ -203,6 +204,7 @@ export default async function StudentHome() {
     { data: doctorNotes },
     { data: doctorTasks },
   ] = await Promise.all([
+    touchStudyPresence(profile.id),
     supabase.from("stages").select("name").eq("id", profile.stage_id!).single(),
     supabase
       .from("college_schedules")
@@ -217,7 +219,7 @@ export default async function StudentHome() {
     supabase.from("grade_items").select("id", { count: "exact", head: true }).eq("published", true),
     supabase
       .from("announcements")
-      .select("id, title, body, stage_id, subject_id, created_at, subjects(name)")
+      .select("id, title, body, image_url, stage_id, subject_id, created_at, subjects(name)")
       .order("created_at", { ascending: false })
       .limit(10),
     getAbsenceThresholds(supabase),
@@ -285,6 +287,7 @@ export default async function StudentHome() {
     id: string;
     title: string;
     body: string;
+    image_url?: string | null;
     stage_id: number | null;
     subject_id: string | null;
     created_at: string;
@@ -467,7 +470,13 @@ export default async function StudentHome() {
                     {a.subjects ? a.subjects.name : "العمادة"}
                   </Badge>
                 </div>
-                <p className="mt-2 line-clamp-2 text-sm text-slate-600">{a.body}</p>
+                <p className="mt-2 whitespace-pre-line text-sm text-slate-600 dark:text-slate-300">{a.body}</p>
+                {a.image_url && (
+                  <div className="mt-3 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={a.image_url} alt={a.title} className="max-h-56 w-full object-cover" />
+                  </div>
+                )}
                 <p className="mt-2 text-xs text-slate-400">
                   {new Date(a.created_at).toLocaleDateString("ar-IQ")}
                 </p>

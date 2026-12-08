@@ -33,3 +33,41 @@ export async function ensureStudentStageEnrollments(
 
   return !error;
 }
+
+/** تحديث وقت آخر نشاط دراسي للطالب لحساب عدد الطلاب الدارسين الآن */
+export async function touchStudyPresence(userId: string) {
+  const admin = createAdminClient();
+  if (!admin) return;
+  await admin
+    .from("profiles")
+    .update({ last_seen_at: new Date().toISOString() })
+    .eq("id", userId);
+}
+
+/** رفع صورة مرفقة بتبليغ العمادة أو ممثل المرحلة وإرجاع رابطها العام */
+export async function uploadAnnouncementImage(
+  file: File | null,
+  prefix: "dean" | "rep",
+): Promise<string | null> {
+  if (!file || file.size <= 0) return null;
+  if (!file.type.startsWith("image/")) return null;
+
+  const admin = createAdminClient();
+  if (!admin) return null;
+
+  const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+  const path = `${prefix}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
+  const buffer = Buffer.from(await file.arrayBuffer());
+
+  const { error } = await admin.storage
+    .from("announcements")
+    .upload(path, buffer, {
+      contentType: file.type,
+      upsert: false,
+    });
+
+  if (error) return null;
+
+  const { data } = admin.storage.from("announcements").getPublicUrl(path);
+  return data.publicUrl ?? null;
+}

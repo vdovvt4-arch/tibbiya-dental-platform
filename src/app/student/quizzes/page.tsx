@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth";
 import { AppShell, PageTitle } from "@/components/app-shell";
+import { touchStudyPresence } from "@/lib/supabase/admin";
 import { dentalQuizQuestions } from "@/lib/demo";
 import { QuizClient } from "./quiz-client";
 import type { DuelRoom, LeaderboardEntry, QuizQuestion } from "./types";
@@ -17,6 +18,7 @@ export default async function StudentQuizzesPage() {
   let duelsEnabled = false;
 
   if (!isDemo) {
+    void touchStudyPresence(profile.id);
     const [{ data: qRows, error: qErr }, { data: dRows }, { data: statRows }] = await Promise.all([
       supabase
         .from("quiz_questions")

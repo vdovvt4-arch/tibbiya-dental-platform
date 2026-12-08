@@ -109,6 +109,15 @@ export default async function HomePage() {
                   <Sparkles className="size-3.5" />
                   {site.college} · {site.university}
                 </span>
+                <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50/90 px-3 py-1 text-xs font-bold text-emerald-700 shadow-2xs dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
+                  <span className="relative flex size-2">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                    <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
+                  </span>
+                  {stats.studying_now > 0
+                    ? `${stats.studying_now} طالب يدرسون الآن`
+                    : `${stats.students} طالب يدرسون بالمنصة`}
+                </span>
                 <FrdBadge className="rounded-full border border-brand-100 bg-white px-3 py-1 shadow-2xs dark:border-slate-700 dark:bg-slate-900" />
               </div>
 
@@ -140,10 +149,31 @@ export default async function HomePage() {
               {/* عداد المنصة الحي بألوان متدرجة */}
               <div className="mt-9 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {[
-                  { label: "طالب مسجّل", value: stats.students, accent: "text-blue-600 dark:text-blue-300", box: "border-blue-200/80 bg-gradient-to-br from-white to-blue-50 dark:border-blue-500/30 dark:from-[#0f1d3d] dark:to-[#11244d]" },
-                  { label: "أستاذ موثّق", value: stats.teachers, accent: "text-emerald-600 dark:text-emerald-300", box: "border-emerald-200/80 bg-gradient-to-br from-white to-emerald-50 dark:border-emerald-500/30 dark:from-[#0f1d3d] dark:to-[#0d2828]" },
-                  { label: "مادة دراسية", value: stats.subjects, accent: "text-violet-600 dark:text-violet-300", box: "border-violet-200/80 bg-gradient-to-br from-white to-violet-50 dark:border-violet-500/30 dark:from-[#0f1d3d] dark:to-[#1d1942]" },
-                  { label: "محاضرة منشورة", value: stats.lectures, accent: "text-amber-600 dark:text-amber-300", box: "border-amber-200/80 bg-gradient-to-br from-white to-amber-50 dark:border-amber-500/30 dark:from-[#0f1d3d] dark:to-[#271d10]" },
+                  {
+                    label: "طالب يدرس بالمنصة",
+                    value: stats.students,
+                    sub: stats.studying_now > 0 ? `${stats.studying_now} نشط الآن` : undefined,
+                    accent: "text-blue-600 dark:text-blue-300",
+                    box: "border-blue-200/80 bg-gradient-to-br from-white to-blue-50 dark:border-blue-500/30 dark:from-[#0f1d3d] dark:to-[#11244d]",
+                  },
+                  {
+                    label: "أستاذ موثّق",
+                    value: stats.teachers,
+                    accent: "text-emerald-600 dark:text-emerald-300",
+                    box: "border-emerald-200/80 bg-gradient-to-br from-white to-emerald-50 dark:border-emerald-500/30 dark:from-[#0f1d3d] dark:to-[#0d2828]",
+                  },
+                  {
+                    label: "مادة دراسية",
+                    value: stats.subjects,
+                    accent: "text-violet-600 dark:text-violet-300",
+                    box: "border-violet-200/80 bg-gradient-to-br from-white to-violet-50 dark:border-violet-500/30 dark:from-[#0f1d3d] dark:to-[#1d1942]",
+                  },
+                  {
+                    label: "محاضرة منشورة",
+                    value: stats.lectures,
+                    accent: "text-amber-600 dark:text-amber-300",
+                    box: "border-amber-200/80 bg-gradient-to-br from-white to-amber-50 dark:border-amber-500/30 dark:from-[#0f1d3d] dark:to-[#271d10]",
+                  },
                 ].map((item) => (
                   <div
                     key={item.label}
@@ -151,6 +181,9 @@ export default async function HomePage() {
                   >
                     <p className={`text-2xl font-black ${item.accent}`}>{item.value}</p>
                     <p className="mt-0.5 text-xs font-medium text-slate-600 dark:text-slate-300">{item.label}</p>
+                    {item.sub && (
+                      <p className="mt-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-300">● {item.sub}</p>
+                    )}
                   </div>
                 ))}
               </div>

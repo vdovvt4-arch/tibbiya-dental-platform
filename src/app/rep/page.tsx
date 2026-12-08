@@ -60,7 +60,7 @@ export default async function StageRepPage() {
           .order("name"),
         db
           .from("announcements")
-          .select("id, title, body, created_at")
+          .select("id, title, body, image_url, created_at")
           .eq("author_id", profile.id)
           .eq("stage_id", profile.stage_id)
           .is("subject_id", null)

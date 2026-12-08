@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
+import { uploadAnnouncementImage } from "@/lib/supabase/admin";
 
 const schema = z.object({
   title: z.string().trim().min(2).max(160),
@@ -20,12 +21,16 @@ export async function adminCreateAnnouncement(formData: FormData) {
   });
   if (!parsed.success) return;
 
+  const imageFile = formData.get("image") as File | null;
+  const imageUrl = await uploadAnnouncementImage(imageFile, "dean");
+
   await supabase.from("announcements").insert({
     author_id: profile.id,
     subject_id: null,
     stage_id: parsed.data.stage_id,
     title: parsed.data.title,
     body: parsed.data.body,
+    image_url: imageUrl,
   });
 
   revalidatePath("/admin/announcements");

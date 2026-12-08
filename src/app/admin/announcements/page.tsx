@@ -28,7 +28,7 @@ export default async function AdminAnnouncementsPage() {
         supabase.from("stages").select("id, name").order("id"),
         supabase
           .from("announcements")
-          .select("id, title, body, stage_id, subject_id, created_at, stages(name), subjects(name), profiles:author_id(full_name)")
+          .select("id, title, body, image_url, stage_id, subject_id, created_at, stages(name), subjects(name), profiles:author_id(full_name)")
           .order("created_at", { ascending: false })
           .limit(40),
       ]);
@@ -37,6 +37,7 @@ export default async function AdminAnnouncementsPage() {
     id: string;
     title: string;
     body: string;
+    image_url?: string | null;
     stage_id: number | null;
     subject_id: string | null;
     created_at: string;
@@ -77,6 +78,10 @@ export default async function AdminAnnouncementsPage() {
             <div>
               <label className="label">نص التبليغ</label>
               <textarea name="body" required minLength={3} rows={5} placeholder="اكتب نص الإعلان الرسمي..." className="input" />
+            </div>
+            <div>
+              <label className="label">صورة مرفقة بالتبليغ (اختياري)</label>
+              <input name="image" type="file" accept="image/*" className="input py-2 text-xs" />
             </div>
             <Button type="submit" className="w-full">نشر وإرسال إشعارات</Button>
           </form>
@@ -121,7 +126,13 @@ export default async function AdminAnnouncementsPage() {
                     </Button>
                   </form>
                 </div>
-                <p className="mt-3 whitespace-pre-line text-sm leading-7 text-slate-700">{a.body}</p>
+                <p className="mt-3 whitespace-pre-line text-sm leading-7 text-slate-700 dark:text-slate-300">{a.body}</p>
+                {a.image_url && (
+                  <div className="mt-3 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={a.image_url} alt={a.title} className="max-h-64 w-full object-cover" />
+                  </div>
+                )}
               </Card>
             ))
           )}
