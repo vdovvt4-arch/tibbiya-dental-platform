@@ -221,7 +221,7 @@ export default async function StudentHome() {
     supabase.from("grade_items").select("id", { count: "exact", head: true }).eq("published", true),
     supabase
       .from("announcements")
-      .select("id, title, body, image_url, stage_id, subject_id, created_at, subjects(name)")
+      .select("id, title, body, image_url, stage_id, subject_id, created_at, subjects(name), profiles:author_id(role, is_stage_rep)")
       .order("created_at", { ascending: false })
       .limit(10),
     getAbsenceThresholds(supabase),
@@ -302,6 +302,7 @@ export default async function StudentHome() {
     subject_id: string | null;
     created_at: string;
     subjects: { name: string } | null;
+    profiles?: { role: string | null; is_stage_rep?: boolean | null } | null;
   };
   const visibleAnnouncements = ((announcements ?? []) as unknown as AnnRow[])
     .filter((a) => !a.stage_id || a.stage_id === profile.stage_id)
@@ -477,9 +478,9 @@ export default async function StudentHome() {
             {visibleAnnouncements.map((a) => (
               <Card key={a.id} className="p-5">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-bold text-slate-900">{a.title}</h3>
-                  <Badge tone={a.subjects ? "brand" : "green"}>
-                    {a.subjects ? a.subjects.name : "العمادة"}
+                  <h3 className="font-bold text-slate-900 dark:text-white">{a.title}</h3>
+                  <Badge tone={a.subjects ? "brand" : a.profiles?.is_stage_rep ? "amber" : "green"}>
+                    {a.subjects ? a.subjects.name : a.profiles?.is_stage_rep ? "ممثل المرحلة" : "العمادة"}
                   </Badge>
                 </div>
                 <p className="mt-2 whitespace-pre-line text-sm text-slate-600 dark:text-slate-300">{a.body}</p>
