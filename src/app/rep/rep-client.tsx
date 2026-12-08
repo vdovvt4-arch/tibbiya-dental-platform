@@ -5,8 +5,10 @@ import { useRouter } from "next/navigation";
 import {
   Bell,
   BookOpen,
+  CalendarClock,
   Check,
   MessageSquare,
+  Plus,
   Send,
   Trash2,
   Upload,
@@ -14,6 +16,7 @@ import {
 import { Badge, Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { createStageExamAction, deleteStageExamAction } from "@/app/exams/actions";
 import {
   repCreateAnnouncement,
   repDeleteAnnouncement,
@@ -54,21 +57,34 @@ interface RepThreadMessage {
   student_section: string | null;
 }
 
+interface RepExamItem {
+  id: string;
+  subject_name: string;
+  title: string;
+  exam_type: string;
+  exam_at: string;
+  location: string;
+}
+
 export function RepPortalClient({
+  stageId,
   stageName,
   subjects,
   announcements,
   lectures,
   messages,
+  exams,
 }: {
+  stageId: number;
   stageName: string;
   subjects: StageSubjectItem[];
   announcements: RepAnnouncementItem[];
   lectures: RepLectureItem[];
   messages: RepThreadMessage[];
+  exams: RepExamItem[];
 }) {
   const router = useRouter();
-  const [tab, setTab] = useState<"announcements" | "lectures" | "messages">("announcements");
+  const [tab, setTab] = useState<"announcements" | "lectures" | "exams" | "messages">("announcements");
   const [isPending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -137,6 +153,7 @@ export function RepPortalClient({
           [
             { id: "announcements", label: `تبليغات ${stageName} (${announcements.length})`, icon: Bell },
             { id: "lectures", label: `نشر المحاضرات (${lectures.length})`, icon: BookOpen },
+            { id: "exams", label: `عدّاد الامتحانات (${exams.length})`, icon: CalendarClock },
             { id: "messages", label: `رسائل الطلبة (${threads.length})`, icon: MessageSquare },
           ] as const
         ).map(({ id, label, icon: Icon }) => (
@@ -316,6 +333,99 @@ export function RepPortalClient({
                       title="حذف المحاضرة"
                       className="cursor-pointer rounded-xl p-2 text-slate-400 transition hover:bg-red-50 hover:text-red-600"
                     >
+                      <Trash2 className="size-4" />
+                    </button>
+                  </form>
+                </Card>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* 2.5 عداد الامتحانات والكوزات */}
+      {tab === "exams" && (
+        <div className="grid gap-6 lg:grid-cols-5">
+          <Card className="space-y-4 lg:col-span-2">
+            <h3 className="flex items-center gap-2 text-lg font-extrabold text-slate-900 dark:text-white">
+              <CalendarClock className="size-5 text-rose-500" />
+              إضافة موعد امتحان أو كوز لـ {stageName}
+            </h3>
+            <form
+              action={(fd) => {
+                setFeedback(null);
+                startTransition(async () => {
+                  const res = await createStageExamAction(fd);
+                  if (res.error) alert(res.error);
+                  else {
+                    setFeedback(`تمت إضافة موعد الامتحان لـ ${stageName} ✓`);
+                    router.refresh();
+                  }
+                });
+              }}
+              className="space-y-3"
+            >
+              <input type="hidden" name="stage_id" value={stageId} />
+              <div>
+                <label className="label">المادة</label>
+                <select name="subject_name" required className="input">
+                  {subjects.map((s) => (
+                    <option key={s.id} value={s.name}>{s.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="label">عنوان الامتحان</label>
+                  <input name="title" required placeholder="كوز الأسبوع 4" className="input" />
+                </div>
+                <div>
+                  <label className="label">النوع</label>
+                  <select name="exam_type" className="input">
+                    <option value="quiz">كوز</option>
+                    <option value="midterm">فصلي / مد</option>
+                    <option value="practical">عملي</option>
+                    <option value="final">نهائي</option>
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="label">التاريخ والوقت</label>
+                  <input name="exam_at" type="datetime-local" required className="input" />
+                </div>
+                <div>
+                  <label className="label">القاعة</label>
+                  <input name="location" placeholder="قاعة 4" className="input" />
+                </div>
+              </div>
+              <Button type="submit" disabled={isPending} className="w-full">
+                <Plus className="size-4" /> نشر العدّاد للمرحلة
+              </Button>
+            </form>
+          </Card>
+
+          <div className="space-y-3 lg:col-span-3">
+            {exams.length === 0 ? (
+              <Card className="py-12 text-center text-sm text-slate-500">
+                لا توجد مواعيد امتحانات مجدولة حالياً لـ {stageName}.
+              </Card>
+            ) : (
+              exams.map((ex) => (
+                <Card key={ex.id} className="flex items-center justify-between gap-3">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h4 className="font-bold text-slate-900 dark:text-white">{ex.title}</h4>
+                      <Badge tone="brand">{ex.subject_name}</Badge>
+                      {ex.location && <Badge tone="slate">{ex.location}</Badge>}
+                    </div>
+                    <p className="mt-1 text-xs text-slate-500">
+                      {new Date(ex.exam_at).toLocaleString("ar-IQ")}
+                    </p>
+                  </div>
+                  <form action={deleteStageExamAction}>
+                    <input type="hidden" name="id" value={ex.id} />
+                    <button type="submit" className="cursor-pointer rounded-xl p-2 text-slate-400 hover:bg-red-50 hover:text-red-600">
                       <Trash2 className="size-4" />
                     </button>
                   </form>

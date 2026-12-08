@@ -22,6 +22,7 @@ import { accountStatusMeta, doctorBadgeMeta } from "@/lib/college";
 import { AppShell } from "@/components/app-shell";
 import { StudentSubjectsGrid, type StudentSubjectCardItem } from "@/components/student-subjects-grid";
 import { TimetableBoard } from "@/components/timetable-board";
+import { ExamCountdown, type StageExamItem } from "@/components/exam-countdown";
 import { Card, StatCard, Badge } from "@/components/ui/card";
 import { buttonClass } from "@/components/ui/button";
 import {
@@ -203,6 +204,7 @@ export default async function StudentHome() {
     { data: favorites },
     { data: doctorNotes },
     { data: doctorTasks },
+    { data: stageExamRows },
   ] = await Promise.all([
     touchStudyPresence(profile.id),
     supabase.from("stages").select("name").eq("id", profile.stage_id!).single(),
@@ -240,9 +242,17 @@ export default async function StudentHome() {
       .select("id, subject_id, title, due_date, subjects(name)")
       .order("created_at", { ascending: false })
       .limit(6),
+    supabase
+      .from("stage_exams")
+      .select("id, stage_id, subject_name, title, exam_type, exam_at, location, notes")
+      .eq("stage_id", profile.stage_id ?? 2)
+      .gte("exam_at", new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString())
+      .order("exam_at", { ascending: true })
+      .limit(6),
   ]);
 
   const stageSchedule = (stageScheduleRows ?? []) as CollegeScheduleItem[];
+  const upcomingExams = (stageExamRows ?? []) as StageExamItem[];
 
   const favSubIds = new Set((favorites ?? []).map((f) => f.subject_id).filter(Boolean));
   const lectureCountBySubject = new Map<string, number>();
@@ -392,6 +402,8 @@ export default async function StudentHome() {
         />
         <StatCard tone="violet" label="تقييمات الدرجات" value={publishedGradesCount ?? 0} icon={<ChartColumn className="size-6" />} />
       </div>
+
+      <ExamCountdown exams={upcomingExams} />
 
       {/* تخصيصات وتكليفات الأساتذة إن وجدت */}
       {(notesList.length > 0 || tasksList.length > 0) && (

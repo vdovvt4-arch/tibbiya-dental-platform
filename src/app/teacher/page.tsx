@@ -91,6 +91,7 @@ export default async function TeacherHome() {
     { href: "/teacher/attendance", label: "الحضور بالـ QR", desc: "جلسات حضور ذكية مباشرة", icon: QrCode, tone: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300" },
     { href: "/teacher/grades", label: "الدرجات والتقييم", desc: "تحديث السعي والامتحانات", icon: ChartColumn, tone: "bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300" },
     { href: "/teacher/students", label: "تخصيصات الطلاب", desc: "بونص، أوسمة، مهام وأعذار", icon: Sparkles, tone: "bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300" },
+    { href: "/teacher/quizzes", label: "بنك الأسئلة والامتحانات", desc: "إضافة أسئلة ومواعيد الكوزات", icon: CalendarCheck, tone: "bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300" },
   ];
 
   return (
@@ -148,7 +149,7 @@ export default async function TeacherHome() {
       </div>
 
       {/* شريط الوصول السريع */}
-      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
         {quickTools.map(({ href, label, desc, icon: Icon, tone }) => (
           <Link key={href} href={href} className="group block">
             <Card className="h-full p-4 transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md dark:hover:border-brand-500/40">

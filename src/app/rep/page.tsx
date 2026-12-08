@@ -42,9 +42,10 @@ export default async function StageRepPage() {
   const admin = createAdminClient();
   const db = admin ?? supabase;
 
-  const [{ data: stageRow }, { data: subjectRows }, { data: annRows }, { data: lecRows }, { data: msgRows }] = isDemo
+  const [{ data: stageRow }, { data: subjectRows }, { data: annRows }, { data: lecRows }, { data: msgRows }, { data: examRows }] = isDemo
     ? [
         { data: { name: `المرحلة ${profile.stage_id}` } },
+        { data: [] },
         { data: [] },
         { data: [] },
         { data: [] },
@@ -75,6 +76,11 @@ export default async function StageRepPage() {
           .select("id, student_id, sender_id, body, created_at")
           .eq("stage_id", profile.stage_id)
           .order("created_at", { ascending: true }),
+        db
+          .from("stage_exams")
+          .select("id, stage_id, subject_name, title, exam_type, exam_at, location")
+          .eq("stage_id", profile.stage_id)
+          .order("exam_at", { ascending: true }),
       ]);
 
   const studentIds = Array.from(new Set((msgRows ?? []).map((m) => m.student_id)));
@@ -122,11 +128,13 @@ export default async function StageRepPage() {
       </PageTitle>
 
       <RepPortalClient
+        stageId={profile.stage_id}
         stageName={stageName}
         subjects={(subjectRows ?? []) as { id: string; name: string; course_type?: "theory" | "practical" }[]}
         announcements={annRows ?? []}
         lectures={formattedLectures}
         messages={formattedMessages}
+        exams={(examRows ?? []) as { id: string; subject_name: string; title: string; exam_type: string; exam_at: string; location: string }[]}
       />
     </AppShell>
   );
