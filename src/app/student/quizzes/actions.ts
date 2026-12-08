@@ -358,27 +358,50 @@ export async function submitDuelAnswerAction(input: {
     trophiesAwarded = true;
   }
 
-  await admin
-    .from("quiz_duels")
-    .update({
-      host_score: hostStats.score,
-      guest_score: guestStats.score,
-      host_correct: hostStats.correct,
-      guest_correct: guestStats.correct,
-      host_time_ms: hostStats.timeMs,
-      guest_time_ms: guestStats.timeMs,
-      host_finished: hostStats.finished,
-      guest_finished: guestStats.finished,
-      status: nextStatus,
-      winner_id: winnerId,
-      is_draw: isDraw,
-      trophies_awarded: trophiesAwarded,
-      finished_at: bothFinished ? new Date().toISOString() : duel.finished_at,
-    })
-    .eq("id", duel.id);
+  let shouldAwardTrophies = false;
+  if (bothFinished && !duel.trophies_awarded) {
+    const { data: claimed } = await admin
+      .from("quiz_duels")
+      .update({
+        host_score: hostStats.score,
+        guest_score: guestStats.score,
+        host_correct: hostStats.correct,
+        guest_correct: guestStats.correct,
+        host_time_ms: hostStats.timeMs,
+        guest_time_ms: guestStats.timeMs,
+        host_finished: hostStats.finished,
+        guest_finished: guestStats.finished,
+        status: nextStatus,
+        winner_id: winnerId,
+        is_draw: isDraw,
+        trophies_awarded: true,
+        finished_at: new Date().toISOString(),
+      })
+      .eq("id", duel.id)
+      .eq("trophies_awarded", false)
+      .select("id")
+      .maybeSingle();
 
-  // تحديث الكؤوس والإحصائيات عند اكتمال التحدي لأول مرة
-  if (bothFinished && !duel.trophies_awarded && duel.guest_id) {
+    shouldAwardTrophies = Boolean(claimed);
+  } else {
+    await admin
+      .from("quiz_duels")
+      .update({
+        host_score: hostStats.score,
+        guest_score: guestStats.score,
+        host_correct: hostStats.correct,
+        guest_correct: guestStats.correct,
+        host_time_ms: hostStats.timeMs,
+        guest_time_ms: guestStats.timeMs,
+        host_finished: hostStats.finished,
+        guest_finished: guestStats.finished,
+        status: nextStatus,
+      })
+      .eq("id", duel.id);
+  }
+
+  // تحديث الكؤوس والإحصائيات مرة واحدة فقط بشكل ذري عند اكتمال التحدي
+  if (shouldAwardTrophies && duel.guest_id) {
     await Promise.all([
       updatePlayerTrophyStats(admin, {
         playerId: duel.host_id,

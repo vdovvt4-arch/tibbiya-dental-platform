@@ -172,6 +172,15 @@ export function QuizClient({
     };
   }, [activeDuel?.id, activeDuel?.status, refreshDuel]);
 
+  // تحديث الغرف المفتوحة في الردهة تلقائياً كل 5 ثوانٍ
+  useEffect(() => {
+    if (activeDuel || botMatch || tab !== "arena" || !duelsEnabled) return;
+    const lobbyTimer = setInterval(() => {
+      router.refresh();
+    }, 5000);
+    return () => clearInterval(lobbyTimer);
+  }, [activeDuel, botMatch, tab, duelsEnabled, router]);
+
   // تشغيل مؤقت السؤال عند بداية كل سؤال في التحدي الحقيقي أو الفوري
   const isPlayingLiveDuel =
     Boolean(activeDuel && activeDuel.status === "active") &&
@@ -234,6 +243,8 @@ export function QuizClient({
         });
 
         setTimeout(() => {
+          questionStartRef.current = Date.now();
+          setTimeLeftMs((activeDuel.seconds_per_question ?? 15) * 1000);
           setDuelPicked(null);
           setDuelFeedback(null);
           setDuelIndex((prev) => prev + 1);
@@ -263,6 +274,8 @@ export function QuizClient({
       setBotFeedback({ correct: isCorrect, points: pts, ms: elapsed });
 
       setTimeout(() => {
+        questionStartRef.current = Date.now();
+        setTimeLeftMs((botMatch.secondsPerQuestion ?? 15) * 1000);
         setBotPicked(null);
         setBotFeedback(null);
         setBotMatch((prev) => {
@@ -289,12 +302,26 @@ export function QuizClient({
   // انتهاء وقت السؤال تلقائياً
   useEffect(() => {
     if (timeLeftMs > 0) return;
+    const totalMs = (isPlayingLiveDuel
+      ? (activeDuel?.seconds_per_question ?? 15)
+      : (botMatch?.secondsPerQuestion ?? 15)) * 1000;
+    if (Date.now() - questionStartRef.current < totalMs - 150) return;
     if (isPlayingLiveDuel && duelPicked === null) {
       handleDuelAnswer(-1);
     } else if (isPlayingBotMatch && botPicked === null) {
       handleBotAnswer(-1);
     }
-  }, [timeLeftMs, isPlayingLiveDuel, isPlayingBotMatch, duelPicked, botPicked, handleDuelAnswer, handleBotAnswer]);
+  }, [
+    timeLeftMs,
+    isPlayingLiveDuel,
+    isPlayingBotMatch,
+    duelPicked,
+    botPicked,
+    activeDuel?.seconds_per_question,
+    botMatch?.secondsPerQuestion,
+    handleDuelAnswer,
+    handleBotAnswer,
+  ]);
 
   function handleCreateDuel() {
     setArenaError(null);
