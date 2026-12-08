@@ -86,10 +86,10 @@ export interface NavEntry {
   bottom?: boolean;
 }
 
-function getRoleNavItems(role: UserRole, lang: Lang): NavEntry[] {
+function getRoleNavItems(role: UserRole, lang: Lang, isStageRep = false): NavEntry[] {
   const t = dict[lang].nav;
   if (role === "student") {
-    return [
+    const base: NavEntry[] = [
       { href: "/student", label: t.home, shortLabel: t.home, icon: "dashboard", group: "main", bottom: true },
       { href: "/student#subjects", label: t.mySubjects, shortLabel: t.mySubjectsShort, icon: "subjects", group: "main", bottom: true },
       { href: "/favorites", label: t.favorites, shortLabel: t.favorites, icon: "star", group: "main" },
@@ -98,8 +98,19 @@ function getRoleNavItems(role: UserRole, lang: Lang): NavEntry[] {
       { href: "/student/grades", label: t.grades, shortLabel: t.gradesShort, icon: "grades", group: "main", bottom: true },
       { href: "/student/schedule", label: t.schedule, icon: "schedule", group: "tools" },
       { href: "/student/quizzes", label: t.quizzes, icon: "quizzes", group: "tools" },
+      { href: "/student/rep", label: lang === "en" ? "Stage Rep Chat" : "مراسلة ممثل المرحلة", icon: "bell", group: "tools" },
       { href: "/settings", label: t.settings, icon: "settings", group: "tools" },
     ];
+    if (isStageRep) {
+      base.splice(1, 0, {
+        href: "/rep",
+        label: lang === "en" ? "Stage Rep Panel" : "لوحة ممثل المرحلة 🎖️",
+        shortLabel: "الممثل",
+        icon: "graduation",
+        group: "main",
+      });
+    }
+    return base;
   }
   if (role === "teacher") {
     return [
@@ -136,10 +147,18 @@ function isLinkActive(pathname: string, href: string) {
   return pathname === clean || pathname.startsWith(clean + "/");
 }
 
-export function DesktopSidebar({ role, lang }: { role: UserRole; lang: Lang }) {
+export function DesktopSidebar({
+  role,
+  lang,
+  isStageRep = false,
+}: {
+  role: UserRole;
+  lang: Lang;
+  isStageRep?: boolean;
+}) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
-  const items = getRoleNavItems(role, lang);
+  const items = getRoleNavItems(role, lang, isStageRep);
   const mainItems = items.filter((i) => i.group === "main");
   const toolItems = items.filter((i) => i.group === "tools");
   const groups = dict[lang].navGroups;
@@ -228,7 +247,7 @@ export function MobileDrawerButton({
   const [open, setOpen] = useState(false);
   const [pendingLang, startTransition] = useTransition();
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
-  const items = getRoleNavItems(profile.role, lang);
+  const items = getRoleNavItems(profile.role, lang, Boolean(profile.is_stage_rep));
   const mainItems = items.filter((i) => i.group === "main");
   const toolItems = items.filter((i) => i.group === "tools");
   const initials = (profile.full_name ?? "؟").trim().charAt(0);

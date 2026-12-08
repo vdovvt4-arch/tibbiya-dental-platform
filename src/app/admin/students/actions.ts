@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 const updateSchema = z.object({
   student_id: z.uuid(),
@@ -74,5 +75,44 @@ export async function adminSendStudentNotice(
 
   if (error) return { error: error.message };
   revalidatePath("/admin/students");
+  return { ok: true };
+}
+
+export async function adminToggleStageRep(
+  formData: FormData,
+): Promise<{ ok?: boolean; error?: string }> {
+  const { isDemo } = await requireUser("admin");
+  if (isDemo) return { ok: true };
+
+  const studentId = String(formData.get("student_id") ?? "").trim();
+  const nextRep = String(formData.get("is_stage_rep") ?? "") === "true";
+  if (!studentId) return { error: "معرّف الطالب مفقود" };
+
+  const admin = createAdminClient();
+  if (!admin) return { error: "تعذر الاتصال بصلاحية الخادم" };
+
+  const { data: st, error: updErr } = await admin
+    .from("profiles")
+    .update({ is_stage_rep: nextRep })
+    .eq("id", studentId)
+    .eq("role", "student")
+    .select("id, stage_id")
+    .single();
+
+  if (updErr) return { error: updErr.message };
+
+  if (st && nextRep) {
+    await admin.from("notifications").insert({
+      user_id: st.id,
+      title: "تم تعيينك ممثل مرحلة 🎖️",
+      body: `اختارتك العمادة ممثلاً للمرحلة ${st.stage_id ?? ""}. يمكنك الآن نشر التبليغات والمحاضرات لمرحلتك ومراسلة الطلبة.`,
+      link: "/rep",
+    });
+  }
+
+  revalidatePath("/admin/students");
+  revalidatePath("/admin");
+  revalidatePath("/student");
+  revalidatePath("/rep");
   return { ok: true };
 }

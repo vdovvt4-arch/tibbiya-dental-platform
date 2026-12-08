@@ -2,12 +2,12 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, Check, Search, ShieldAlert, Sliders } from "lucide-react";
+import { Award, Bell, Check, Search, ShieldAlert, Sliders } from "lucide-react";
 import { Badge, Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { accountStatusMeta } from "@/lib/college";
 import type { AccountStatus, Stage } from "@/lib/types";
-import { adminSendStudentNotice, adminUpdateStudent } from "./actions";
+import { adminSendStudentNotice, adminToggleStageRep, adminUpdateStudent } from "./actions";
 
 export interface AdminStudentItem {
   id: string;
@@ -18,6 +18,7 @@ export interface AdminStudentItem {
   section: string | null;
   account_status: AccountStatus;
   dean_note: string | null;
+  is_stage_rep?: boolean;
   absent_count: number;
 }
 
@@ -82,6 +83,22 @@ export function AdminStudentsManager({
     });
   }
 
+  function handleToggleRep(studentId: string, nextRep: boolean) {
+    setFeedback(null);
+    const fd = new FormData();
+    fd.set("student_id", studentId);
+    fd.set("is_stage_rep", String(nextRep));
+    startTransition(async () => {
+      const res = await adminToggleStageRep(fd);
+      if (res.error) {
+        alert(res.error);
+      } else {
+        setFeedback(nextRep ? "تم تعيين الطالب ممثلاً لمرحلته بنجاح ✓" : "تم إلغاء صفة ممثل المرحلة ✓");
+        router.refresh();
+      }
+    });
+  }
+
   return (
     <div className="space-y-6">
       <Card className="flex flex-wrap items-center gap-3 p-4">
@@ -130,8 +147,9 @@ export function AdminStudentsManager({
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-base font-bold text-slate-900">{st.full_name ?? "طالب"}</h3>
+                      <h3 className="text-base font-bold text-slate-900 dark:text-white">{st.full_name ?? "طالب"}</h3>
                       <Badge tone="brand">{st.stage_id ? stageMap.get(st.stage_id) : "—"}</Badge>
+                      {st.is_stage_rep && <Badge tone="amber">🎖️ ممثل المرحلة</Badge>}
                       {st.section && <Badge tone="slate">شعبة {st.section}</Badge>}
                       <Badge tone={meta.tone}>{meta.label}</Badge>
                       {st.absent_count > 0 && (
@@ -151,6 +169,15 @@ export function AdminStudentsManager({
                   </div>
 
                   <div className="flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      variant={st.is_stage_rep ? "primary" : "white"}
+                      disabled={isPending}
+                      onClick={() => handleToggleRep(st.id, !st.is_stage_rep)}
+                    >
+                      <Award className="size-3.5" />
+                      {st.is_stage_rep ? "إلغاء ممثل المرحلة" : "تعيين ممثل مرحلة"}
+                    </Button>
                     <Button
                       size="sm"
                       variant={isEditing ? "primary" : "white"}

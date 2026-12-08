@@ -79,7 +79,7 @@ export async function AppShell({
 
       <div className="flex flex-1">
         {/* الشريط الجانبي الاحترافي للديسكتوب */}
-        <DesktopSidebar role={profile.role} lang={lang} />
+        <DesktopSidebar role={profile.role} lang={lang} isStageRep={Boolean(profile.is_stage_rep)} />
 
         <div className="flex min-w-0 flex-1 flex-col">
           {/* الشريط العلوي المتجاوب */}

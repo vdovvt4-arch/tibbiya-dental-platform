@@ -28,6 +28,7 @@ export interface Profile {
   teacher_status: TeacherStatus | null;
   account_status?: AccountStatus | null;
   dean_note?: string | null;
+  is_stage_rep?: boolean;
   bio?: string | null;
   notification_prefs?: NotificationPrefs | null;
   onboarded: boolean;
