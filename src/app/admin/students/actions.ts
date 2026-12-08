@@ -135,3 +135,35 @@ export async function adminToggleStageRep(
   revalidatePath("/rep");
   return { ok: true };
 }
+
+/** حذف وطرد طالب نهائياً من المنصة (صلاحية العمادة) */
+export async function adminDeleteStudent(
+  formData: FormData,
+): Promise<{ ok?: boolean; error?: string }> {
+  const { isDemo } = await requireUser("admin");
+  if (isDemo) return { ok: true };
+
+  const studentId = String(formData.get("student_id") ?? "").trim();
+  if (!studentId) return { error: "معرّف الطالب مفقود" };
+
+  const admin = createAdminClient();
+  if (!admin) return { error: "تعذر الاتصال بصلاحية الخادم" };
+
+  const { data: target } = await admin
+    .from("profiles")
+    .select("id, role")
+    .eq("id", studentId)
+    .maybeSingle();
+
+  if (!target || target.role !== "student") {
+    return { error: "يمكن حذف حسابات الطلبة فقط من هذه القائمة" };
+  }
+
+  const { error } = await admin.auth.admin.deleteUser(studentId);
+  if (error) return { error: error.message };
+
+  revalidatePath("/admin/students");
+  revalidatePath("/admin");
+  revalidatePath("/teacher/students");
+  return { ok: true };
+}

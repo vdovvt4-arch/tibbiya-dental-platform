@@ -2,13 +2,13 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Award, Bell, Check, Download, Search, ShieldAlert, Sliders } from "lucide-react";
+import { Award, Bell, Check, Download, Search, ShieldAlert, Sliders, Trash2 } from "lucide-react";
 import { Badge, Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { accountStatusMeta } from "@/lib/college";
 import { downloadCsv } from "@/lib/csv";
 import type { AccountStatus, Stage } from "@/lib/types";
-import { adminSendStudentNotice, adminToggleStageRep, adminUpdateStudent } from "./actions";
+import { adminDeleteStudent, adminSendStudentNotice, adminToggleStageRep, adminUpdateStudent } from "./actions";
 
 export interface AdminStudentItem {
   id: string;
@@ -98,6 +98,24 @@ export function AdminStudentsManager({
         alert(res.error);
       } else {
         setFeedback(nextRep ? "تم تعيين الطالب ممثلاً لمرحلته بنجاح ✓" : "تم إلغاء صفة ممثل المرحلة ✓");
+        router.refresh();
+      }
+    });
+  }
+
+  function handleDeleteStudent(studentId: string, studentName: string | null) {
+    if (!confirm(`هل أنت متأكد من طرد وحذف الطالب "${studentName ?? "طالب"}" نهائياً من المنصة؟ لا يمكن التراجع عن هذا الإجراء.`)) {
+      return;
+    }
+    setFeedback(null);
+    const fd = new FormData();
+    fd.set("student_id", studentId);
+    startTransition(async () => {
+      const res = await adminDeleteStudent(fd);
+      if (res.error) {
+        alert(res.error);
+      } else {
+        setFeedback("تم طرد وحذف الطالب نهائياً من المنصة ✓");
         router.refresh();
       }
     });
@@ -232,6 +250,14 @@ export function AdminStudentsManager({
                       }}
                     >
                       <Bell className="size-3.5" /> إرسال إنذار/تبليغ
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      disabled={isPending}
+                      onClick={() => handleDeleteStudent(st.id, st.full_name)}
+                    >
+                      <Trash2 className="size-3.5" /> حذف وطرد
                     </Button>
                   </div>
                 </div>

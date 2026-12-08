@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 async function assertTeaches(subjectId: string) {
   const ctx = await requireUser("teacher");
@@ -207,4 +208,75 @@ export async function deleteDoctorTask(subjectId: string, taskId: string) {
   revalidatePath("/teacher/students");
   revalidatePath("/student");
   revalidatePath(`/student/subjects/${subjectId}`);
+}
+
+/** إخراج طالب من مادة الدكتور مع إشعاره */
+export async function teacherRemoveStudentFromSubject(
+  subjectId: string,
+  studentId: string,
+): Promise<{ ok?: boolean; error?: string }> {
+  try {
+    const { isDemo } = await assertTeaches(subjectId);
+    if (isDemo) return { ok: true };
+
+    const admin = createAdminClient();
+    if (!admin) return { error: "تعذر الاتصال بصلاحية الخادم" };
+
+    const { data: sub } = await admin.from("subjects").select("name").eq("id", subjectId).single();
+
+    await admin
+      .from("enrollments")
+      .delete()
+      .eq("subject_id", subjectId)
+      .eq("student_id", studentId);
+
+    await admin.from("notifications").insert({
+      user_id: studentId,
+      title: `إجراء إداري في مادة ${sub?.name ?? "المادة"}`,
+      body: "تم إخراجك من هذه المادة من قِبل دكتور المادة.",
+      link: "/student",
+    });
+
+    revalidatePath("/teacher/students");
+    revalidatePath(`/teacher/subjects/${subjectId}/attendance`);
+    revalidatePath(`/teacher/subjects/${subjectId}/grades`);
+    revalidatePath("/student");
+    return { ok: true };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "تعذر إخراج الطالب من المادة" };
+  }
+}
+
+/** طرد وحذف حساب طالب نهائياً من المنصة (من قبل دكتور المادة) */
+export async function teacherExpelStudentFromPlatform(
+  subjectId: string,
+  studentId: string,
+): Promise<{ ok?: boolean; error?: string }> {
+  try {
+    const { isDemo } = await assertTeaches(subjectId);
+    if (isDemo) return { ok: true };
+
+    const admin = createAdminClient();
+    if (!admin) return { error: "تعذر الاتصال بصلاحية الخادم" };
+
+    const { data: target } = await admin
+      .from("profiles")
+      .select("id, role")
+      .eq("id", studentId)
+      .maybeSingle();
+
+    if (!target || target.role !== "student") {
+      return { error: "لا يمكن حذف هذا الحساب" };
+    }
+
+    const { error } = await admin.auth.admin.deleteUser(studentId);
+    if (error) return { error: error.message };
+
+    revalidatePath("/teacher/students");
+    revalidatePath("/admin/students");
+    revalidatePath("/admin");
+    return { ok: true };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "تعذر طرد الطالب من المنصة" };
+  }
 }

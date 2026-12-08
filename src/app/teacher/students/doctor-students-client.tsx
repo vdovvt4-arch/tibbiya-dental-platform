@@ -31,6 +31,8 @@ import {
   deleteDoctorTask,
   excuseStudentSession,
   saveDoctorStudentNote,
+  teacherExpelStudentFromPlatform,
+  teacherRemoveStudentFromSubject,
   updateTaskStatus,
 } from "./actions";
 
@@ -226,14 +228,52 @@ export function DoctorStudentsClient({
                         )}
                       </div>
 
-                      <Button
-                        size="sm"
-                        variant={isEditing ? "primary" : "white"}
-                        onClick={() => setEditingStudentId(isEditing ? null : st.id)}
-                      >
-                        <Sliders className="size-3.5" />
-                        {isEditing ? "إغلاق" : "تخصيص وتقييم الطالب"}
-                      </Button>
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          size="sm"
+                          variant={isEditing ? "primary" : "white"}
+                          onClick={() => setEditingStudentId(isEditing ? null : st.id)}
+                        >
+                          <Sliders className="size-3.5" />
+                          {isEditing ? "إغلاق" : "تخصيص وتقييم الطالب"}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          disabled={isPending}
+                          onClick={() => {
+                            if (!confirm(`إخراج الطالب "${st.full_name ?? "طالب"}" من هذه المادة؟`)) return;
+                            startTransition(async () => {
+                              const res = await teacherRemoveStudentFromSubject(subjectId, st.id);
+                              if (res.error) alert(res.error);
+                              else {
+                                setFeedbackMsg("تم إخراج الطالب من المادة ✓");
+                                router.refresh();
+                              }
+                            });
+                          }}
+                        >
+                          طرد من المادة
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          disabled={isPending}
+                          onClick={() => {
+                            if (!confirm(`هل أنت متأكد من طرد وحذف الطالب "${st.full_name ?? "طالب"}" نهائياً من المنصة؟ لا يمكن التراجع.`)) return;
+                            startTransition(async () => {
+                              const res = await teacherExpelStudentFromPlatform(subjectId, st.id);
+                              if (res.error) alert(res.error);
+                              else {
+                                setFeedbackMsg("تم طرد وحذف الطالب نهائياً من المنصة ✓");
+                                router.refresh();
+                              }
+                            });
+                          }}
+                        >
+                          <Trash2 className="size-3.5" /> حذف من المنصة
+                        </Button>
+                      </div>
                     </div>
 
                     {isEditing && (
