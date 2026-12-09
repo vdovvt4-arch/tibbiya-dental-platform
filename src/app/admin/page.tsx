@@ -120,12 +120,13 @@ export default async function AdminHome() {
   };
 
   const deanShortcuts = [
-    { href: "/admin/students", label: "شؤون الطلاب والإنذارات", desc: "ترقية المرحلة، الشعَب، الحالة الأكاديمية، وتنبيهات العمادة", icon: Users, tone: "bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300" },
-    { href: "/admin/subjects", label: "المواد (نظري + عملي)", desc: "إدارة المواد المستقلة عبر المراحل الخمس", icon: Library, tone: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300" },
-    { href: "/admin/schedule", label: "الجدول الأسبوعي الرسمي", desc: "بناء ونشر جداول المحاضرات والعيادات لكل مرحلة", icon: CalendarDays, tone: "bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300" },
-    { href: "/admin/announcements", label: "التبليغات الرسمية", desc: "توجيه إعلانات شاملة لكل الكلية أو لمرحلة", icon: Bell, tone: "bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300" },
-    { href: "/admin/import", label: "استيراد الملازم", desc: "رفع حزم ملازم أو روابط تيليغرام لأي مادة", icon: Upload, tone: "bg-cyan-50 text-cyan-600 dark:bg-cyan-500/15 dark:text-cyan-300" },
-    { href: "/admin/settings", label: "التخصيصات الضخمة والأمان", desc: "تعميم أعلى الموقع، حدود الغياب والنجاح، وأمان الإدارة", icon: Settings, tone: "bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300" },
+    { href: "/admin/students", label: "شؤون الطلاب والإنذارات", desc: "ترقية المرحلة، الشعَب، الطرد/الحذف، وتقارير PDF", icon: Users, tone: "bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300", img: "/images/dental-hero.jpg" },
+    { href: "/admin/absences", label: "قوائم الغيابات الذكية", desc: "رفع Excel أو PDF وتوزيع الغيابات والإشعارات تلقائياً", icon: CalendarDays, tone: "bg-teal-50 text-teal-600 dark:bg-teal-500/15 dark:text-teal-300", img: "/images/dental-labs-banner.jpg" },
+    { href: "/admin/subjects", label: "المواد (نظري + عملي)", desc: "إدارة المواد المستقلة عبر المراحل الخمس", icon: Library, tone: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300", img: "/images/sub-prostho.jpg" },
+    { href: "/admin/schedule", label: "الجدول الأسبوعي الرسمي", desc: "بناء ونشر جداول المحاضرات والعيادات لكل مرحلة", icon: CalendarDays, tone: "bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300", img: "/images/dental-theory-cover.jpg" },
+    { href: "/admin/announcements", label: "التبليغات الرسمية", desc: "توجيه إعلانات مصورة شاملة لكل الكلية أو لمرحلة", icon: Bell, tone: "bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300", img: "/images/sub-operative.jpg" },
+    { href: "/admin/import", label: "استيراد الملازم", desc: "رفع حزم ملازم أو روابط تيليغرام لأي مادة", icon: Upload, tone: "bg-cyan-50 text-cyan-600 dark:bg-cyan-500/15 dark:text-cyan-300", img: "/images/sub-pathology.jpg" },
+    { href: "/admin/settings", label: "التخصيصات والأمان", desc: "تعميم أعلى الموقع، حدود الغياب، وأمان الإدارة", icon: Settings, tone: "bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300", img: "/images/dental-hero.jpg" },
   ];
 
   const stageBarColors = [
@@ -253,8 +254,8 @@ export default async function AdminHome() {
         <div className="pointer-events-none absolute -top-24 -left-24 size-64 rounded-full bg-blue-500/20 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 right-16 size-64 rounded-full bg-cyan-400/15 blur-3xl" />
 
-        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-2.5">
+        <div className="relative grid items-center gap-6 lg:grid-cols-[1.35fr_0.85fr]">
+          <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-cyan-200 backdrop-blur">
                 <ShieldCheck className="size-3.5" /> مركز تحكم العمادة الشامل
@@ -273,23 +274,42 @@ export default async function AdminHome() {
               {site.college}
             </h1>
             <p className="max-w-2xl text-xs leading-6 text-slate-200 sm:text-sm">
-              {site.university} — إدارة مركزية للطلبة، التدريسيين، المناهج النظرية والعملية، الجداول الرسمية، والتبليغات عبر جميع الأجهزة.
+              {site.university} — بوابة منظمة ومرئية لإدارة الطلبة، قوائم الغيابات الذكية، الأساتذة، الجداول الرسمية، وتقارير الـ PDF.
             </p>
+
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <Link
+                href="/admin/students"
+                className={buttonClass("white", "md", "rounded-2xl shadow-sm text-brand-900")}
+              >
+                <Users className="size-4" /> شؤون الطلاب وتقارير PDF
+              </Link>
+              <Link
+                href="/admin/absences"
+                className={buttonClass("secondary", "md", "rounded-2xl border-white/25 bg-emerald-500/25 text-white hover:bg-emerald-500/35")}
+              >
+                <CalendarDays className="size-4" /> توزيع قوائم الغيابات
+              </Link>
+              <Link
+                href="/admin/settings"
+                className={buttonClass("secondary", "md", "rounded-2xl border-white/25 bg-white/12 text-white hover:bg-white/20")}
+              >
+                <Settings className="size-4" /> الإعدادات
+              </Link>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Link
-              href="/admin/settings"
-              className={buttonClass("white", "md", "rounded-2xl shadow-sm text-brand-900")}
-            >
-              <Settings className="size-4" /> إعدادات وتخصيصات الكلية
-            </Link>
-            <Link
-              href="/admin/schedule"
-              className={buttonClass("secondary", "md", "rounded-2xl border-white/25 bg-white/12 text-white hover:bg-white/20")}
-            >
-              <CalendarDays className="size-4" /> الجدول الرسمي
-            </Link>
+          <div className="hidden overflow-hidden rounded-2xl border border-white/20 bg-white/10 p-2 shadow-xl backdrop-blur lg:block">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/dental-hero.jpg"
+              alt="عمادة كلية طب الأسنان"
+              className="h-44 w-full rounded-xl object-cover"
+            />
+            <div className="mt-2 flex items-center justify-between px-1 text-[11px] font-semibold text-cyan-100">
+              <span>إدارة المراحل الخمس · نظري وعملي</span>
+              <span>متابعة فورية مباشرة</span>
+            </div>
           </div>
         </div>
       </div>
@@ -302,22 +322,23 @@ export default async function AdminHome() {
         <StatCard tone="amber" label="المحاضرات المنشورة" value={lecturesCount} icon={<BookOpen className="size-6" />} />
       </div>
 
-      {/* بوابات تحكم العمادة السريعة */}
-      <div className="mt-7 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-        {deanShortcuts.map(({ href, label, desc, icon: Icon, tone }) => (
+      {/* بوابات تحكم العمادة السريعة المصورة */}
+      <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {deanShortcuts.map(({ href, label, desc, icon: Icon, tone, img }) => (
           <Link key={href} href={href} className="group block">
-            <Card className="h-full p-4 transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md dark:hover:border-brand-500/50 sm:p-5">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-start gap-3.5">
-                  <span className={`grid size-11 shrink-0 place-items-center rounded-2xl transition group-hover:scale-105 ${tone}`}>
-                    <Icon className="size-5" />
-                  </span>
-                  <div>
-                    <h3 className="font-bold text-slate-900 group-hover:text-brand-700 dark:text-white dark:group-hover:text-brand-300">{label}</h3>
-                    <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">{desc}</p>
-                  </div>
-                </div>
-                <ArrowUpLeft className="size-4 shrink-0 text-slate-300 transition group-hover:text-brand-600 dark:text-slate-600" />
+            <Card className="h-full overflow-hidden p-0 transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md dark:hover:border-brand-500/50">
+              <div className="relative h-20 w-full overflow-hidden">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={img} alt={label} className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-900/30 to-transparent" />
+                <span className={cn("absolute right-3 bottom-2.5 grid size-9 place-items-center rounded-xl shadow-sm backdrop-blur", tone)}>
+                  <Icon className="size-4.5" />
+                </span>
+                <ArrowUpLeft className="absolute left-3 top-2.5 size-4 text-white/80 transition group-hover:text-white" />
+              </div>
+              <div className="p-4">
+                <h3 className="text-sm font-extrabold text-slate-900 group-hover:text-brand-700 dark:text-white dark:group-hover:text-brand-300">{label}</h3>
+                <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">{desc}</p>
               </div>
             </Card>
           </Link>

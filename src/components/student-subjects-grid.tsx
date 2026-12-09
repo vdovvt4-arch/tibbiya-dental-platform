@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, BookOpen, FlaskConical, Search, Star } from "lucide-react";
 import { Badge, Card } from "@/components/ui/card";
 import { FavoriteButton } from "@/components/favorite-button";
+import { getSubjectVisual } from "@/lib/subject-covers";
 import { cn } from "@/lib/utils";
 import type { CourseType } from "@/lib/types";
 
@@ -99,24 +100,11 @@ export function StudentSubjectsGrid({ items }: { items: StudentSubjectCardItem[]
         </Card>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((s, idx) => {
+          {filtered.map((s) => {
             const isPractical = s.course_type === "practical";
-            const theoryAccents = [
-              "from-blue-600/80 via-indigo-600/45 to-slate-950/75",
-              "from-cyan-600/80 via-sky-600/45 to-slate-950/75",
-              "from-violet-600/80 via-purple-600/45 to-slate-950/75",
-              "from-indigo-600/80 via-blue-600/45 to-slate-950/75",
-            ];
-            const practicalAccents = [
-              "from-emerald-600/80 via-teal-600/45 to-slate-950/75",
-              "from-teal-600/80 via-cyan-600/45 to-slate-950/75",
-            ];
-            const overlayGrad = isPractical
-              ? practicalAccents[idx % practicalAccents.length]
-              : theoryAccents[idx % theoryAccents.length];
-            const coverImg = isPractical
-              ? "/images/dental-labs-banner.jpg"
-              : "/images/dental-theory-cover.jpg";
+            const visual = getSubjectVisual(s.name, s.name_en, s.course_type);
+            const overlayGrad = visual.overlay;
+            const coverImg = visual.image;
 
             return (
               <Link key={s.id} href={`/student/subjects/${s.id}`} className="group block">

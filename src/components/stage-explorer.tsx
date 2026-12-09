@@ -6,6 +6,7 @@ import { ArrowLeft, BookOpen, FlaskConical, Layers, Sparkles } from "lucide-reac
 import { Badge } from "@/components/ui/card";
 import { buttonClass } from "@/components/ui/button";
 import { TimetableBoard } from "@/components/timetable-board";
+import { getSubjectVisual } from "@/lib/subject-covers";
 import { cn } from "@/lib/utils";
 import type { CollegeScheduleItem, Stage, Subject } from "@/lib/types";
 
@@ -191,12 +192,9 @@ export function StageExplorer({
             "from-emerald-600/80 via-teal-600/45 to-slate-950/75",
             "from-teal-600/80 via-cyan-600/45 to-slate-950/75",
           ];
-          const overlayGrad = isPractical
-            ? practicalGrads[idx % practicalGrads.length]
-            : theoryGrads[idx % theoryGrads.length];
-          const coverImg = isPractical
-            ? "/images/dental-labs-banner.jpg"
-            : "/images/dental-theory-cover.jpg";
+          const visual = getSubjectVisual(sub.name, sub.name_en, sub.course_type);
+          const overlayGrad = visual.overlay;
+          const coverImg = visual.image;
 
           return (
             <Link

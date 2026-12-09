@@ -20,6 +20,7 @@ import { FavoriteButton } from "@/components/favorite-button";
 import { Card, StatCard, Badge } from "@/components/ui/card";
 import { Button, buttonClass } from "@/components/ui/button";
 import { demoGradeItems, demoLectures, demoStages, demoSubjects } from "@/lib/demo";
+import { getSubjectVisual } from "@/lib/subject-covers";
 import { cn } from "@/lib/utils";
 import { addSubject } from "./actions";
 
@@ -101,8 +102,8 @@ export default async function TeacherHome() {
         <div className="pointer-events-none absolute -top-20 -left-20 size-56 rounded-full bg-cyan-400/20 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-20 right-10 size-56 rounded-full bg-emerald-400/15 blur-3xl" />
 
-        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-2.5">
+        <div className="relative grid items-center gap-6 lg:grid-cols-[1.35fr_0.85fr]">
+          <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-cyan-200 backdrop-blur">
                 <Sparkles className="size-3.5" /> بوابة عضو الهيئة التدريسية
@@ -119,23 +120,42 @@ export default async function TeacherHome() {
               أهلاً {profile.academic_title ?? "د."} {profile.full_name ?? ""}
             </h1>
             <p className="max-w-2xl text-xs leading-6 text-slate-200 sm:text-sm">
-              إدارة متكاملة للمحاضرات، الحضور الفوري بالـ QR، الدرجات، وتخصيصات الطلاب من أي جهاز بسهولة تامة.
+              لوحة منظمة وسريعة لإدارة الملازم، الحضور الفوري بـ QR والباركود، رفع قوائم الغيابات وتصدير PDF، والدرجات.
             </p>
+
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <Link
+                href="/teacher/students"
+                className={buttonClass("white", "md", "rounded-2xl shadow-sm text-brand-900")}
+              >
+                <Users className="size-4" /> شؤون وتخصيصات الطلاب
+              </Link>
+              <Link
+                href="/teacher/lectures"
+                className={buttonClass("secondary", "md", "rounded-2xl border-white/25 bg-white/12 text-white hover:bg-white/20")}
+              >
+                <BookOpen className="size-4" /> رفع محاضرة
+              </Link>
+              <Link
+                href="/teacher/attendance"
+                className={buttonClass("secondary", "md", "rounded-2xl border-white/25 bg-emerald-500/25 text-white hover:bg-emerald-500/35")}
+              >
+                <QrCode className="size-4" /> الحضور والغيابات
+              </Link>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Link
-              href="/teacher/students"
-              className={buttonClass("white", "md", "rounded-2xl shadow-sm text-brand-900")}
-            >
-              <Users className="size-4" /> مركز تخصيص الطلاب
-            </Link>
-            <Link
-              href="/teacher/lectures"
-              className={buttonClass("secondary", "md", "rounded-2xl border-white/25 bg-white/12 text-white hover:bg-white/20")}
-            >
-              <BookOpen className="size-4" /> رفع محاضرة
-            </Link>
+          <div className="hidden overflow-hidden rounded-2xl border border-white/20 bg-white/10 p-2 shadow-xl backdrop-blur lg:block">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/sub-operative.jpg"
+              alt="بوابة دكتور المادة"
+              className="h-44 w-full rounded-xl object-cover"
+            />
+            <div className="mt-2 flex items-center justify-between px-1 text-[11px] font-semibold text-cyan-100">
+              <span>إدارة العيادات والمحاضرات النظرية</span>
+              <span>تقارير PDF + QR مباشر</span>
+            </div>
           </div>
         </div>
       </div>
@@ -180,26 +200,21 @@ export default async function TeacherHome() {
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {subjects.map((s) => {
           const isPractical = s.course_type === "practical";
+          const visual = getSubjectVisual(s.name, s.name_en, s.course_type);
           return (
             <Card
               key={s.id}
               className="flex flex-col justify-between overflow-hidden p-0 transition hover:-translate-y-0.5 hover:shadow-md"
             >
-              {/* غلاف علوي ملون للمادة */}
-              <div className="relative h-20 overflow-hidden">
+              {/* غلاف علوي مصور ودقيق لكل مادة */}
+              <div className="relative h-24 overflow-hidden">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={isPractical ? "/images/dental-labs-banner.jpg" : "/images/dental-theory-cover.jpg"}
+                  src={visual.image}
                   alt={s.name}
                   className="h-full w-full object-cover"
                 />
-                <div
-                  className={cn(
-                    "absolute inset-0",
-                    isPractical
-                      ? "bg-gradient-to-t from-emerald-950/90 via-emerald-900/45 to-transparent"
-                      : "bg-gradient-to-t from-brand-950/90 via-brand-900/45 to-transparent",
-                  )}
-                />
+                <div className={cn("absolute inset-0 bg-gradient-to-t", visual.overlay)} />
                 <div className="absolute inset-x-3 top-2.5 flex items-center justify-between">
                   <Badge tone={isPractical ? "green" : "brand"}>
                     {isPractical ? "عملي / عيادة" : "نظري"}
