@@ -33,11 +33,20 @@ export default async function OnboardingPage() {
           <h1 className="text-2xl font-bold text-slate-900">لنكمل حسابك</h1>
           <p className="mt-2 mb-8 text-slate-500">خطوة واحدة فقط وتبدأ.</p>
           <OnboardingForm
-            defaultName={profile?.full_name ?? ""}
+            defaultName={
+              profile?.full_name ??
+              ((user as { user_metadata?: { full_name?: string } }).user_metadata?.full_name ?? "")
+            }
             defaultPhone={
               profile?.phone ??
               ((user as { user_metadata?: { phone?: string } }).user_metadata?.phone ?? "")
             }
+            defaultUniversityId={
+              profile?.university_id ??
+              ((user as { user_metadata?: { university_id?: string } }).user_metadata?.university_id ?? "")
+            }
+            defaultStageId={profile?.stage_id ?? 1}
+            defaultStudyType={profile?.study_type === "مسائي" ? "مسائي" : "صباحي"}
             stages={(stages ?? []) as Stage[]}
             subjects={(subjects ?? []) as Subject[]}
           />

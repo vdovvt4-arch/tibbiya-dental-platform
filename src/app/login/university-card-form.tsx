@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, CreditCard, Lock, ScanBarcode, X } from "lucide-react";
+import { CreditCard, Lock, User } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
+import { CardBarcodeScanner } from "@/components/card-barcode-scanner";
 import { cn } from "@/lib/utils";
 
 export function UniversityCardLoginForm({ next = "/dashboard" }: { next?: string }) {
@@ -12,73 +13,11 @@ export function UniversityCardLoginForm({ next = "/dashboard" }: { next?: string
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [universityId, setUniversityId] = useState("");
   const [password, setPassword] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [stageId, setStageId] = useState<number>(1);
+  const [studyType, setStudyType] = useState<"صباحي" | "مسائي">("صباحي");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [scanning, setScanning] = useState(false);
-  const [scanError, setScanError] = useState<string | null>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-
-  useEffect(() => {
-    if (!scanning) return;
-    let cancelled = false;
-    let stream: MediaStream | null = null;
-    let timer: ReturnType<typeof setInterval> | null = null;
-
-    async function startScan() {
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-        if (cancelled) {
-          stream.getTracks().forEach((t) => t.stop());
-          return;
-        }
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          await videoRef.current.play();
-        }
-        const BarcodeDetectorCtor = (
-          window as unknown as {
-            BarcodeDetector?: new (opts: { formats: string[] }) => {
-              detect: (src: HTMLVideoElement) => Promise<{ rawValue?: string }[]>;
-            };
-          }
-        ).BarcodeDetector;
-
-        if (!BarcodeDetectorCtor) {
-          setScanError("متصفحك لا يدعم المسح التلقائي للباركود — يمكنك كتابة رقم البطاقة يدوياً.");
-          return;
-        }
-
-        const detector = new BarcodeDetectorCtor({
-          formats: ["code_128", "code_39", "ean_13", "ean_8", "itf", "codabar", "qr_code"],
-        });
-
-        timer = setInterval(async () => {
-          if (!videoRef.current || videoRef.current.readyState < 2) return;
-          try {
-            const found = await detector.detect(videoRef.current);
-            const raw = found[0]?.rawValue?.trim();
-            if (raw) {
-              const cleaned = raw.replace(/[\s\-]/g, "");
-              setUniversityId(cleaned);
-              setScanning(false);
-            }
-          } catch {
-            // تجاهل الإطارات الفارغة أثناء التركيز
-          }
-        }, 350);
-      } catch {
-        setScanError("تعذر فتح الكاميرا — تأكد من منح إذن الكاميرا أو اكتب رقم الهوية يدوياً.");
-      }
-    }
-
-    startScan();
-
-    return () => {
-      cancelled = true;
-      if (timer) clearInterval(timer);
-      if (stream) stream.getTracks().forEach((t) => t.stop());
-    };
-  }, [scanning]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -93,6 +32,7 @@ export function UniversityCardLoginForm({ next = "/dashboard" }: { next?: string
           mode,
           universityId: universityId.trim(),
           password,
+          ...(mode === "signup" ? { fullName: fullName.trim(), stageId, studyType } : {}),
         }),
       });
       const json = (await res.json()) as { ok?: boolean; email?: string; error?: string };
@@ -160,20 +100,10 @@ export function UniversityCardLoginForm({ next = "/dashboard" }: { next?: string
         </button>
       </div>
 
-      <div>
-        <div className="mb-1 flex items-center justify-between">
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <label className="label mb-0">رقم الهوية الجامعية (الباركود)</label>
-          <button
-            type="button"
-            onClick={() => {
-              setScanError(null);
-              setScanning((s) => !s);
-            }}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-brand-50 px-2.5 py-1 text-[11px] font-bold text-brand-700 hover:bg-brand-100"
-          >
-            {scanning ? <X className="size-3.5" /> : <Camera className="size-3.5" />}
-            {scanning ? "إغلاق الكاميرا" : "مسح باركود البطاقة"}
-          </button>
+          <CardBarcodeScanner onDetected={(code) => setUniversityId(code)} compact />
         </div>
 
         <div className="relative">
@@ -188,18 +118,55 @@ export function UniversityCardLoginForm({ next = "/dashboard" }: { next?: string
             className="input pr-10 font-mono text-left"
           />
         </div>
-
-        {scanning && (
-          <div className="mt-2.5 overflow-hidden rounded-xl border border-brand-200 bg-slate-950 p-2">
-            <video ref={videoRef} className="h-44 w-full rounded-lg object-cover" playsInline muted />
-            <p className="mt-1.5 flex items-center justify-center gap-1.5 text-[11px] font-medium text-cyan-200">
-              <ScanBarcode className="size-3.5" />
-              وجّه الكاميرا نحو باركود البطاقة الجامعية لقراءة الرقم تلقائياً
-            </p>
-          </div>
-        )}
-        {scanError && <p className="mt-1.5 text-xs text-amber-700">{scanError}</p>}
       </div>
+
+      {mode === "signup" && (
+        <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3">
+          <p className="text-[11px] font-bold text-slate-600">بيانات البطاقة الجامعية</p>
+          <div>
+            <label className="label text-xs">الاسم الكامل كما في الهوية</label>
+            <div className="relative">
+              <User className="pointer-events-none absolute top-3 right-3 size-4 text-slate-400" />
+              <input
+                type="text"
+                required
+                minLength={3}
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="مثال: عبد الله فاضل عبد عمران"
+                className="input pr-9 text-sm"
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5">
+            <div>
+              <label className="label text-xs">المرحلة</label>
+              <select
+                value={stageId}
+                onChange={(e) => setStageId(Number(e.target.value))}
+                className="input text-xs"
+              >
+                <option value={1}>المرحلة الأولى</option>
+                <option value={2}>المرحلة الثانية</option>
+                <option value={3}>المرحلة الثالثة</option>
+                <option value={4}>المرحلة الرابعة</option>
+                <option value={5}>المرحلة الخامسة</option>
+              </select>
+            </div>
+            <div>
+              <label className="label text-xs">الدراسة</label>
+              <select
+                value={studyType}
+                onChange={(e) => setStudyType(e.target.value as "صباحي" | "مسائي")}
+                className="input text-xs"
+              >
+                <option value="صباحي">صباحي</option>
+                <option value="مسائي">مسائي</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div>
         <label className="label">كلمة المرور</label>
@@ -232,7 +199,7 @@ export function UniversityCardLoginForm({ next = "/dashboard" }: { next?: string
       </Button>
 
       <p className="text-center text-[11px] leading-5 text-slate-400">
-        امسح باركود هويتك الجامعية أو اكتب رقم الهوية للدخول السريع — بدون الحاجة لبريد أو رقم هاتف.
+        امسح باركود البطاقة بالكاميرا أو اختر صورة الهوية من جهازك لقراءة الرقم تلقائياً (يعمل على الآيفون والأندرويد).
       </p>
     </form>
   );

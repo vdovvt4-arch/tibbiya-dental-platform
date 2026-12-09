@@ -14,17 +14,23 @@ type Row = { key: number; stage: number; name: string; courseType: "theory" | "p
 export function OnboardingForm({
   defaultName,
   defaultPhone = "",
+  defaultUniversityId = "",
+  defaultStageId = 1,
+  defaultStudyType = "صباحي",
   stages,
   subjects,
 }: {
   defaultName: string;
   defaultPhone?: string;
+  defaultUniversityId?: string;
+  defaultStageId?: number;
+  defaultStudyType?: "صباحي" | "مسائي";
   stages: Stage[];
   subjects: Subject[];
 }) {
   const [role, setRole] = useState<"student" | "teacher">("student");
   const [rows, setRows] = useState<Row[]>([{ key: 1, stage: 1, name: "", courseType: "theory" }]);
-  const [universityId, setUniversityId] = useState("");
+  const [universityId, setUniversityId] = useState(defaultUniversityId);
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -149,7 +155,7 @@ export function OnboardingForm({
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="label" htmlFor="stage_id">المرحلة</label>
-            <select id="stage_id" name="stage_id" required className="input">
+            <select id="stage_id" name="stage_id" required defaultValue={defaultStageId} className="input">
               {stages.map((s) => (
                 <option key={s.id} value={s.id}>{s.name}</option>
               ))}
@@ -165,7 +171,7 @@ export function OnboardingForm({
           </div>
           <div>
             <label className="label" htmlFor="study_type">الدراسة</label>
-            <select id="study_type" name="study_type" defaultValue="صباحي" className="input">
+            <select id="study_type" name="study_type" defaultValue={defaultStudyType} className="input">
               <option value="صباحي">صباحي</option>
               <option value="مسائي">مسائي</option>
             </select>

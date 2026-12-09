@@ -11,11 +11,17 @@ export async function POST(request: NextRequest) {
       mode?: "signin" | "signup";
       universityId?: string;
       password?: string;
+      fullName?: string;
+      stageId?: number;
+      studyType?: string;
     };
 
     const mode = body.mode === "signup" ? "signup" : "signin";
     const cardId = normalizeCardId(String(body.universityId ?? ""));
     const password = String(body.password ?? "");
+    const fullName = String(body.fullName ?? "").trim();
+    const stageId = Number(body.stageId ?? 0) || null;
+    const studyType = body.studyType === "مسائي" ? "مسائي" : "صباحي";
 
     if (!/^[A-Za-z0-9]{4,24}$/.test(cardId)) {
       return NextResponse.json(
@@ -56,7 +62,10 @@ export async function POST(request: NextRequest) {
         email: syntheticEmail,
         password,
         email_confirm: true,
-        user_metadata: { university_id: cardId },
+        user_metadata: {
+          university_id: cardId,
+          ...(fullName ? { full_name: fullName } : {}),
+        },
       });
 
       if (createErr) {
@@ -72,7 +81,12 @@ export async function POST(request: NextRequest) {
       if (created.user?.id) {
         await admin
           .from("profiles")
-          .update({ university_id: cardId })
+          .update({
+            university_id: cardId,
+            ...(fullName ? { full_name: fullName } : {}),
+            ...(stageId && stageId >= 1 && stageId <= 5 ? { stage_id: stageId } : {}),
+            study_type: studyType,
+          })
           .eq("id", created.user.id);
       }
 
