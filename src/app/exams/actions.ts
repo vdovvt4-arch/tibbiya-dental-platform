@@ -33,6 +33,11 @@ export async function createStageExamAction(
     return { error: "يرجى إدخال المادة والعنوان وتاريخ الامتحان" };
   }
 
+  const parsedExamTime = Date.parse(examAtRaw);
+  if (Number.isNaN(parsedExamTime)) {
+    return { error: "تاريخ ووقت الامتحان غير صالح" };
+  }
+
   const admin = createAdminClient();
   if (!admin) return { error: "تعذر الاتصال بالخادم" };
 
@@ -41,7 +46,7 @@ export async function createStageExamAction(
     subject_name: subjectName,
     title,
     exam_type: ["quiz", "midterm", "practical", "final"].includes(examType) ? examType : "quiz",
-    exam_at: new Date(examAtRaw).toISOString(),
+    exam_at: new Date(parsedExamTime).toISOString(),
     location,
     created_by: profile.id,
   });

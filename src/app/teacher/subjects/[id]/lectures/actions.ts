@@ -188,12 +188,24 @@ export async function deleteLecture(subjectId: string, lectureId: string) {
   revalidatePath(`/student/subjects/${subjectId}`);
 }
 
-export async function deleteLectureFile(subjectId: string, fileId: string, storagePath: string | null) {
+export async function deleteLectureFile(subjectId: string, fileId: string, _storagePath: string | null) {
+  void _storagePath;
   const { supabase } = await assertTeacherSubject(subjectId);
-  if (storagePath) {
-    await supabase.storage.from("lectures").remove([storagePath]);
+
+  // التحقق الصارم أن الملف تابع لمحاضرة ضمن هذه المادة تحديداً (منع ثغرة IDOR)
+  const { data: fileRow } = await supabase
+    .from("lecture_files")
+    .select("id, storage_path, lecture:lectures!inner(subject_id)")
+    .eq("id", fileId)
+    .eq("lecture.subject_id", subjectId)
+    .maybeSingle();
+
+  if (!fileRow) return;
+
+  if (fileRow.storage_path) {
+    await supabase.storage.from("lectures").remove([fileRow.storage_path]);
   }
-  await supabase.from("lecture_files").delete().eq("id", fileId);
+  await supabase.from("lecture_files").delete().eq("id", fileRow.id);
   revalidatePath(`/teacher/subjects/${subjectId}/lectures`);
   revalidatePath(`/student/subjects/${subjectId}`);
 }

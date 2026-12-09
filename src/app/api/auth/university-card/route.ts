@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import { createServerClient } from "@supabase/ssr";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
@@ -17,7 +19,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const body = (await request.json()) as {
+    const body = (await request.json().catch(() => ({}))) as {
       mode?: "signin" | "signup";
       universityId?: string;
       password?: string;
@@ -29,7 +31,7 @@ export async function POST(request: NextRequest) {
     const mode = body.mode === "signup" ? "signup" : "signin";
     const cardId = normalizeCardId(String(body.universityId ?? ""));
     const password = String(body.password ?? "");
-    const fullName = String(body.fullName ?? "").trim();
+    const fullName = String(body.fullName ?? "").trim().slice(0, 80);
     const stageId = Number(body.stageId ?? 0) || null;
     const studyType = body.studyType === "مسائي" ? "مسائي" : "صباحي";
 
@@ -51,19 +53,22 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (password.length < 6) {
+    if (password.length < 6 || password.length > 128) {
       return NextResponse.json(
-        { error: "كلمة المرور يجب أن تكون 6 أحرف أو أرقام على الأقل" },
+        { error: "كلمة المرور يجب أن تكون بين 6 و 128 حرفاً" },
         { status: 400 },
       );
     }
 
     const admin = createAdminClient();
-    if (!admin) {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!admin || !url || !anonKey) {
       return NextResponse.json({ error: "الخدمة غير مفعلة حالياً" }, { status: 500 });
     }
 
     const syntheticEmail = `u${cardId.toLowerCase()}@card.tibbiya.app`;
+    let targetEmail = syntheticEmail;
 
     if (mode === "signup") {
       const { data: existingProfile } = await admin
@@ -110,24 +115,52 @@ export async function POST(request: NextRequest) {
           })
           .eq("id", created.user.id);
       }
+    } else {
+      // البحث عن البريد داخلياً على الخادم دون كشفه أبداً للمتصفح (منع ثغرة User Enumeration)
+      const { data: prof } = await admin
+        .from("profiles")
+        .select("id, email")
+        .eq("university_id", cardId)
+        .maybeSingle();
 
-      return NextResponse.json({ ok: true, email: syntheticEmail });
+      if (prof?.id) {
+        const { data: userRes } = await admin.auth.admin.getUserById(prof.id);
+        targetEmail = userRes?.user?.email ?? prof.email ?? syntheticEmail;
+      }
     }
 
-    // وضع تسجيل الدخول: نبحث عن البطاقة في profiles أولاً (سواءً سجّل بالبطاقة أو ربطها بحسابه)
-    const { data: prof } = await admin
-      .from("profiles")
-      .select("id, email")
-      .eq("university_id", cardId)
-      .maybeSingle();
+    // تسجيل الدخول على الخادم مباشرة وتثبيت الكوكيز الآمنة
+    const cookieStore = await cookies();
+    const pendingCookies: { name: string; value: string; options: Record<string, unknown> }[] = [];
 
-    if (prof?.id) {
-      const { data: userRes } = await admin.auth.admin.getUserById(prof.id);
-      const authEmail = userRes?.user?.email ?? prof.email ?? syntheticEmail;
-      return NextResponse.json({ ok: true, email: authEmail });
+    const supabase = createServerClient(url, anonKey, {
+      cookies: {
+        getAll() {
+          return cookieStore.getAll();
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach((c) => pendingCookies.push(c));
+        },
+      },
+    });
+
+    const { error: signErr } = await supabase.auth.signInWithPassword({
+      email: targetEmail,
+      password,
+    });
+
+    if (signErr) {
+      return NextResponse.json(
+        { error: "رقم البطاقة الجامعية أو كلمة المرور غير صحيحة." },
+        { status: 401 },
+      );
     }
 
-    return NextResponse.json({ ok: true, email: syntheticEmail });
+    const res = NextResponse.json({ ok: true });
+    for (const c of pendingCookies) {
+      res.cookies.set(c.name, c.value, c.options);
+    }
+    return res;
   } catch {
     return NextResponse.json({ error: "تعذر معالجة طلب البطاقة الجامعية" }, { status: 500 });
   }

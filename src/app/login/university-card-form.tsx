@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CreditCard, Lock, User } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { CardBarcodeScanner } from "@/components/card-barcode-scanner";
 import { cn } from "@/lib/utils";
@@ -35,28 +34,10 @@ export function UniversityCardLoginForm({ next = "/dashboard" }: { next?: string
           ...(mode === "signup" ? { fullName: fullName.trim(), stageId, studyType } : {}),
         }),
       });
-      const json = (await res.json()) as { ok?: boolean; email?: string; error?: string };
+      const json = (await res.json()) as { ok?: boolean; error?: string };
 
-      if (!res.ok || !json.email) {
+      if (!res.ok || !json.ok) {
         setError(json.error ?? "تعذر التحقق من البطاقة الجامعية");
-        setLoading(false);
-        return;
-      }
-
-      const supabase = createClient();
-      const { error: signErr } = await supabase.auth.signInWithPassword({
-        email: json.email,
-        password,
-      });
-
-      if (signErr) {
-        if (json.email.endsWith("@card.tibbiya.app")) {
-          setError("رقم البطاقة الجامعية أو كلمة المرور غير صحيحة.");
-        } else {
-          setError(
-            "هذه البطاقة مرتبطة بحساب مسجل بـ Google أو البريد الإلكتروني — تأكد من كلمة المرور أو ادخل من تبويب Google/البريد.",
-          );
-        }
         setLoading(false);
         return;
       }

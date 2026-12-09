@@ -44,18 +44,25 @@ export async function touchStudyPresence(userId: string) {
     .eq("id", userId);
 }
 
-/** رفع صورة مرفقة بتبليغ العمادة أو ممثل المرحلة وإرجاع رابطها العام */
+const SAFE_IMAGE_MIMES: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+};
+
+/** رفع صورة مرفقة بتبليغ العمادة أو ممثل المرحلة وإرجاع رابطها العام (مع منع SVG والملفات الضارة) */
 export async function uploadAnnouncementImage(
   file: File | null,
   prefix: "dean" | "rep",
 ): Promise<string | null> {
-  if (!file || file.size <= 0) return null;
-  if (!file.type.startsWith("image/")) return null;
+  if (!file || file.size <= 0 || file.size > 5 * 1024 * 1024) return null;
+  const ext = SAFE_IMAGE_MIMES[file.type.toLowerCase()];
+  if (!ext) return null;
 
   const admin = createAdminClient();
   if (!admin) return null;
 
-  const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
   const path = `${prefix}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
   const buffer = Buffer.from(await file.arrayBuffer());
 
