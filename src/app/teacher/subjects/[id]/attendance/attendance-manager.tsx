@@ -7,6 +7,7 @@ import {
   Download,
   Lock,
   Plus,
+  Printer,
   Search,
   Trash2,
   Unlock,
@@ -18,6 +19,7 @@ import { createClient as createBrowserSupabase } from "@/lib/supabase/client";
 import { sections as allSections } from "@/lib/site";
 import { getAbsenceWarning } from "@/lib/absence";
 import { downloadCsv } from "@/lib/csv";
+import { printOfficialReport } from "@/lib/print-report";
 import { cn } from "@/lib/utils";
 import type {
   AbsenceThresholds,
@@ -259,6 +261,42 @@ export function AttendanceManager({
     downloadCsv(`حضور-${subjectName}`, headers, rows);
   }
 
+  function handleExportPdf() {
+    const columns = ["رقم الهوية", "اسم الطالب", "الشعبة", "الدراسة", "إجمالي الغيابات", "حالة الإنذار"];
+    let warnedCount = 0;
+    const rows = visibleStudents.map((st) => {
+      const abs = absentCountByStudent.get(st.id) ?? 0;
+      const warn = getAbsenceWarning(abs, thresholds);
+      if (warn.level !== "none") warnedCount++;
+      return [
+        st.university_id ?? "—",
+        st.full_name ?? "طالب",
+        st.section ? `شعبة ${st.section}` : "—",
+        st.study_type ?? "صباحي",
+        abs,
+        warn.label ?? "سليم",
+      ];
+    });
+
+    printOfficialReport({
+      title: `كشف الغيابات والإنذارات — ${subjectName}`,
+      subtitle: "تقرير رسمي موثق لحضور وغيابات الطلبة والإنذارات الإدارية",
+      meta: [
+        { label: "المادة", value: subjectName },
+        { label: "عدد الجلسات", value: String(sessions.length) },
+        { label: "حد الإنذار الأولي", value: `${thresholds.first_warning} غيابات` },
+        { label: "حد الإنذار النهائي", value: `${thresholds.final_warning} غيابات` },
+      ],
+      summaryCards: [
+        { label: "إجمالي الطلبة", value: visibleStudents.length },
+        { label: "الجلسات المسجلة", value: sessions.length },
+        { label: "طلبة لديهم إنذار", value: warnedCount },
+      ],
+      columns,
+      rows,
+    });
+  }
+
   const visibleStudents = students.filter((st) => {
     if (activeSession?.section && st.section !== activeSession.section) return false;
     if (secFilter !== "all" && st.section !== secFilter) return false;
@@ -287,10 +325,16 @@ export function AttendanceManager({
             فتح جلسة حضور جديدة
           </Button>
           {sessions.length > 0 && (
-            <Button variant="white" onClick={handleExportCsv}>
-              <Download className="size-4" />
-              تصدير السجل (Excel CSV)
-            </Button>
+            <>
+              <Button variant="white" onClick={handleExportCsv}>
+                <Download className="size-4" />
+                تصدير السجل (Excel CSV)
+              </Button>
+              <Button variant="secondary" onClick={handleExportPdf}>
+                <Printer className="size-4" />
+                تصدير PDF رسمي
+              </Button>
+            </>
           )}
         </div>
         <p className="text-xs text-slate-500">

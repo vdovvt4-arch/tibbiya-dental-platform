@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 function normalizeCardId(raw: string): string {
   return raw.replace(/[\s\-]/g, "").trim();
@@ -7,6 +8,15 @@ function normalizeCardId(raw: string): string {
 
 export async function POST(request: NextRequest) {
   try {
+    const ip = getClientIp(request);
+    const ipLimit = checkRateLimit(`card-ip:${ip}`, { limit: 12, windowMs: 10 * 60 * 1000 });
+    if (!ipLimit.allowed) {
+      return NextResponse.json(
+        { error: `تم تجاوز الحد المسموح لمحاولات الدخول. يرجى الانتظار ${ipLimit.retryAfterSec} ثانية.` },
+        { status: 429, headers: { "Retry-After": String(ipLimit.retryAfterSec) } },
+      );
+    }
+
     const body = (await request.json()) as {
       mode?: "signin" | "signup";
       universityId?: string;
@@ -27,6 +37,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: "أدخل رقم البطاقة الجامعية بشكل صحيح (أرقام أو أحرف بطول 4 إلى 24)" },
         { status: 400 },
+      );
+    }
+
+    const cardLimit = checkRateLimit(`card-id:${cardId.toLowerCase()}`, {
+      limit: 8,
+      windowMs: 10 * 60 * 1000,
+    });
+    if (!cardLimit.allowed) {
+      return NextResponse.json(
+        { error: `محاولات متكررة على هذه البطاقة. يرجى المحاولة بعد ${cardLimit.retryAfterSec} ثانية.` },
+        { status: 429, headers: { "Retry-After": String(cardLimit.retryAfterSec) } },
       );
     }
 

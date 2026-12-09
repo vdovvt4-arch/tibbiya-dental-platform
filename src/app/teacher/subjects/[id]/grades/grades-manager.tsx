@@ -8,6 +8,7 @@ import {
   Eye,
   EyeOff,
   Plus,
+  Printer,
   Search,
   Trash2,
   Upload,
@@ -16,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Badge, Card } from "@/components/ui/card";
 import { sections as allSections } from "@/lib/site";
 import { downloadCsv, parseCsv } from "@/lib/csv";
+import { printOfficialReport } from "@/lib/print-report";
 import { cn } from "@/lib/utils";
 import type { Grade, GradeCategory, GradeItem } from "@/lib/types";
 import {
@@ -181,6 +183,52 @@ export function GradesManager({
     downloadCsv(`درجات-${subjectName}`, headers, rows);
   }
 
+  function handleExportPdf() {
+    const totalMax = gradeItems.reduce((sum, it) => sum + Number(it.max_score), 0);
+    const columns = [
+      "رقم الهوية",
+      "اسم الطالب",
+      "الشعبة",
+      ...gradeItems.map((it) => `${it.title} (${it.max_score})`),
+      `المجموع (${totalMax})`,
+      "النسبة %",
+    ];
+    const rows = students.map((st) => {
+      let sum = 0;
+      const itemVals = gradeItems.map((it) => {
+        const v = (cells[`${it.id}:${st.id}`] ?? "").trim();
+        if (v !== "" && !Number.isNaN(Number(v))) sum += Number(v);
+        return v || "—";
+      });
+      const pct = totalMax > 0 ? `${Math.round((sum / totalMax) * 100)}%` : "0%";
+      return [
+        st.university_id ?? "—",
+        st.full_name ?? "طالب",
+        st.section ? `شعبة ${st.section}` : "—",
+        ...itemVals,
+        sum,
+        pct,
+      ];
+    });
+
+    printOfficialReport({
+      title: `كشف الدرجات والتقييمات — ${subjectName}`,
+      subtitle: "سجل رسمي بدرجات الطلبة في التقييمات المعتمدة",
+      meta: [
+        { label: "المادة", value: subjectName },
+        { label: "عدد بنود التقييم", value: String(gradeItems.length) },
+        { label: "الدرجة الكلية", value: String(totalMax) },
+      ],
+      summaryCards: [
+        { label: "عدد الطلبة", value: students.length },
+        { label: "بنود التقييم", value: gradeItems.length },
+        { label: "الدرجة العظمى", value: totalMax },
+      ],
+      columns,
+      rows,
+    });
+  }
+
   async function handleImportCsv(file: File | undefined) {
     if (!file || gradeItems.length === 0) return;
     const text = await file.text();
@@ -272,6 +320,10 @@ export function GradesManager({
               <Button variant="white" onClick={handleExportCsv}>
                 <Download className="size-4" />
                 تصدير القالب / الدرجات (CSV)
+              </Button>
+              <Button variant="secondary" onClick={handleExportPdf}>
+                <Printer className="size-4" />
+                تصدير PDF رسمي
               </Button>
               <label className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-brand-700 hover:bg-brand-50">
                 <Upload className="size-4" />

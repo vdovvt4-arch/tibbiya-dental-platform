@@ -1,8 +1,9 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
 import { DEMO_COOKIE, isDemoAvailable } from "@/lib/demo";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const DEAN_EMAIL_DEFAULT = "vdovvt4@dean.tibbiya.app";
 const DEAN_ALLOWED_IDENTIFIERS = new Set([
@@ -11,8 +12,17 @@ const DEAN_ALLOWED_IDENTIFIERS = new Set([
   "vdovvt4@dean.tibbiya.app",
 ]);
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
+    const ip = getClientIp(request);
+    const deanLimit = checkRateLimit(`dean-ip:${ip}`, { limit: 8, windowMs: 10 * 60 * 1000 });
+    if (!deanLimit.allowed) {
+      return NextResponse.json(
+        { error: `تم حظر المحاولات مؤقتاً للحماية. انتظر ${deanLimit.retryAfterSec} ثانية.` },
+        { status: 429, headers: { "Retry-After": String(deanLimit.retryAfterSec) } },
+      );
+    }
+
     const body = (await request.json().catch(() => ({}))) as {
       identifier?: string;
       pin?: string;

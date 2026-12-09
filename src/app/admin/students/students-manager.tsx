@@ -2,11 +2,12 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Award, Bell, Check, Download, Search, ShieldAlert, Sliders, Trash2 } from "lucide-react";
+import { Award, Bell, Check, Download, Printer, Search, ShieldAlert, Sliders, Trash2 } from "lucide-react";
 import { Badge, Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { accountStatusMeta } from "@/lib/college";
 import { downloadCsv } from "@/lib/csv";
+import { printOfficialReport } from "@/lib/print-report";
 import type { AccountStatus, Stage } from "@/lib/types";
 import { adminDeleteStudent, adminSendStudentNotice, adminToggleStageRep, adminUpdateStudent } from "./actions";
 
@@ -147,6 +148,32 @@ export function AdminStudentsManager({
     downloadCsv("سجل-الطلبة", headers, rows);
   }
 
+  function handleExportStudentsPdf() {
+    const columns = ["رقم الهوية", "الاسم الكامل", "المرحلة", "الشعبة", "الدراسة", "الغيابات", "الحالة"];
+    const rows = filtered.map((st) => [
+      st.university_id ?? "—",
+      st.full_name ?? "طالب",
+      st.stage_id ? (stageMap.get(st.stage_id) ?? `المرحلة ${st.stage_id}`) : "—",
+      st.section ? `شعبة ${st.section}` : "—",
+      st.study_type ?? "صباحي",
+      st.absent_count,
+      (accountStatusMeta[st.account_status] ?? accountStatusMeta.active).label,
+    ]);
+
+    printOfficialReport({
+      title: "سجل الطلبة والغيابات — عمادة كلية طب الأسنان",
+      subtitle: stageFilter === "all" ? "تقرير شامل لجميع المراحل" : `تقرير ${stageMap.get(Number(stageFilter)) ?? ""}`,
+      summaryCards: [
+        { label: "إجمالي الطلبة بالجدول", value: filtered.length },
+        { label: "تحت الإنذار / محروم", value: filtered.filter((s) => s.account_status === "warned" || s.account_status === "suspended").length },
+      ],
+      columns,
+      rows,
+      signatureRight: "مسؤول شؤون الطلبة / التسجيل",
+      signatureLeft: "مصادقة عميد كلية طب الأسنان",
+    });
+  }
+
   return (
     <div className="space-y-6">
       <Card className="flex flex-wrap items-center gap-3 p-4">
@@ -174,6 +201,9 @@ export function AdminStudentsManager({
         </select>
         <Button type="button" variant="secondary" size="sm" onClick={handleExportStudentsCsv}>
           <Download className="size-4" /> تصدير CSV
+        </Button>
+        <Button type="button" variant="primary" size="sm" onClick={handleExportStudentsPdf}>
+          <Printer className="size-4" /> تصدير PDF رسمي
         </Button>
       </Card>
 
