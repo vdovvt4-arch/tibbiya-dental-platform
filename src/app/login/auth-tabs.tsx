@@ -1,22 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import { Mail, Phone, Sparkles } from "lucide-react";
+import { CreditCard, Mail, Phone, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { GoogleButton } from "./google-button";
 import { EmailAuthForm } from "./email-auth-form";
 import { PhoneLoginForm } from "./phone-form";
+import { UniversityCardLoginForm } from "./university-card-form";
 
 export function AuthTabs({ next }: { next: string }) {
-  const [tab, setTab] = useState<"google" | "email" | "phone">("google");
+  const [tab, setTab] = useState<"google" | "card" | "email" | "phone">("google");
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-3 gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 p-1.5 text-xs font-bold">
+      <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 p-1.5 text-xs font-bold sm:grid-cols-4">
         {[
           { id: "google" as const, label: "Google", icon: Sparkles },
-          { id: "email" as const, label: "البريد الإلكتروني", icon: Mail },
-          { id: "phone" as const, label: "رقم الهاتف", icon: Phone },
+          { id: "card" as const, label: "البطاقة الجامعية", icon: CreditCard },
+          { id: "email" as const, label: "البريد", icon: Mail },
+          { id: "phone" as const, label: "الهاتف", icon: Phone },
         ].map(({ id, label, icon: Icon }) => (
           <button
             key={id}
@@ -29,8 +31,8 @@ export function AuthTabs({ next }: { next: string }) {
                 : "text-slate-600 hover:bg-white hover:text-brand-700",
             )}
           >
-            <Icon className="size-3.5" />
-            <span>{label}</span>
+            <Icon className="size-3.5 shrink-0" />
+            <span className="truncate">{label}</span>
           </button>
         ))}
       </div>
@@ -43,6 +45,8 @@ export function AuthTabs({ next }: { next: string }) {
           </p>
         </div>
       )}
+
+      {tab === "card" && <UniversityCardLoginForm next={next} />}
 
       {tab === "email" && <EmailAuthForm next={next} />}
 

@@ -1,0 +1,99 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+function normalizeCardId(raw: string): string {
+  return raw.replace(/[\s\-]/g, "").trim();
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = (await request.json()) as {
+      mode?: "signin" | "signup";
+      universityId?: string;
+      password?: string;
+    };
+
+    const mode = body.mode === "signup" ? "signup" : "signin";
+    const cardId = normalizeCardId(String(body.universityId ?? ""));
+    const password = String(body.password ?? "");
+
+    if (!/^[A-Za-z0-9]{4,24}$/.test(cardId)) {
+      return NextResponse.json(
+        { error: "أدخل رقم البطاقة الجامعية بشكل صحيح (أرقام أو أحرف بطول 4 إلى 24)" },
+        { status: 400 },
+      );
+    }
+
+    if (password.length < 6) {
+      return NextResponse.json(
+        { error: "كلمة المرور يجب أن تكون 6 أحرف أو أرقام على الأقل" },
+        { status: 400 },
+      );
+    }
+
+    const admin = createAdminClient();
+    if (!admin) {
+      return NextResponse.json({ error: "الخدمة غير مفعلة حالياً" }, { status: 500 });
+    }
+
+    const syntheticEmail = `u${cardId.toLowerCase()}@card.tibbiya.app`;
+
+    if (mode === "signup") {
+      const { data: existingProfile } = await admin
+        .from("profiles")
+        .select("id")
+        .eq("university_id", cardId)
+        .maybeSingle();
+
+      if (existingProfile) {
+        return NextResponse.json(
+          { error: "هذه البطاقة الجامعية مسجلة مسبقاً — انتقل إلى «تسجيل الدخول»." },
+          { status: 409 },
+        );
+      }
+
+      const { data: created, error: createErr } = await admin.auth.admin.createUser({
+        email: syntheticEmail,
+        password,
+        email_confirm: true,
+        user_metadata: { university_id: cardId },
+      });
+
+      if (createErr) {
+        if (createErr.message.toLowerCase().includes("already")) {
+          return NextResponse.json(
+            { error: "هذه البطاقة مسجلة مسبقاً — يمكنك تسجيل الدخول مباشرة." },
+            { status: 409 },
+          );
+        }
+        return NextResponse.json({ error: createErr.message }, { status: 400 });
+      }
+
+      if (created.user?.id) {
+        await admin
+          .from("profiles")
+          .update({ university_id: cardId })
+          .eq("id", created.user.id);
+      }
+
+      return NextResponse.json({ ok: true, email: syntheticEmail });
+    }
+
+    // وضع تسجيل الدخول: نبحث عن البطاقة في profiles أولاً (سواءً سجّل بالبطاقة أو ربطها بحسابه)
+    const { data: prof } = await admin
+      .from("profiles")
+      .select("id, email")
+      .eq("university_id", cardId)
+      .maybeSingle();
+
+    if (prof?.id) {
+      const { data: userRes } = await admin.auth.admin.getUserById(prof.id);
+      const authEmail = userRes?.user?.email ?? prof.email ?? syntheticEmail;
+      return NextResponse.json({ ok: true, email: authEmail });
+    }
+
+    return NextResponse.json({ ok: true, email: syntheticEmail });
+  } catch {
+    return NextResponse.json({ error: "تعذر معالجة طلب البطاقة الجامعية" }, { status: 500 });
+  }
+}
