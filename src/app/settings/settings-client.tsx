@@ -38,6 +38,7 @@ export function SettingsClient({
   authEmail,
   googleRecoveryEmail,
   isRecoveryMode = false,
+  requirePhone = false,
   stages,
   isDemo,
   lang,
@@ -46,6 +47,7 @@ export function SettingsClient({
   authEmail: string | null;
   googleRecoveryEmail?: string | null;
   isRecoveryMode?: boolean;
+  requirePhone?: boolean;
   stages: Stage[];
   isDemo: boolean;
   lang: Lang;
@@ -300,6 +302,12 @@ export function SettingsClient({
         </div>
 
         <form onSubmit={handleSaveProfile} className="space-y-5">
+          {profile.role === "student" && !phone.trim() && (
+            <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-xs font-bold leading-6 text-amber-900">
+              ⚠️ خطوة مطلوبة لتوثيق حساب الطالب: يرجى إضافة رقم هاتفك الشخصي (مثال: <code className="font-mono" dir="ltr">07701234567</code>) ثم الضغط على «حفظ التغييرات».
+            </div>
+          )}
+
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="full_name">الاسم الكامل</label>
@@ -314,17 +322,24 @@ export function SettingsClient({
             </div>
 
             <div>
-              <label className="label" htmlFor="phone">رقم الهاتف</label>
+              <label className="label" htmlFor="phone">
+                رقم الهاتف {profile.role === "student" && <span className="text-rose-600">(مطلوب للطلبة)</span>}
+              </label>
               <div className="relative">
                 <Phone className="pointer-events-none absolute top-3 right-3.5 size-4 text-slate-400" />
                 <input
                   id="phone"
                   type="tel"
                   dir="ltr"
+                  required={profile.role === "student"}
+                  autoFocus={requirePhone}
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+964 770 000 0000"
-                  className="input pr-11 text-right"
+                  placeholder="0770 000 0000"
+                  className={cn(
+                    "input pr-11 text-right",
+                    profile.role === "student" && !phone.trim() && "border-amber-400 ring-2 ring-amber-200",
+                  )}
                 />
               </div>
               {isPhoneAuth && (

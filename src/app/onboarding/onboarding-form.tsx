@@ -146,8 +146,19 @@ export function OnboardingForm({
           <input id="full_name" name="full_name" required minLength={3} defaultValue={defaultName} className="input" />
         </div>
         <div className="sm:col-span-3">
-          <label className="label" htmlFor="phone">رقم الهاتف</label>
-          <input id="phone" name="phone" type="tel" dir="ltr" defaultValue={defaultPhone} placeholder="+964 770 000 0000" className="input text-right" />
+          <label className="label" htmlFor="phone">
+            رقم الهاتف {role === "student" ? <span className="text-rose-600">(مطلوب للطلبة)</span> : "(اختياري)"}
+          </label>
+          <input
+            id="phone"
+            name="phone"
+            type="tel"
+            dir="ltr"
+            required={role === "student"}
+            defaultValue={defaultPhone}
+            placeholder="0770 000 0000"
+            className="input text-right"
+          />
         </div>
       </div>
 

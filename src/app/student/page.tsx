@@ -334,6 +334,27 @@ export default async function StudentHome() {
 
   return (
     <AppShell profile={profile}>
+      {/* تنبيه شبه إجباري لإضافة رقم هاتف الطالب في الإعدادات */}
+      {!profile.phone?.trim() && (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50/90 p-4 text-sm text-rose-950 shadow-xs dark:border-rose-500/30 dark:bg-rose-950/30 dark:text-rose-100">
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="mt-0.5 size-5 shrink-0 text-rose-600 dark:text-rose-400" />
+            <div>
+              <p className="font-extrabold">خطوة مطلوبة لتوثيق حسابك: أضف رقم هاتفك في الإعدادات</p>
+              <p className="mt-0.5 text-xs text-rose-800/90 dark:text-rose-200/80">
+                رقم الهاتف مطلوب للتواصل الأكاديمي وتنبيهات الغياب وحماية حساب الطالب.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/settings?require_phone=1#phone"
+            className={buttonClass("primary", "sm", "rounded-xl bg-rose-600 hover:bg-rose-700")}
+          >
+            إضافة رقم الهاتف الآن ←
+          </Link>
+        </div>
+      )}
+
       {/* تنبيه الحالة الأكاديمية من العمادة إذا وجد */}
       {(accStatus || profile.dean_note) && (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">

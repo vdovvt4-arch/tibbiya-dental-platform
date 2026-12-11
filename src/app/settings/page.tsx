@@ -11,9 +11,9 @@ export const metadata: Metadata = { title: "إعدادات الحساب" };
 export default async function UserSettingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ recovery?: string }>;
+  searchParams: Promise<{ recovery?: string; require_phone?: string }>;
 }) {
-  const [{ recovery }, { supabase, user, profile, isDemo }, lang] = await Promise.all([
+  const [{ recovery, require_phone }, { supabase, user, profile, isDemo }, lang] = await Promise.all([
     searchParams,
     requireUser(),
     getServerLang(),
@@ -45,6 +45,7 @@ export default async function UserSettingsPage({
         authEmail={user.email ?? null}
         googleRecoveryEmail={metaRecovery}
         isRecoveryMode={recovery === "1"}
+        requirePhone={require_phone === "1"}
         stages={(stages ?? []) as Stage[]}
         isDemo={isDemo}
         lang={lang}

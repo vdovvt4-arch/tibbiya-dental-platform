@@ -38,10 +38,13 @@ export async function updateProfileSettings(
       return { error: parsed.error.issues[0]?.message ?? "تحقق من البيانات المدخلة" };
     }
 
-    const { supabase, isDemo } = await requireUser();
+    const { supabase, profile, isDemo } = await requireUser();
     if (isDemo) return {};
 
     const normalizedPhone = normalizePhone(parsed.data.phone);
+    if (profile.role === "student" && !normalizedPhone) {
+      return { error: "رقم الهاتف مطلوب للطلبة لتوثيق الحساب والتواصل — يرجى إدخاله قبل الحفظ." };
+    }
     if (normalizedPhone && !/^\+?\d{10,15}$/.test(normalizedPhone)) {
       return { error: "صيغة رقم الهاتف غير صحيحة (مثال: 07701234567)" };
     }

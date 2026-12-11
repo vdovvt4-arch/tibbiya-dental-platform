@@ -9,7 +9,7 @@ const schema = z.discriminatedUnion("role", [
   z.object({
     role: z.literal("student"),
     full_name: z.string().trim().min(3, "الاسم قصير جداً").max(80),
-    phone: z.string().trim().max(20).optional(),
+    phone: z.string().trim().min(10, "رقم الهاتف مطلوب للطلبة (مثال: 07701234567)").max(20),
     stage_id: z.coerce.number().int().min(1).max(5),
     section: z.string().trim().max(10).optional(),
     university_id: z.string().trim().max(30).optional(),
@@ -46,7 +46,7 @@ export async function completeOnboarding(_: OnboardingState, formData: FormData)
       ? {
           role,
           full_name: formData.get("full_name"),
-          phone: formData.get("phone") || undefined,
+          phone: formData.get("phone") ?? "",
           academic_title: formData.get("academic_title") || undefined,
           subjects: formData
             .getAll("subject_name")
@@ -60,7 +60,7 @@ export async function completeOnboarding(_: OnboardingState, formData: FormData)
       : {
           role,
           full_name: formData.get("full_name"),
-          phone: formData.get("phone") || undefined,
+          phone: formData.get("phone") ?? "",
           stage_id: formData.get("stage_id"),
           section: formData.get("section") || undefined,
           university_id: formData.get("university_id") || undefined,

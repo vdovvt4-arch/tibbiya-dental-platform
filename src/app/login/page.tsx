@@ -18,7 +18,7 @@ export default async function LoginPage({
 }) {
   const { next, error, tab, card_mode } = await searchParams;
   const demoMode = isDemoAvailable();
-  const initialTab = tab === "card" || tab === "email" || tab === "phone" || tab === "google" ? tab : "google";
+  const initialTab = tab === "card" ? "card" : "google";
   const initialCardMode = card_mode === "reset" || card_mode === "signup" ? card_mode : "signin";
 
   return (
@@ -33,7 +33,7 @@ export default async function LoginPage({
           <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xl shadow-brand-900/5 sm:p-8">
             <h1 className="text-2xl font-black text-slate-900 sm:text-3xl">أهلاً بك في {site.name} 👋</h1>
             <p className="mt-2 text-sm leading-7 text-slate-500">
-              اختر طريقة الدخول المناسبة لك — بحساب Google أو البطاقة الجامعية (الباركود) أو البريد الإلكتروني أو رقم الهاتف.
+              سجّل الدخول بحساب Google الرسمي أو بالبطاقة الجامعية (الباركود).
             </p>
 
             {error && (
