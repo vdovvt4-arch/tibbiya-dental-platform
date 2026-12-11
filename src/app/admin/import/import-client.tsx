@@ -79,6 +79,14 @@ export function ImportClient({
     try {
       for (let i = 0; i < bulkFiles.length; i++) {
         const file = bulkFiles[i];
+        const ext = safeExt(file.name);
+        const allowed = new Set(["pdf", "pptx", "ppt", "docx", "doc", "xlsx", "xls", "csv", "txt", "md", "jpg", "jpeg", "png", "webp"]);
+        if (!allowed.has(ext)) {
+          throw new Error(`نوع الملف «${file.name}» غير مسموح به.`);
+        }
+        if (file.size > 25 * 1024 * 1024) {
+          throw new Error(`حجم الملف «${file.name}» يتجاوز 25 ميجابايت.`);
+        }
         setProgress({
           current: i + 1,
           total: bulkFiles.length,

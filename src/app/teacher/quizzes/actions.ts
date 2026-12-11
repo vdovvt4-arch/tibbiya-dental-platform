@@ -47,6 +47,10 @@ export async function teacherDeleteQuestionAction(formData: FormData) {
   const { profile, isDemo } = await requireUser();
   if (isDemo) return;
 
+  if (profile.role !== "admin" && !(profile.role === "teacher" && profile.teacher_status === "approved")) {
+    return;
+  }
+
   const id = String(formData.get("id") ?? "").trim();
   if (!id) return;
 

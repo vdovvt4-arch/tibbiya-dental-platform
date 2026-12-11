@@ -65,17 +65,20 @@ export default async function StageRepPage() {
           .eq("author_id", profile.id)
           .eq("stage_id", profile.stage_id)
           .is("subject_id", null)
-          .order("created_at", { ascending: false }),
+          .order("created_at", { ascending: false })
+          .limit(50),
         db
           .from("lectures")
           .select("id, title, week, created_at, subject:subjects(name)")
           .eq("teacher_id", profile.id)
-          .order("created_at", { ascending: false }),
+          .order("created_at", { ascending: false })
+          .limit(50),
         db
           .from("rep_messages")
           .select("id, student_id, sender_id, body, created_at")
           .eq("stage_id", profile.stage_id)
-          .order("created_at", { ascending: true }),
+          .order("created_at", { ascending: true })
+          .limit(200),
         db
           .from("stage_exams")
           .select("id, stage_id, subject_name, title, exam_type, exam_at, location")

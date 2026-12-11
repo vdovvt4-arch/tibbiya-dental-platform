@@ -131,6 +131,14 @@ export function LectureManager({
 
     for (let i = 0; i < toUpload.length; i++) {
       const file = toUpload[i];
+      const ext = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") ?? "";
+      const allowed = new Set(["pdf", "pptx", "ppt", "docx", "doc", "xlsx", "xls", "csv", "txt", "md", "jpg", "jpeg", "png", "webp"]);
+      if (!allowed.has(ext)) {
+        throw new Error(`نوع الملف «${file.name}» غير مسموح به.`);
+      }
+      if (file.size > 25 * 1024 * 1024) {
+        throw new Error(`حجم الملف «${file.name}» يتجاوز 25 ميجابايت.`);
+      }
       setUploadingStatus(`جارٍ رفع الملف (${i + 1}/${toUpload.length}): ${file.name}`);
       const path = `${subjectId}/${lectureId}/${crypto.randomUUID()}.${safeExt(file.name)}`;
       const { error } = await supabase.storage.from("lectures").upload(path, file, {

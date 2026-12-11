@@ -189,6 +189,10 @@ export async function getDuelStateAction(duelId: string): Promise<{
 
   if (error || !duel) return { error: "التحدي غير موجود" };
 
+  if (duel.status !== "waiting" && duel.host_id !== user.id && duel.guest_id !== user.id) {
+    return { error: "غير مصرح لك بعرض بيانات هذا التحدي" };
+  }
+
   const playerIds = [duel.host_id, duel.guest_id].filter(Boolean) as string[];
   const [{ data: profiles }, { data: stats }, { data: answers }, { data: qRows }] = await Promise.all([
     admin.from("profiles").select("id, full_name, stage_id, section").in("id", playerIds),

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
+import { isAllowedLectureFileName, MAX_LECTURE_FILE_BYTES } from "@/lib/file-validation";
 
 async function assertTeacherSubject(subjectId: string) {
   const ctx = await requireUser("teacher");
@@ -86,9 +87,13 @@ export async function createLecture(
 const fileMetaSchema = z.array(
   z.object({
     storage_path: z.string().min(5),
-    file_name: z.string().min(1).max(255),
+    file_name: z
+      .string()
+      .min(1)
+      .max(255)
+      .refine((name) => isAllowedLectureFileName(name), "نوع الملف غير مسموح به"),
     mime_type: z.string().nullable(),
-    size_bytes: z.number().int().nonnegative().nullable(),
+    size_bytes: z.number().int().nonnegative().max(MAX_LECTURE_FILE_BYTES).nullable(),
   }),
 );
 
@@ -211,7 +216,19 @@ export async function deleteLectureFile(subjectId: string, fileId: string, _stor
 }
 
 export async function getLectureFileUrl(storagePath: string): Promise<{ url?: string; error?: string }> {
-  const { supabase } = await requireUser("teacher");
+  const { supabase, profile } = await requireUser("teacher");
+  const subjectIdFromPath = storagePath.split("/")[0];
+  if (!subjectIdFromPath) return { error: "مسار الملف غير صالح" };
+
+  const { data: teaches } = await supabase
+    .from("teacher_subjects")
+    .select("subject_id")
+    .eq("teacher_id", profile.id)
+    .eq("subject_id", subjectIdFromPath)
+    .maybeSingle();
+
+  if (!teaches) return { error: "غير مصرح لك بالوصول إلى هذا الملف" };
+
   const { data, error } = await supabase.storage.from("lectures").createSignedUrl(storagePath, 600);
   if (error || !data?.signedUrl) return { error: "تعذر توليد رابط الملف" };
   return { url: data.signedUrl };

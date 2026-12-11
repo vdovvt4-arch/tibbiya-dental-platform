@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowLeft, BookOpen, FlaskConical, Layers, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/card";
 import { buttonClass } from "@/components/ui/button";
@@ -209,11 +210,13 @@ export function StageExplorer({
             >
               <div>
                 <div className="relative h-24 w-full overflow-hidden">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <Image
                     src={coverImg}
-                    alt=""
-                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                    alt={sub.name}
+                    fill
+                    sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
+                    quality={75}
+                    className="object-cover transition duration-300 group-hover:scale-105"
                   />
                   <div className={cn("absolute inset-0 bg-gradient-to-t", overlayGrad)} />
                   <div className="absolute inset-x-4 top-3 flex items-center justify-between gap-2">

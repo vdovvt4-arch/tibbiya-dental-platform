@@ -84,7 +84,7 @@ export function EmailAuthForm({ next = "/dashboard" }: { next?: string }) {
     }
 
     if (!isValidEmail(email)) {
-      setError("يرجى كتابة بريد إلكتروني صحيح أو رمز العمادة (vdovvt4)");
+      setError("يرجى كتابة بريد إلكتروني صحيح.");
       return;
     }
 

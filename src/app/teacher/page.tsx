@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import type { Metadata } from "next";
 import {
   ArrowUpLeft,
@@ -146,10 +147,13 @@ export default async function TeacherHome() {
           </div>
 
           <div className="hidden overflow-hidden rounded-2xl border border-white/20 bg-white/10 p-2 shadow-xl backdrop-blur lg:block">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <Image
               src="/images/sub-operative.jpg"
               alt="بوابة دكتور المادة"
+              width={480}
+              height={176}
+              quality={75}
+              priority
               className="h-44 w-full rounded-xl object-cover"
             />
             <div className="mt-2 flex items-center justify-between px-1 text-[11px] font-semibold text-cyan-100">
@@ -208,11 +212,13 @@ export default async function TeacherHome() {
             >
               {/* غلاف علوي مصور ودقيق لكل مادة */}
               <div className="relative h-24 overflow-hidden">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <Image
                   src={visual.image}
                   alt={s.name}
-                  className="h-full w-full object-cover"
+                  fill
+                  sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
+                  quality={75}
+                  className="object-cover"
                 />
                 <div className={cn("absolute inset-0 bg-gradient-to-t", visual.overlay)} />
                 <div className="absolute inset-x-3 top-2.5 flex items-center justify-between">

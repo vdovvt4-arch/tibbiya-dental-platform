@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "شؤون الطلاب" };
 export default async function AdminStudentsPage() {
   const { supabase, profile, isDemo } = await requireUser("admin");
 
-  const [{ data: studentRows }, { data: stagesRows }, { data: secRow }, { data: absentRows }] = isDemo
+  const [{ data: studentRows }, { data: stagesRows }, { data: secRow }] = isDemo
     ? [
         {
           data: demoEnrolledStudents.map((s) => ({
@@ -32,7 +32,6 @@ export default async function AdminStudentsPage() {
         },
         { data: demoStages },
         { data: { value: defaultSections } },
-        { data: [] as { student_id: string }[] },
       ]
     : await Promise.all([
         supabase
@@ -40,11 +39,22 @@ export default async function AdminStudentsPage() {
           .select("id, full_name, email, phone, stage_id, section, account_status, dean_note, is_stage_rep, university_id, study_type")
           .eq("role", "student")
           .order("stage_id", { ascending: true })
-          .order("full_name", { ascending: true }),
+          .order("full_name", { ascending: true })
+          .limit(500),
         supabase.from("stages").select("id, name").order("id"),
         supabase.from("app_settings").select("value").eq("key", "sections").maybeSingle(),
-        supabase.from("attendance_records").select("student_id").eq("status", "absent"),
       ]);
+
+  const studentIds = (studentRows ?? []).map((s) => s.id);
+  const { data: absentRows } =
+    !isDemo && studentIds.length > 0
+      ? await supabase
+          .from("attendance_records")
+          .select("student_id")
+          .eq("status", "absent")
+          .in("student_id", studentIds)
+          .limit(5000)
+      : { data: [] as { student_id: string }[] };
 
   const absMap = new Map<string, number>();
   for (const r of absentRows ?? []) {

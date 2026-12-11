@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import type { Metadata } from "next";
 import {
   ArrowUpLeft,
@@ -300,10 +301,13 @@ export default async function AdminHome() {
           </div>
 
           <div className="hidden overflow-hidden rounded-2xl border border-white/20 bg-white/10 p-2 shadow-xl backdrop-blur lg:block">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <Image
               src="/images/dental-hero.jpg"
               alt="عمادة كلية طب الأسنان"
+              width={480}
+              height={176}
+              quality={75}
+              priority
               className="h-44 w-full rounded-xl object-cover"
             />
             <div className="mt-2 flex items-center justify-between px-1 text-[11px] font-semibold text-cyan-100">
@@ -328,8 +332,14 @@ export default async function AdminHome() {
           <Link key={href} href={href} className="group block">
             <Card className="h-full overflow-hidden p-0 transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md dark:hover:border-brand-500/50">
               <div className="relative h-20 w-full overflow-hidden">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={img} alt={label} className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
+                <Image
+                  src={img}
+                  alt={label}
+                  fill
+                  sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw"
+                  quality={75}
+                  className="object-cover transition duration-300 group-hover:scale-105"
+                />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-900/30 to-transparent" />
                 <span className={cn("absolute right-3 bottom-2.5 grid size-9 place-items-center rounded-xl shadow-sm backdrop-blur", tone)}>
                   <Icon className="size-4.5" />

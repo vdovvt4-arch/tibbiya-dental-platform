@@ -26,10 +26,9 @@ const statusLabel = {
 export default async function StudentAbsencesPage() {
   const { supabase, profile, isDemo } = await requireUser("student");
 
-  const [{ data: enrollments }, { data: sessions }, { data: records }, thresholds] = isDemo
+  const [{ data: enrollments }, { data: records }, thresholds] = isDemo
     ? [
         { data: demoSubjects.map((s) => ({ subject: { id: s.id, name: s.name, has_practical: s.has_practical, course_type: s.course_type ?? "theory" } })) },
-        { data: demoSessions },
         { data: demoAttendanceRecords },
         demoThresholds,
       ]
@@ -39,13 +38,10 @@ export default async function StudentAbsencesPage() {
           .select("subject:subjects(id, name, has_practical, course_type)")
           .eq("student_id", profile.id),
         supabase
-          .from("attendance_sessions")
-          .select("id, subject_id, teacher_id, title, is_practical, section, session_date, is_open, opened_at, closed_at")
-          .order("session_date", { ascending: false }),
-        supabase
           .from("attendance_records")
           .select("session_id, student_id, status, method, recorded_by, recorded_at")
-          .eq("student_id", profile.id),
+          .eq("student_id", profile.id)
+          .limit(500),
         getAbsenceThresholds(supabase),
       ]);
 
@@ -53,6 +49,18 @@ export default async function StudentAbsencesPage() {
   const subjects = ((enrollments ?? []) as unknown as SubjectRow[])
     .map((e) => e.subject)
     .filter((s): s is { id: string; name: string; has_practical: boolean; course_type?: "theory" | "practical" } => s !== null);
+
+  const subjectIds = subjects.map((s) => s.id);
+  const { data: sessions } = isDemo
+    ? { data: demoSessions }
+    : subjectIds.length > 0
+      ? await supabase
+          .from("attendance_sessions")
+          .select("id, subject_id, teacher_id, title, is_practical, section, session_date, is_open, opened_at, closed_at")
+          .in("subject_id", subjectIds)
+          .order("session_date", { ascending: false })
+          .limit(200)
+      : { data: [] as AttendanceSession[] };
 
   const allSessions = (sessions ?? []) as AttendanceSession[];
   const allRecords = (records ?? []) as AttendanceRecord[];

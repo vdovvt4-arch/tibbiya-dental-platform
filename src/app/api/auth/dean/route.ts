@@ -73,18 +73,29 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (quickCfg.requires_pin) {
-      if (!body.pin || !String(body.pin).trim()) {
+    const envPin = process.env.DEAN_ADMIN_PIN?.trim();
+    if (envPin || quickCfg.requires_pin) {
+      const providedPin = String(body.pin ?? "").trim();
+      if (!providedPin) {
         return NextResponse.json({ requiresPin: true });
       }
-      const { data: pinOk, error: pinErr } = await admin.rpc("verify_dean_quick_pin", {
-        p_pin: String(body.pin).trim(),
-      });
-      if (pinErr || !pinOk) {
-        return NextResponse.json(
-          { error: "رمز الدخول السري غير صحيح", requiresPin: true },
-          { status: 401 },
-        );
+      if (envPin) {
+        if (providedPin !== envPin) {
+          return NextResponse.json(
+            { error: "رمز الدخول السري غير صحيح", requiresPin: true },
+            { status: 401 },
+          );
+        }
+      } else {
+        const { data: pinOk, error: pinErr } = await admin.rpc("verify_dean_quick_pin", {
+          p_pin: providedPin,
+        });
+        if (pinErr || !pinOk) {
+          return NextResponse.json(
+            { error: "رمز الدخول السري غير صحيح", requiresPin: true },
+            { status: 401 },
+          );
+        }
       }
     }
 
