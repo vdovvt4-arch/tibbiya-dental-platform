@@ -23,7 +23,6 @@ import {
   QrCode,
   Settings,
   Star,
-  Timer,
   Upload,
   UserCog,
   Users,
@@ -56,7 +55,6 @@ type IconName =
   | "cog"
   | "policy"
   | "star"
-  | "study"
   | "graduation";
 
 const iconMap: Record<IconName, React.ComponentType<{ className?: string }>> = {
@@ -76,7 +74,6 @@ const iconMap: Record<IconName, React.ComponentType<{ className?: string }>> = {
   cog: Settings,
   policy: FileText,
   star: Star,
-  study: Timer,
   graduation: GraduationCap,
 };
 
@@ -94,7 +91,6 @@ function getRoleNavItems(role: UserRole, lang: Lang, isStageRep = false): NavEnt
   if (role === "student") {
     const base: NavEntry[] = [
       { href: "/student", label: t.home, shortLabel: t.home, icon: "dashboard", group: "main", bottom: true },
-      { href: "/student/study", label: t.studyHub, shortLabel: t.studyHubShort, icon: "study", group: "main", bottom: true },
       { href: "/student#subjects", label: t.mySubjects, shortLabel: t.mySubjectsShort, icon: "subjects", group: "main", bottom: true },
       { href: "/favorites", label: t.favorites, shortLabel: t.favorites, icon: "star", group: "main" },
       { href: "/student/attendance", label: t.qrAttendance, shortLabel: t.qrShort, icon: "qr", group: "main", bottom: true },
