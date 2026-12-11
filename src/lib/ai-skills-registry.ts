@@ -238,6 +238,10 @@ const DOMAIN_TEMPLATES: {
       ["استعراض إشعارات الممثل والعمادة المهمة", "Priority Notification Summarizer", ["اشعارات", "ممثل"], ["recent alerts recap"]],
       ["مساعدة تسجيل الحضور بالباركود QR", "QR Check-In Troubleshooting Guide", ["باركود حضور", "تسجيل حضور"], ["student/attendance helper"]],
       ["اقتراح روابط الشرح الفيديو الموصى بها", "Recommended Video Explainer Router", ["يوتيوب", "فيديو شرح"], ["curated YouTube playlist matcher"]],
+      ["قارئ سلوك الطالب واقتراح المواد الذكي", "Student Behavior & Subject Recommender", ["سلوك", "اقترح مادة", "شنو ادرس"], ["behavioral telemetry subject prioritization"]],
+      ["المعلم الدراسي التفاعلي المخصّص للطالب", "Personalized AI Study Tutor", ["درسني", "اشرحلي", "معلم ذكي"], ["concept breakdown & active recall tutoring"]],
+      ["مؤقت التركيز الدراسي بنظام بومودورو", "Pomodoro Focus Cycle Planner", ["بومودورو", "بندورا", "pomodoro", "مؤقت دراسة"], ["25/5/15 focus timer telemetry"]],
+      ["تحديات الدراسة اليومية والأسبوعية", "Gamified Study Challenges Engine", ["تحدي دراسة", "تحديات", "مهمة يومية"], ["focus streak & lecture goal challenges"]],
     ],
   },
   {
@@ -290,6 +294,7 @@ const DOMAIN_TEMPLATES: {
       ["تحويل عروض PPTX إلى PDF قابلة للمعاينة", "Presentation Compatibility Advisor", ["pptx", "عرض"], ["browser preview companion check"]],
       ["فصل كشوفات الدرجات السرية عن المحاضرات", "Grade Roster Privacy Classifier", ["درجات سرية", "كوز 22"], ["prevent PII upload as lecture"]],
       ["حساب نسب المذاكرة لكل مادة تلقائياً", "Per-Subject Study Progress Estimator", ["نسبة الإنجاز"], ["localStorage + server tracking"]],
+      ["دعم تعدد مواد الدكتور وتنظيمها التلقائي", "Multi-Subject Faculty Switcher", ["مادتين", "عدة مواد", "دكتور"], ["multi-subject dashboard & switcher"]],
     ],
   },
   {
@@ -305,7 +310,8 @@ const DOMAIN_TEMPLATES: {
       ["استنتاج سنة الميلاد والعمر من البطاقة", "Birth Year & Age Vision Inference", ["سنة الميلاد", "العمر"], ["1970-2012 regex card parser"]],
       ["التحقق من رقم الهوية الجامعية 7-12 رقم", "University ID Pattern Validator", ["رقم الهوية", "25101138"], ["numeric ID sanity validation"]],
       ["اقتصاص الصورة الشخصية من البطاقة تلقائياً", "Auto Card Portrait Cropper", ["صورة البطاقة", "افاتار"], ["proportional portrait bounding box"]],
-      ["إعادة ضبط رمز الدخول بالبطاقة الجامعية", "Self-Service Card Password Reset", ["نسيت الرمز", "اعادة ضبط"], ["/api/auth/university-card/reset"]],
+      ["إعادة ضبط الرمز المحمي بالتحقق من Google", "Google-Verified Password Reset Guard", ["نسيت الرمز", "قوقل", "google", "اعادة ضبط"], ["/api/auth/university-card/reset Google verification"]],
+      ["فحص قوة الرمز وشروط تعقيد كلمات المرور", "Strict Password Complexity Policy", ["شروط الرمز", "كلمة مرور قوية"], ["8+ chars upper/lower/digit/symbol check"]],
       ["حماية الدخول السريع للعمادة برمز PIN", "Dean Quick-Login PIN Protector", ["pin", "عمادة", "vdovvt4"], ["timing-safe PIN verification"]],
       ["محدد معدل الطلبات عبر Sliding Window", "API Sliding-Window Rate Limiter", ["rate limit", "حد الطلبات"], ["auth endpoints throttle"]],
       ["منع تصعيد الصلاحيات في التسجيل والتعديل", "Server-Side Role Escalation Guard", ["role", "صلاحيات"], ["server-enforced profile checks"]],

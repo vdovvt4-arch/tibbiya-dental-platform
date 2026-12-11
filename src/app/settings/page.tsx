@@ -8,8 +8,13 @@ import { SettingsClient } from "./settings-client";
 
 export const metadata: Metadata = { title: "إعدادات الحساب" };
 
-export default async function UserSettingsPage() {
-  const [{ supabase, user, profile, isDemo }, lang] = await Promise.all([
+export default async function UserSettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ recovery?: string }>;
+}) {
+  const [{ recovery }, { supabase, user, profile, isDemo }, lang] = await Promise.all([
+    searchParams,
     requireUser(),
     getServerLang(),
   ]);
@@ -17,6 +22,12 @@ export default async function UserSettingsPage() {
   const { data: stages } = isDemo
     ? { data: demoStages }
     : await supabase.from("stages").select("id, name").order("id");
+
+  const metaObj = "user_metadata" in user && user.user_metadata ? user.user_metadata : null;
+  const metaRecovery =
+    metaObj && typeof metaObj.google_recovery_email === "string"
+      ? metaObj.google_recovery_email
+      : null;
 
   return (
     <AppShell profile={profile}>
@@ -32,6 +43,8 @@ export default async function UserSettingsPage() {
       <SettingsClient
         profile={profile}
         authEmail={user.email ?? null}
+        googleRecoveryEmail={metaRecovery}
+        isRecoveryMode={recovery === "1"}
         stages={(stages ?? []) as Stage[]}
         isDemo={isDemo}
         lang={lang}

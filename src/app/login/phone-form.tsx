@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { Lock, MessageSquareCode, Phone } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
+import { PasswordStrengthMeter } from "@/components/password-strength-meter";
+import { validateStrongPassword } from "@/lib/password-policy";
 import { cn } from "@/lib/utils";
 
 function normalizeIraqiPhone(raw: string): string {
@@ -93,8 +95,14 @@ export function PhoneLoginForm({ next = "/dashboard" }: { next?: string }) {
       setError("أدخل رقم هاتف صحيحاً (مثال: 07701234567)");
       return;
     }
-    if (password.length < 6) {
-      setError("كلمة المرور يجب ألا تقل عن 6 أحرف أو أرقام");
+    if (mode === "signup") {
+      const pwCheck = validateStrongPassword(password, { universityId: normalized });
+      if (!pwCheck.valid) {
+        setError(pwCheck.firstError ?? "كلمة المرور لا تستوفي شروط الحماية المطلوبة.");
+        return;
+      }
+    } else if (password.length < 1) {
+      setError("يرجى إدخال كلمة المرور");
       return;
     }
 
@@ -246,18 +254,21 @@ export function PhoneLoginForm({ next = "/dashboard" }: { next?: string }) {
             />
           </div>
 
-          <div className="relative">
-            <Lock className="pointer-events-none absolute top-3.5 right-3.5 size-4 text-slate-400" />
-            <input
-              type="password"
-              dir="ltr"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="كلمة المرور (6 أحرف أو أكثر)"
-              className="input pr-11 text-right"
-            />
+          <div>
+            <div className="relative">
+              <Lock className="pointer-events-none absolute top-3.5 right-3.5 size-4 text-slate-400" />
+              <input
+                type="password"
+                dir="ltr"
+                required
+                minLength={mode === "signup" ? 8 : 1}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={mode === "signup" ? "رمز قوي (8+ أحرف، A-a، رقم ورمز)" : "كلمة المرور"}
+                className="input pr-11 text-right"
+              />
+            </div>
+            {mode === "signup" && <PasswordStrengthMeter password={password} />}
           </div>
 
           {error && <p className="rounded-xl bg-red-50 p-2.5 text-xs text-red-600">{error}</p>}

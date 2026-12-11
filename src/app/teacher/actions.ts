@@ -25,4 +25,9 @@ export async function addSubject(formData: FormData) {
     p_course_type: parsed.data.course_type,
   });
   revalidatePath("/teacher");
+  revalidatePath("/teacher/lectures");
+  revalidatePath("/teacher/attendance");
+  revalidatePath("/teacher/grades");
+  revalidatePath("/teacher/students");
+  revalidatePath("/admin");
 }

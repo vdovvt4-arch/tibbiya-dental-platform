@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 function normalizePhone(raw: string | undefined | null): string | null {
   const clean = (raw ?? "").replace(/[\s\-()]/g, "").trim();
@@ -82,5 +83,34 @@ export async function updateAvatarUrl(avatarUrl: string | null): Promise<{ error
     return {};
   } catch (e) {
     return { error: e instanceof Error ? e.message : "تعذر تحديث الصورة الشخصية" };
+  }
+}
+
+export async function updateGoogleRecoveryEmail(email: string): Promise<{ error?: string }> {
+  try {
+    const clean = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean) || clean.endsWith("@card.tibbiya.app") || clean.endsWith("@phone.tibbiya.app")) {
+      return { error: "أدخل بريد Google صحيحاً (مثال: name@gmail.com)" };
+    }
+
+    const { user, isDemo } = await requireUser();
+    if (isDemo) return {};
+
+    const admin = createAdminClient();
+    if (!admin) return { error: "الخدمة غير متوفرة حالياً" };
+
+    const existingMeta = "user_metadata" in user && user.user_metadata ? user.user_metadata : {};
+    const { error } = await admin.auth.admin.updateUserById(user.id, {
+      user_metadata: {
+        ...existingMeta,
+        google_recovery_email: clean,
+      },
+    });
+    if (error) return { error: error.message };
+
+    revalidatePath("/settings");
+    return {};
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "تعذر حفظ بريد الاستعادة" };
   }
 }

@@ -8,8 +8,16 @@ import { EmailAuthForm } from "./email-auth-form";
 import { PhoneLoginForm } from "./phone-form";
 import { UniversityCardLoginForm } from "./university-card-form";
 
-export function AuthTabs({ next }: { next: string }) {
-  const [tab, setTab] = useState<"google" | "card" | "email" | "phone">("google");
+export function AuthTabs({
+  next,
+  initialTab = "google",
+  initialCardMode = "signin",
+}: {
+  next: string;
+  initialTab?: "google" | "card" | "email" | "phone";
+  initialCardMode?: "signin" | "signup" | "reset";
+}) {
+  const [tab, setTab] = useState<"google" | "card" | "email" | "phone">(initialTab);
 
   return (
     <div className="space-y-5">
@@ -46,7 +54,7 @@ export function AuthTabs({ next }: { next: string }) {
         </div>
       )}
 
-      {tab === "card" && <UniversityCardLoginForm next={next} />}
+      {tab === "card" && <UniversityCardLoginForm next={next} initialMode={initialCardMode} />}
 
       {tab === "email" && <EmailAuthForm next={next} />}
 

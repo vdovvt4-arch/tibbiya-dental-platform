@@ -177,7 +177,7 @@ export async function getLocalAiMemory(client: SupabaseClient): Promise<LocalAiM
   };
 }
 
-async function saveLocalAiMemory(admin: SupabaseClient, mem: LocalAiMemory) {
+export async function saveLocalAiMemory(admin: SupabaseClient, mem: LocalAiMemory) {
   const qEntries = Object.entries(mem.questionStats).slice(-150);
   const aliasEntries = Object.entries(mem.nameAliases).slice(-250);
   const hitEntries = Object.entries(mem.skillHits).slice(-260);

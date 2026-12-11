@@ -25,33 +25,27 @@ import { Button } from "@/components/ui/button";
 import { Badge, Card } from "@/components/ui/card";
 import { setAppTheme } from "@/components/theme-toggle";
 import { academicTitles, sections as allSections } from "@/lib/site";
+import { validateStrongPassword } from "@/lib/password-policy";
+import { PasswordStrengthMeter } from "@/components/password-strength-meter";
 import { cn } from "@/lib/utils";
 import type { NotificationPrefs, Profile, Stage, UserRole } from "@/lib/types";
 import type { Lang } from "@/lib/i18n";
-import { updateAvatarUrl, updateProfileSettings } from "./actions";
+import { updateAvatarUrl, updateGoogleRecoveryEmail, updateProfileSettings } from "./actions";
 import { setLanguage } from "./lang-actions";
-
-function passwordStrength(pw: string): { label: string; score: number; color: string } {
-  if (!pw) return { label: "", score: 0, color: "bg-slate-200" };
-  let s = 0;
-  if (pw.length >= 6) s++;
-  if (pw.length >= 10) s++;
-  if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) s++;
-  if (/\d/.test(pw) && /[^A-Za-z0-9]/.test(pw)) s++;
-  if (s <= 1) return { label: "ضعيفة", score: 25, color: "bg-red-500" };
-  if (s === 2) return { label: "متوسطة", score: 60, color: "bg-amber-500" };
-  return { label: "قوية وممتازة", score: 100, color: "bg-emerald-500" };
-}
 
 export function SettingsClient({
   profile,
   authEmail,
+  googleRecoveryEmail,
+  isRecoveryMode = false,
   stages,
   isDemo,
   lang,
 }: {
   profile: Profile & { role: UserRole };
   authEmail: string | null;
+  googleRecoveryEmail?: string | null;
+  isRecoveryMode?: boolean;
   stages: Stage[];
   isDemo: boolean;
   lang: Lang;
@@ -60,7 +54,10 @@ export function SettingsClient({
   const [isPending, startTransition] = useTransition();
 
   const isPhoneAuth = (authEmail ?? "").endsWith("@phone.tibbiya.app");
-  const displayEmail = isPhoneAuth ? null : authEmail ?? profile.email;
+  const isCardAuth = (authEmail ?? "").endsWith("@card.tibbiya.app");
+  const displayEmail = isPhoneAuth || isCardAuth ? null : authEmail ?? profile.email;
+  const [recoveryMail, setRecoveryMail] = useState(googleRecoveryEmail ?? displayEmail ?? "");
+  const [recoveryMsg, setRecoveryMsg] = useState<string | null>(null);
 
   // حقول الملف الشخصي
   const [fullName, setFullName] = useState(profile.full_name ?? "");
@@ -175,8 +172,13 @@ export function SettingsClient({
     e.preventDefault();
     setPwMsg(null);
 
-    if (newPassword.length < 6) {
-      setPwMsg({ ok: false, text: "رمز المرور الجديد يجب ألا يقل عن 6 أحرف أو أرقام" });
+    const pwCheck = validateStrongPassword(newPassword, {
+      universityId: profile.university_id,
+      fullName: profile.full_name,
+      email: displayEmail,
+    });
+    if (!pwCheck.valid) {
+      setPwMsg({ ok: false, text: pwCheck.firstError ?? "رمز المرور لا يستوفي شروط الحماية" });
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -234,7 +236,6 @@ export function SettingsClient({
     }
   }
 
-  const strength = passwordStrength(newPassword);
   const initials = (fullName || profile.full_name || "؟").trim().charAt(0);
   const roleName = profile.role === "student" ? "طالب" : profile.role === "teacher" ? "أستاذ" : "عمادة الكلية";
 
@@ -535,21 +536,54 @@ export function SettingsClient({
       </Card>
 
       {/* 3. الأمان وتعديل رمز المرور */}
-      <Card className="space-y-5">
+      <Card id="security" className="space-y-5">
         <div className="flex items-center justify-between border-b border-slate-100 pb-4">
           <div className="flex items-center gap-2.5">
             <KeyRound className="size-5 text-brand-600" />
             <h2 className="text-lg font-bold text-slate-900">الأمان وتعديل رمز المرور</h2>
           </div>
           <Badge tone="green">
-            <ShieldCheck className="size-3.5" /> محمي
+            <ShieldCheck className="size-3.5" /> محمي بشروط قوية + Google
           </Badge>
         </div>
 
+        {isRecoveryMode && (
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-bold text-emerald-800">
+            ✓ تم التحقق من هويتك عبر Google بنجاح! يمكنك الآن تعيين رمز مرور جديد قوي لحسابك.
+          </div>
+        )}
+
+        <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3.5">
+          <p className="text-xs font-bold text-slate-700">بريد Google المرتبط لحماية واستعادة الرمز:</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <input
+              type="email"
+              dir="ltr"
+              value={recoveryMail}
+              onChange={(e) => setRecoveryMail(e.target.value)}
+              placeholder="name@gmail.com"
+              className="input flex-1 text-right text-xs"
+            />
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={async () => {
+                setRecoveryMsg(null);
+                const r = await updateGoogleRecoveryEmail(recoveryMail);
+                setRecoveryMsg(r.error ?? "تم ربط بريد Google لاستعادة الرمز بنجاح ✓");
+              }}
+            >
+              ربط بريد Google
+            </Button>
+          </div>
+          {recoveryMsg && <p className="mt-1.5 text-[11px] font-semibold text-brand-700">{recoveryMsg}</p>}
+        </div>
+
         <p className="text-xs leading-6 text-slate-500">
-          {isPhoneAuth
-            ? "يمكنك تغيير رمز المرور الخاص بحسابك المسجّل برقم الهاتف في أي وقت."
-            : "يمكنك تعيين أو تعديل رمز مرور لحسابك لتتمكن من الدخول بالبريد الإلكتروني ورمز المرور بالإضافة إلى زر Google."}
+          {isPhoneAuth || isCardAuth
+            ? "لحماية حسابك، يجب أن يحتوي الرمز على 8+ أحرف تتضمن أحرفاً كبيرة وصغيرة ورقماً ورمزاً خاصاً (!@#$)."
+            : "يمكنك تعيين أو تعديل رمز مرور قوي لحسابك بالإضافة إلى الدخول المباشر بـ Google."}
         </p>
 
         <form onSubmit={handleChangePassword} className="space-y-4">
@@ -578,10 +612,10 @@ export function SettingsClient({
                   type={showPw ? "text" : "password"}
                   dir="ltr"
                   required
-                  minLength={6}
+                  minLength={8}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="6 أحرف أو أرقام على الأقل"
+                  placeholder="8+ أحرف، A-a، رقم ورمز"
                   className="input pl-10 text-right"
                 />
                 <button
@@ -593,17 +627,12 @@ export function SettingsClient({
                   {showPw ? <EyeOff className="size-4.5" /> : <Eye className="size-4.5" />}
                 </button>
               </div>
-              {newPassword && (
-                <div className="mt-2 space-y-1">
-                  <div className="h-1.5 overflow-hidden rounded-full bg-slate-200">
-                    <div
-                      className={cn("h-full transition-all", strength.color)}
-                      style={{ width: `${strength.score}%` }}
-                    />
-                  </div>
-                  <p className="text-[11px] text-slate-500">قوة الرمز: {strength.label}</p>
-                </div>
-              )}
+              <PasswordStrengthMeter
+                password={newPassword}
+                universityId={profile.university_id}
+                email={displayEmail}
+                fullName={profile.full_name}
+              />
             </div>
 
             <div>
@@ -613,7 +642,7 @@ export function SettingsClient({
                 type={showPw ? "text" : "password"}
                 dir="ltr"
                 required
-                minLength={6}
+                minLength={8}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="أعد كتابة رمز المرور الجديد"

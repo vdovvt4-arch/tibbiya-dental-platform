@@ -30,7 +30,7 @@ export const metadata: Metadata = { title: "لوحة الأستاذ" };
 export default async function TeacherHome() {
   const { supabase, profile, isDemo } = await requireUser("teacher");
 
-  const [{ data: links }, { data: stages }, { count: lecturesCount }, { data: favRows }] = isDemo
+  const [{ data: links }, { data: stages }, { count: lecturesCount }, { data: favRows }, { data: catalogRows }] = isDemo
     ? [
         {
           data: demoSubjects.slice(0, 4).map((s) => ({
@@ -50,6 +50,7 @@ export default async function TeacherHome() {
         { data: demoStages },
         { count: demoLectures.length },
         { data: [] as { subject_id: string | null }[] },
+        { data: demoSubjects.map((s) => ({ name: s.name })) },
       ]
     : await Promise.all([
         supabase
@@ -63,7 +64,10 @@ export default async function TeacherHome() {
           .select("subject_id")
           .eq("user_id", profile.id)
           .eq("item_type", "subject"),
+        supabase.from("subjects").select("name").order("name"),
       ]);
+
+  const catalogNames = Array.from(new Set((catalogRows ?? []).map((r) => r.name)));
 
   type Row = {
     subject: {
@@ -293,16 +297,16 @@ export default async function TeacherHome() {
           );
         })}
 
-        {/* إضافة مادة */}
+        {/* إضافة أو ربط مادة ثانية */}
         <Card className="flex flex-col justify-center border-dashed border-slate-300 dark:border-slate-700">
           <h3 className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
             <span className="grid size-8 place-items-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300">
               <Plus className="size-4" />
             </span>
-            إضافة مادة جديدة
+            {subjects.length === 1 ? "أضف أو اربط مادتك الثانية" : "إضافة أو ربط مادة أخرى"}
           </h3>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            أضف مادة نظرية أو مختبراً عملياً مستقلاً ليُربط بملفاتك
+            يدعم المنصة تدريس مادتين أو أكثر — اختر مادة قائمة للربط الفوري أو اكتب اسماً جديداً (نظري أو عملي)
           </p>
           <form action={addSubject} className="mt-4 space-y-3">
             <select name="stage_id" className="input">
@@ -314,9 +318,21 @@ export default async function TeacherHome() {
               <option value="theory">مادة نظري مستقلة</option>
               <option value="practical">مادة عملي / عيادة مستقلة</option>
             </select>
-            <input name="name" required minLength={2} placeholder="اسم المادة" className="input" />
+            <input
+              name="name"
+              list="teacher-existing-subjects"
+              required
+              minLength={2}
+              placeholder="اسم المادة (أو اختر من القائمة)"
+              className="input"
+            />
+            <datalist id="teacher-existing-subjects">
+              {catalogNames.map((n) => (
+                <option key={n} value={n} />
+              ))}
+            </datalist>
             <Button type="submit" variant="secondary" className="w-full">
-              <Plus className="size-4" /> إضافة المادة
+              <Plus className="size-4" /> حفظ وربط المادة بحسابي
             </Button>
           </form>
         </Card>

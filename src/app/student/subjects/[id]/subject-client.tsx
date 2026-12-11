@@ -157,6 +157,11 @@ export function StudentSubjectClient({
       } catch {}
       return next;
     });
+    void fetch("/api/ai/study", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "toggle_studied", lectureId }),
+    }).catch(() => {});
   }
 
   const studiedCount = lectures.filter((l) => studiedIds.includes(l.id)).length;

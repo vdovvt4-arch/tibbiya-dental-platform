@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { evaluateLoginAttempt, recordAuthOutcome } from "@/lib/local-ai-engine";
 import { normalizeArabicName } from "@/lib/text-utils";
+import { validateStrongPassword } from "@/lib/password-policy";
+import { GOOGLE_RESET_COOKIE, verifyGoogleResetProofToken } from "@/lib/google-reset-proof";
 
 function normalizeCardId(raw: string): string {
   return raw.replace(/[\s\-]/g, "").trim();
@@ -44,12 +47,26 @@ export async function POST(request: NextRequest) {
       universityId?: string;
       fullName?: string;
       stageId?: number;
+      birthYear?: number | null;
       newPassword?: string;
     };
+
+    const cookieStore = await cookies();
+    const googleProof = verifyGoogleResetProofToken(cookieStore.get(GOOGLE_RESET_COOKIE)?.value);
+    if (!googleProof.valid) {
+      return NextResponse.json(
+        {
+          error:
+            "لأمان حسابك: يجب تأكيد هويتك عبر حساب Google أولاً قبل إعادة ضبط كلمة المرور.",
+        },
+        { status: 403 },
+      );
+    }
 
     const cardId = normalizeCardId(String(body.universityId ?? ""));
     const fullName = String(body.fullName ?? "").trim();
     const stageId = Number(body.stageId ?? 0);
+    const inputBirthYear = Number(body.birthYear ?? 0) || null;
     const newPassword = String(body.newPassword ?? "");
 
     if (!/^[A-Za-z0-9]{4,24}$/.test(cardId)) {
@@ -78,9 +95,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "اختر المرحلة الدراسية الصحيحة." }, { status: 400 });
     }
 
-    if (newPassword.length < 6 || newPassword.length > 128) {
+    const pwCheck = validateStrongPassword(newPassword, {
+      universityId: cardId,
+      fullName,
+      email: googleProof.email,
+    });
+    if (!pwCheck.valid) {
       return NextResponse.json(
-        { error: "الرمز الجديد يجب أن يكون بين 6 و 128 حرفاً." },
+        { error: pwCheck.firstError ?? "الرمز الجديد لا يستوفي شروط الحماية المطلوبة." },
         { status: 400 },
       );
     }
@@ -106,7 +128,7 @@ export async function POST(request: NextRequest) {
 
     const { data: prof } = await admin
       .from("profiles")
-      .select("id, role, full_name, stage_id")
+      .select("id, role, full_name, stage_id, email")
       .eq("university_id", cardId)
       .maybeSingle();
 
@@ -126,16 +148,62 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const { data: userRes } = await admin.auth.admin.getUserById(prof.id);
+    const targetUser = userRes?.user;
+    const metaRecovery = String(targetUser?.user_metadata?.google_recovery_email ?? "").trim().toLowerCase();
+    const authRealEmail =
+      targetUser?.email && !targetUser.email.endsWith("@card.tibbiya.app") && !targetUser.email.endsWith("@phone.tibbiya.app")
+        ? targetUser.email.trim().toLowerCase()
+        : "";
+    const profRealEmail =
+      prof.email && !prof.email.endsWith("@card.tibbiya.app") && !prof.email.endsWith("@phone.tibbiya.app")
+        ? prof.email.trim().toLowerCase()
+        : "";
+    const boundEmail = metaRecovery || authRealEmail || profRealEmail;
+
+    if (boundEmail && googleProof.email !== boundEmail) {
+      void recordAuthOutcome(admin, { ip, targetKey: cardId, actionType: "card-reset", success: false, studentProfileId: prof.id, userAgent: ua });
+      return NextResponse.json(
+        {
+          error:
+            "حساب Google الذي تحققت به لا يطابق بريد Google المرتبط بهذه البطاقة الجامعية. تحقق بالحساب الصحيح أو راجع العمادة.",
+        },
+        { status: 403 },
+      );
+    }
+
+    const storedBirthYear = Number(targetUser?.user_metadata?.birth_year ?? 0) || null;
+    if (!boundEmail && storedBirthYear && inputBirthYear !== storedBirthYear) {
+      void recordAuthOutcome(admin, { ip, targetKey: cardId, actionType: "card-reset", success: false, studentProfileId: prof.id, userAgent: ua });
+      return NextResponse.json(
+        { error: "سنة الميلاد غير مطابقة لما هو مسجل في حساب البطاقة." },
+        { status: 403 },
+      );
+    }
+
     const { error: updErr } = await admin.auth.admin.updateUserById(prof.id, {
       password: newPassword,
+      user_metadata: {
+        ...(targetUser?.user_metadata ?? {}),
+        google_recovery_email: boundEmail || googleProof.email,
+      },
     });
 
     if (updErr) {
       return NextResponse.json({ error: "تعذر تحديث كلمة المرور، حاول مرة أخرى." }, { status: 500 });
     }
 
+    await admin.from("notifications").insert({
+      user_id: prof.id,
+      title: "تمت إعادة تعيين كلمة مرورك عبر Google ✓",
+      body: `تم تأكيد الهوية بحساب Google (${googleProof.email}) وتحديث رمز الدخول بنجاح.`,
+      link: "/settings#security",
+    });
+
     void recordAuthOutcome(admin, { ip, targetKey: cardId, actionType: "card-reset", success: true, studentProfileId: prof.id, userAgent: ua });
-    return NextResponse.json({ ok: true });
+    const res = NextResponse.json({ ok: true, googleEmail: googleProof.email });
+    res.cookies.delete(GOOGLE_RESET_COOKIE);
+    return res;
   } catch {
     return NextResponse.json({ error: "حدث خطأ غير متوقع" }, { status: 500 });
   }

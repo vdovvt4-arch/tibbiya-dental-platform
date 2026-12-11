@@ -223,52 +223,86 @@ export function OnboardingForm({
         </div>
       ) : (
         <div>
-          <p className="label">المواد التي تدرّسها</p>
-          <p className="-mt-1 mb-3 text-xs text-slate-500">اكتب اسم المادة أو اختر من الاقتراحات. إذا لم تكن موجودة ستُضاف تلقائياً.</p>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="label mb-0">المواد التي تدرّسها (يدعم مادتين فأكثر)</p>
+              <p className="text-xs text-slate-500">
+                يمكنك إضافة مادتين مختلفتين أو إضافة النظري والعملي لنفس المادة — وإذا لم تكن موجودة تُضاف تلقائياً.
+              </p>
+            </div>
+            <span className="rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-bold text-brand-700">
+              {rows.length} {rows.length === 1 ? "مادة" : "مواد"}
+            </span>
+          </div>
           <div className="space-y-3">
-            {rows.map((row) => (
-              <div key={row.key} className="flex flex-wrap gap-2 sm:flex-nowrap">
-                <select
-                  name="subject_stage"
-                  value={row.stage}
-                  onChange={(e) => updateRow(row.key, { stage: Number(e.target.value) })}
-                  className="input w-36 shrink-0"
-                >
-                  {stages.map((s) => (
-                    <option key={s.id} value={s.id}>{s.name}</option>
-                  ))}
-                </select>
-                <select
-                  name="subject_type"
-                  value={row.courseType}
-                  onChange={(e) => updateRow(row.key, { courseType: e.target.value === "practical" ? "practical" : "theory" })}
-                  className="input w-28 shrink-0"
-                >
-                  <option value="theory">نظري</option>
-                  <option value="practical">عملي</option>
-                </select>
-                <input
-                  name="subject_name"
-                  list={`subjects-${row.stage}`}
-                  value={row.name}
-                  onChange={(e) => updateRow(row.key, { name: e.target.value })}
-                  placeholder="مثال: التعويضات (نظري)"
-                  className="input"
-                />
-                {rows.length > 1 && (
-                  <Button type="button" variant="danger" size="md" className="px-3"
-                    onClick={() => setRows((r) => r.filter((x) => x.key !== row.key))} aria-label="حذف">
-                    <Trash2 className="size-4" />
-                  </Button>
-                )}
+            {rows.map((row, idx) => (
+              <div key={row.key} className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-2.5">
+                <p className="mb-1.5 text-[11px] font-bold text-slate-500">المادة {idx + 1}</p>
+                <div className="flex flex-wrap gap-2 sm:flex-nowrap">
+                  <select
+                    name="subject_stage"
+                    value={row.stage}
+                    onChange={(e) => updateRow(row.key, { stage: Number(e.target.value) })}
+                    className="input w-36 shrink-0"
+                  >
+                    {stages.map((s) => (
+                      <option key={s.id} value={s.id}>{s.name}</option>
+                    ))}
+                  </select>
+                  <select
+                    name="subject_type"
+                    value={row.courseType}
+                    onChange={(e) => updateRow(row.key, { courseType: e.target.value === "practical" ? "practical" : "theory" })}
+                    className="input w-28 shrink-0"
+                  >
+                    <option value="theory">نظري</option>
+                    <option value="practical">عملي</option>
+                  </select>
+                  <input
+                    name="subject_name"
+                    list={`subjects-${row.stage}`}
+                    value={row.name}
+                    onChange={(e) => updateRow(row.key, { name: e.target.value })}
+                    placeholder="مثال: التعويضات (نظري)"
+                    className="input"
+                  />
+                  {rows.length > 1 && (
+                    <Button type="button" variant="danger" size="md" className="px-3"
+                      onClick={() => setRows((r) => r.filter((x) => x.key !== row.key))} aria-label="حذف">
+                      <Trash2 className="size-4" />
+                    </Button>
+                  )}
+                </div>
               </div>
             ))}
           </div>
           {rows.length < 10 && (
-            <Button type="button" variant="secondary" size="sm" className="mt-3"
-              onClick={() => setRows((r) => [...r, { key: Date.now(), stage: r.at(-1)?.stage ?? 1, name: "", courseType: "theory" }])}>
-              <Plus className="size-4" /> إضافة مادة أخرى
-            </Button>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button type="button" variant="secondary" size="sm"
+                onClick={() => setRows((r) => [...r, { key: Date.now(), stage: r.at(-1)?.stage ?? 1, name: "", courseType: "theory" }])}>
+                <Plus className="size-4" /> {rows.length === 1 ? "أدرّس مادة ثانية (+)" : "إضافة مادة أخرى"}
+              </Button>
+              {rows.length === 1 && rows[0].name.trim().length >= 2 && (
+                <Button
+                  type="button"
+                  variant="white"
+                  size="sm"
+                  onClick={() =>
+                    setRows((r) => [
+                      ...r,
+                      {
+                        key: Date.now() + 1,
+                        stage: r[0].stage,
+                        name: r[0].name,
+                        courseType: r[0].courseType === "theory" ? "practical" : "theory",
+                      },
+                    ])
+                  }
+                >
+                  <Plus className="size-4" /> إضافة الجانب {rows[0].courseType === "theory" ? "العملي" : "النظري"} لنفس المادة
+                </Button>
+              )}
+            </div>
           )}
           {stages.map((s) => (
             <datalist key={s.id} id={`subjects-${s.id}`}>

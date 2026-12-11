@@ -1,11 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BrowserMultiFormatReader } from "@zxing/browser";
-import { Calendar, CreditCard, ImagePlus, KeyRound, Lock, Sparkles, User } from "lucide-react";
+import { Calendar, CheckCircle2, CreditCard, ImagePlus, KeyRound, Lock, Mail, ShieldCheck, Sparkles, User } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { CardBarcodeScanner } from "@/components/card-barcode-scanner";
+import { PasswordStrengthMeter } from "@/components/password-strength-meter";
+import { validateStrongPassword } from "@/lib/password-policy";
 import { cn } from "@/lib/utils";
 
 async function cropImageRegionToDataUrl(
@@ -59,13 +62,22 @@ async function cropImageRegionToDataUrl(
   });
 }
 
-export function UniversityCardLoginForm({ next = "/dashboard" }: { next?: string }) {
+export function UniversityCardLoginForm({
+  next = "/dashboard",
+  initialMode = "signin",
+}: {
+  next?: string;
+  initialMode?: "signin" | "signup" | "reset";
+}) {
   const router = useRouter();
-  const [mode, setMode] = useState<"signin" | "signup" | "reset">("signin");
+  const [mode, setMode] = useState<"signin" | "signup" | "reset">(initialMode);
   const [universityId, setUniversityId] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [birthYear, setBirthYear] = useState<string>("");
+  const [googleRecoveryEmail, setGoogleRecoveryEmail] = useState("");
+  const [googleVerifiedEmail, setGoogleVerifiedEmail] = useState<string | null>(null);
+  const [checkingGoogle, setCheckingGoogle] = useState(false);
   const [stageId, setStageId] = useState<number>(1);
   const [studyType, setStudyType] = useState<"صباحي" | "مسائي">("صباحي");
   const [avatarDataUrl, setAvatarDataUrl] = useState<string | null>(null);
@@ -73,6 +85,43 @@ export function UniversityCardLoginForm({ next = "/dashboard" }: { next?: string
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (mode !== "reset") return;
+    let cancelled = false;
+    setCheckingGoogle(true);
+    fetch("/api/auth/google-reset-status")
+      .then((r) => r.json())
+      .then((d: { verified?: boolean; email?: string | null }) => {
+        if (!cancelled) {
+          setGoogleVerifiedEmail(d.verified && d.email ? d.email : null);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setCheckingGoogle(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [mode]);
+
+  async function startGoogleVerification() {
+    setError(null);
+    setCheckingGoogle(true);
+    const supabase = createClient();
+    const { error: oauthErr } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback?intent=google-reset`,
+        queryParams: { prompt: "select_account" },
+      },
+    });
+    if (oauthErr) {
+      setCheckingGoogle(false);
+      setError("تعذر الاتصال بـ Google للتحقق، حاول مرة أخرى.");
+    }
+  }
 
   const currentYear = new Date().getFullYear();
   const parsedBirth = Number(birthYear);
@@ -168,6 +217,22 @@ export function UniversityCardLoginForm({ next = "/dashboard" }: { next?: string
 
     try {
       if (mode === "reset") {
+        if (!googleVerifiedEmail) {
+          setLoading(false);
+          setError("يرجى تأكيد هويتك عبر حساب Google أولاً قبل إعادة ضبط الرمز.");
+          return;
+        }
+        const pwCheck = validateStrongPassword(password, {
+          universityId: universityId.trim(),
+          fullName: fullName.trim(),
+          email: googleVerifiedEmail,
+        });
+        if (!pwCheck.valid) {
+          setLoading(false);
+          setError(pwCheck.firstError ?? "كلمة المرور لا تستوفي شروط الحماية المطلوبة.");
+          return;
+        }
+
         const res = await fetch("/api/auth/university-card/reset", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -175,6 +240,7 @@ export function UniversityCardLoginForm({ next = "/dashboard" }: { next?: string
             universityId: universityId.trim(),
             fullName: fullName.trim(),
             stageId,
+            birthYear: parsedBirth || null,
             newPassword: password,
           }),
         });
@@ -184,10 +250,24 @@ export function UniversityCardLoginForm({ next = "/dashboard" }: { next?: string
           setError(json.error ?? "تعذر إعادة ضبط كلمة المرور");
           return;
         }
+        setGoogleVerifiedEmail(null);
         setMode("signin");
         setPassword("");
-        setInfo("تمت إعادة ضبط كلمة المرور بنجاح ✓ يمكنك تسجيل الدخول الآن بالرمز الجديد.");
+        setInfo("تمت إعادة ضبط كلمة المرور بنجاح بعد التحقق عبر Google ✓ يمكنك الدخول الآن.");
         return;
+      }
+
+      if (mode === "signup") {
+        const pwCheck = validateStrongPassword(password, {
+          universityId: universityId.trim(),
+          fullName: fullName.trim(),
+          email: googleRecoveryEmail.trim(),
+        });
+        if (!pwCheck.valid) {
+          setLoading(false);
+          setError(pwCheck.firstError ?? "كلمة المرور لا تستوفي شروط الحماية المطلوبة.");
+          return;
+        }
       }
 
       const res = await fetch("/api/auth/university-card", {
@@ -204,6 +284,7 @@ export function UniversityCardLoginForm({ next = "/dashboard" }: { next?: string
                 studyType,
                 birthYear: parsedBirth || null,
                 avatarDataUrl,
+                googleRecoveryEmail: googleRecoveryEmail.trim() || null,
               }
             : {}),
         }),
@@ -365,27 +446,25 @@ export function UniversityCardLoginForm({ next = "/dashboard" }: { next?: string
             </div>
           </div>
 
-          <div className={mode === "signup" ? "grid grid-cols-3 gap-2" : ""}>
-            {mode === "signup" && (
-              <div>
-                <label className="label text-xs">
-                  سنة الولادة {calculatedAge ? `(${calculatedAge} سنة)` : ""}
-                </label>
-                <div className="relative">
-                  <Calendar className="pointer-events-none absolute top-3 right-2.5 size-3.5 text-slate-400" />
-                  <input
-                    type="number"
-                    dir="ltr"
-                    min={1975}
-                    max={currentYear - 15}
-                    value={birthYear}
-                    onChange={(e) => setBirthYear(e.target.value)}
-                    placeholder="2007"
-                    className="input pr-8 text-xs font-mono"
-                  />
-                </div>
+          <div className={mode === "signup" ? "grid grid-cols-3 gap-2" : "grid grid-cols-2 gap-2"}>
+            <div>
+              <label className="label text-xs">
+                سنة الولادة {calculatedAge ? `(${calculatedAge} سنة)` : ""}
+              </label>
+              <div className="relative">
+                <Calendar className="pointer-events-none absolute top-3 right-2.5 size-3.5 text-slate-400" />
+                <input
+                  type="number"
+                  dir="ltr"
+                  min={1975}
+                  max={currentYear - 15}
+                  value={birthYear}
+                  onChange={(e) => setBirthYear(e.target.value)}
+                  placeholder="2007"
+                  className="input pr-8 text-xs font-mono"
+                />
               </div>
-            )}
+            </div>
             <div>
               <label className="label text-xs">المرحلة</label>
               <select
@@ -414,6 +493,68 @@ export function UniversityCardLoginForm({ next = "/dashboard" }: { next?: string
               </div>
             )}
           </div>
+
+          {mode === "signup" && (
+            <div>
+              <label className="label text-xs">بريد Google للاستعادة والحماية (موصى به)</label>
+              <div className="relative">
+                <Mail className="pointer-events-none absolute top-3 right-3 size-4 text-slate-400" />
+                <input
+                  type="email"
+                  dir="ltr"
+                  value={googleRecoveryEmail}
+                  onChange={(e) => setGoogleRecoveryEmail(e.target.value)}
+                  placeholder="name@gmail.com"
+                  className="input pr-9 text-right text-xs"
+                />
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {mode === "reset" && (
+        <div className="rounded-2xl border border-brand-200 bg-brand-50/70 p-3.5">
+          {googleVerifiedEmail ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="flex items-center gap-1.5 font-bold text-emerald-700">
+                <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
+                تم التحقق من هويتك عبر Google ({googleVerifiedEmail})
+              </span>
+              <button
+                type="button"
+                onClick={async () => {
+                  await fetch("/api/auth/google-reset-status", { method: "DELETE" });
+                  setGoogleVerifiedEmail(null);
+                  void startGoogleVerification();
+                }}
+                className="cursor-pointer font-semibold text-brand-700 underline"
+              >
+                تغيير الحساب
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              <p className="flex items-center gap-1.5 text-xs font-extrabold text-brand-900">
+                <ShieldCheck className="size-4 shrink-0 text-brand-600" />
+                الخطوة 1: الحماية الإلزامية عبر حساب Google
+              </p>
+              <p className="text-[11px] leading-5 text-slate-600">
+                لحماية حسابك ومنع أي شخص يحمل صورة بطاقتك من تغيير الرمز، يجب تأكيد هويتك بحساب Google أولاً.
+              </p>
+              <Button
+                type="button"
+                variant="white"
+                size="sm"
+                className="w-full font-bold text-slate-800"
+                disabled={checkingGoogle}
+                onClick={() => void startGoogleVerification()}
+              >
+                <ShieldCheck className="size-4 text-emerald-600" />
+                {checkingGoogle ? "جارٍ التحويل إلى Google..." : "تأكيد الهوية عبر حساب Google الآن"}
+              </Button>
+            </div>
+          )}
         </div>
       )}
 
@@ -428,19 +569,22 @@ export function UniversityCardLoginForm({ next = "/dashboard" }: { next?: string
           <input
             type="password"
             required
-            minLength={6}
+            minLength={mode === "signin" ? 1 : 8}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder={
               mode === "reset"
-                ? "اكتب كلمة مرور جديدة (6 أحرف على الأقل)"
+                ? "اكتب كلمة مرور قوية (8+ أحرف، كبير وصغير، رقم ورمز)"
                 : mode === "signup"
-                  ? "اختر كلمة مرور (6 أحرف على الأقل)"
+                  ? "اختر كلمة مرور قوية (8+ أحرف، A-a، رقم ورمز)"
                   : "أدخل كلمة المرور"
             }
             className="input pr-10"
           />
         </div>
+        {(mode === "signup" || mode === "reset") && (
+          <PasswordStrengthMeter password={password} universityId={universityId} fullName={fullName} />
+        )}
       </div>
 
       {info && (

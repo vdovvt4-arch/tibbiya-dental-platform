@@ -154,6 +154,9 @@ export default async function AdminHome() {
                   {t.academic_title} {t.full_name}
                 </p>
                 {statusBadge[t.teacher_status]}
+                {t.teacher_subjects.length >= 2 && (
+                  <Badge tone="brand">يدرّس {t.teacher_subjects.length} مواد</Badge>
+                )}
               </div>
               <p className="truncate text-xs text-slate-500 dark:text-slate-400" dir="ltr">{t.email}</p>
               {t.teacher_subjects.length > 0 && (
@@ -232,7 +235,11 @@ export default async function AdminHome() {
                       className="size-3.5 accent-brand-600"
                     />
                     <span className="truncate">
-                      {sub.name} <span className="text-slate-400">({sub.stages?.name})</span>
+                      {sub.name}{" "}
+                      <span className={sub.course_type === "practical" ? "font-bold text-emerald-600" : "font-bold text-brand-600"}>
+                        [{sub.course_type === "practical" ? "عملي" : "نظري"}]
+                      </span>{" "}
+                      <span className="text-slate-400">({sub.stages?.name})</span>
                     </span>
                   </label>
                 ))}

@@ -14,10 +14,12 @@ export const metadata: Metadata = { title: "تسجيل الدخول" };
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; error?: string }>;
+  searchParams: Promise<{ next?: string; error?: string; tab?: string; card_mode?: string }>;
 }) {
-  const { next, error } = await searchParams;
+  const { next, error, tab, card_mode } = await searchParams;
   const demoMode = isDemoAvailable();
+  const initialTab = tab === "card" || tab === "email" || tab === "phone" || tab === "google" ? tab : "google";
+  const initialCardMode = card_mode === "reset" || card_mode === "signup" ? card_mode : "signin";
 
   return (
     <main className="grid min-h-screen lg:grid-cols-2">
@@ -41,7 +43,7 @@ export default async function LoginPage({
             )}
 
             <div className="mt-6">
-              <AuthTabs next={safeNext(next)} />
+              <AuthTabs next={safeNext(next)} initialTab={initialTab} initialCardMode={initialCardMode} />
             </div>
 
             {demoMode && (

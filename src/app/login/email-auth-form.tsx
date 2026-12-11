@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { KeyRound, Lock, Mail, ShieldCheck, Sparkles } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
+import { validateStrongPassword } from "@/lib/password-policy";
+import { PasswordStrengthMeter } from "@/components/password-strength-meter";
 import { cn } from "@/lib/utils";
 
 type Mode = "otp" | "password" | "forgot";
@@ -123,8 +125,14 @@ export function EmailAuthForm({ next = "/dashboard" }: { next?: string }) {
       setError("يرجى إدخال بريد إلكتروني صحيح.");
       return;
     }
-    if (password.length < 6) {
-      setError("كلمة المرور يجب أن تكون 6 أحرف على الأقل.");
+    if (isSignup) {
+      const pwCheck = validateStrongPassword(password, { email });
+      if (!pwCheck.valid) {
+        setError(pwCheck.firstError ?? "كلمة المرور لا تستوفي شروط الحماية المطلوبة.");
+        return;
+      }
+    } else if (password.length < 1) {
+      setError("يرجى إدخال كلمة المرور.");
       return;
     }
 
@@ -377,18 +385,21 @@ export function EmailAuthForm({ next = "/dashboard" }: { next?: string }) {
             />
           </div>
           {!deanRecognized && (
-            <div className="relative">
-              <Lock className="pointer-events-none absolute top-3.5 right-3.5 size-4 text-slate-400" />
-              <input
-                type="password"
-                dir="ltr"
-                required
-                minLength={6}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="كلمة المرور (6 أحرف فأكثر)"
-                className="input pr-11 text-right"
-              />
+            <div>
+              <div className="relative">
+                <Lock className="pointer-events-none absolute top-3.5 right-3.5 size-4 text-slate-400" />
+                <input
+                  type="password"
+                  dir="ltr"
+                  required
+                  minLength={isSignup ? 8 : 1}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={isSignup ? "رمز قوي (8+ أحرف، A-a، رقم ورمز)" : "كلمة المرور"}
+                  className="input pr-11 text-right"
+                />
+              </div>
+              {isSignup && <PasswordStrengthMeter password={password} email={email} />}
             </div>
           )}
           <DeanBadgeAndPin />
@@ -460,9 +471,33 @@ export function EmailAuthForm({ next = "/dashboard" }: { next?: string }) {
                 ? "دخول مباشر لحساب العمادة"
                 : loading
                   ? "جارٍ الإرسال..."
-                  : "إرسال رابط الاستعادة"}
+                  : "إرسال رابط الاستعادة عبر البريد"}
             </Button>
           </div>
+          {!deanRecognized && (
+            <div className="border-t border-slate-100 pt-3">
+              <Button
+                type="button"
+                variant="white"
+                className="w-full text-xs text-slate-700"
+                disabled={loading}
+                onClick={async () => {
+                  setLoading(true);
+                  const supabase = createClient();
+                  await supabase.auth.signInWithOAuth({
+                    provider: "google",
+                    options: {
+                      redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent("/settings?recovery=1#security")}`,
+                      queryParams: { prompt: "select_account" },
+                    },
+                  });
+                }}
+              >
+                <ShieldCheck className="size-4 text-emerald-600" />
+                تحقق فوري عبر Google وتعيين كلمة مرور جديدة
+              </Button>
+            </div>
+          )}
         </form>
       )}
     </div>
