@@ -165,9 +165,9 @@ export function DesktopSidebar({
   const groups = dict[lang].navGroups;
 
   const renderGroup = (title: string, list: NavEntry[]) => (
-    <div className="space-y-1">
+    <div className="space-y-1.5">
       {!collapsed && (
-        <p className="px-3 pb-1 text-[11px] font-bold tracking-wide text-slate-400">
+        <p className="px-3 pb-1 text-[10px] font-bold tracking-wider text-blue-200/60 uppercase">
           {title}
         </p>
       )}
@@ -180,19 +180,19 @@ export function DesktopSidebar({
             href={item.href}
             title={collapsed ? item.label : undefined}
             className={cn(
-              "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
+              "group flex items-center gap-3 rounded-full px-3.5 py-2.5 text-sm font-semibold transition-all duration-150",
               collapsed && "justify-center px-2",
               active
-                ? "bg-brand-600 text-white shadow-md shadow-brand-600/25"
-                : "text-slate-700 hover:bg-brand-50 hover:text-brand-700 dark:text-slate-200 dark:hover:bg-slate-800/80 dark:hover:text-white",
+                ? "bg-white text-slate-900 shadow-lg shadow-slate-950/25"
+                : "text-blue-100/85 hover:bg-white/12 hover:text-white",
             )}
           >
             <Icon
               className={cn(
-                "size-5 shrink-0 transition",
+                "size-4.5 shrink-0 transition",
                 active
-                  ? "text-white"
-                  : "text-slate-500 group-hover:text-brand-600 dark:text-slate-400 dark:group-hover:text-brand-300",
+                  ? "text-brand-600"
+                  : "text-cyan-200/80 group-hover:text-white",
               )}
             />
             {!collapsed && <span className="truncate">{item.label}</span>}
@@ -205,31 +205,36 @@ export function DesktopSidebar({
   return (
     <aside
       className={cn(
-        "sticky top-0 hidden h-screen shrink-0 flex-col bg-white p-4 transition-all duration-200 dark:bg-[#09132b] lg:flex",
-        lang === "en"
-          ? "border-r border-slate-200/80 dark:border-slate-800"
-          : "border-l border-slate-200/80 dark:border-slate-800",
+        "sticky top-3 hidden h-[calc(100vh-1.5rem)] shrink-0 flex-col overflow-hidden rounded-3xl border border-white/15 bg-gradient-to-b from-[#0b1e4b] via-[#123070] to-[#0a2248] p-4 text-white shadow-2xl shadow-brand-950/25 backdrop-blur-2xl transition-all duration-200 lg:m-3 lg:flex",
         collapsed ? "w-20" : "w-72",
       )}
     >
       <div className={cn("flex items-center", collapsed ? "justify-center" : "justify-between px-1")}>
-        {!collapsed && <Logo lang={lang} />}
+        {!collapsed && (
+          <div className="[&_span]:text-white [&_p]:text-cyan-200/80">
+            <Logo lang={lang} />
+          </div>
+        )}
         <button
           type="button"
           onClick={() => setCollapsed((c) => !c)}
-          className="grid size-9 cursor-pointer place-items-center rounded-xl border border-slate-200/90 bg-slate-50/70 text-slate-600 transition hover:bg-brand-50 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-700"
+          className="grid size-9 cursor-pointer place-items-center rounded-full border border-white/15 bg-white/10 text-white transition hover:bg-white/20"
           aria-label="Toggle sidebar"
         >
           {collapsed ? <ChevronLeft className="size-4" /> : <ChevronRight className="size-4" />}
         </button>
       </div>
 
-      <nav className="mt-7 flex-1 space-y-6 overflow-y-auto">
+      <nav className="mt-6 flex-1 space-y-5 overflow-y-auto pr-0.5">
         {renderGroup(groups.main, mainItems)}
         {renderGroup(groups.tools, toolItems)}
       </nav>
 
-      {!collapsed && <FrdBadge lang={lang} className="justify-center pt-3 text-xs" />}
+      {!collapsed && (
+        <div className="mt-3 rounded-2xl border border-white/10 bg-white/8 px-3 py-2 text-center">
+          <FrdBadge lang={lang} className="justify-center text-xs text-cyan-100" />
+        </div>
+      )}
     </aside>
   );
 }

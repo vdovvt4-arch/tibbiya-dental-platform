@@ -26,7 +26,6 @@ export function TeacherSubjectNav({
     { key: "attendance", label: "الحضور والغياب", href: `/teacher/subjects/${subjectId}/attendance`, icon: CalendarCheck },
     { key: "grades", label: "الدرجات", href: `/teacher/subjects/${subjectId}/grades`, icon: ChartColumn },
     { key: "announcements", label: "الإعلانات", href: `/teacher/subjects/${subjectId}/announcements`, icon: Bell },
-    { key: "messages", label: "رسائل الطلاب", href: `/teacher/subjects/${subjectId}/messages`, icon: MessageSquare },
   ];
 
   const isPractical = courseType === "practical";

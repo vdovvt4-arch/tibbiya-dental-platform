@@ -13,6 +13,7 @@ const updateSchema = z.object({
   dean_note: z.string().trim().max(400).optional(),
   university_id: z.string().trim().max(30).optional(),
   study_type: z.enum(["صباحي", "مسائي"]).optional(),
+  new_password: z.string().trim().max(128).optional(),
 });
 
 export async function adminUpdateStudent(
@@ -29,6 +30,7 @@ export async function adminUpdateStudent(
     dean_note: formData.get("dean_note") || undefined,
     university_id: formData.get("university_id") || undefined,
     study_type: formData.get("study_type") || "صباحي",
+    new_password: formData.get("new_password") || undefined,
   });
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "بيانات غير صالحة" };
@@ -56,6 +58,16 @@ export async function adminUpdateStudent(
       .eq("id", parsed.data.student_id);
     if (idErr && idErr.code === "23505") {
       return { error: "رقم الهوية الجامعية مستخدم لطالب آخر" };
+    }
+
+    if (parsed.data.new_password && parsed.data.new_password.length > 0) {
+      if (parsed.data.new_password.length < 6) {
+        return { error: "كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل" };
+      }
+      const { error: pwErr } = await admin.auth.admin.updateUserById(parsed.data.student_id, {
+        password: parsed.data.new_password,
+      });
+      if (pwErr) return { error: pwErr.message };
     }
   }
 

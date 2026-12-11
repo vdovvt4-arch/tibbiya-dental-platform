@@ -76,10 +76,14 @@ export default async function LoginPage({
         <FrdBadge />
       </div>
 
-      <div className="relative hidden overflow-hidden bg-gradient-to-br from-blue-700 via-indigo-900 to-teal-950 p-12 text-white lg:flex lg:flex-col lg:justify-center">
-        <div className="bg-grid absolute inset-0 opacity-30" />
+      <div className="relative hidden overflow-hidden bg-[#060d24] p-12 text-white lg:flex lg:flex-col lg:justify-center">
+        {/* أضواء الشفق القطبي (Aurora Curtains) */}
+        <div className="pointer-events-none absolute -top-24 left-6 h-[420px] w-56 rotate-12 rounded-full bg-gradient-to-b from-emerald-400/35 via-cyan-400/20 to-transparent blur-3xl" />
+        <div className="pointer-events-none absolute -top-16 right-10 h-[460px] w-64 -rotate-12 rounded-full bg-gradient-to-b from-violet-500/30 via-fuchsia-400/15 to-transparent blur-3xl" />
+        <div className="pointer-events-none absolute bottom-0 inset-x-0 h-56 bg-gradient-to-t from-cyan-500/20 via-indigo-900/20 to-transparent blur-2xl" />
+        <div className="bg-grid absolute inset-0 opacity-20" />
         <div className="relative mx-auto w-full max-w-md space-y-6">
-          <div className="overflow-hidden rounded-3xl border border-white/20 bg-white/10 p-2 shadow-2xl backdrop-blur">
+          <div className="overflow-hidden rounded-3xl border border-white/20 bg-white/10 p-2 shadow-2xl backdrop-blur-xl">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/images/dental-hero.jpg"

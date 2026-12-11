@@ -346,6 +346,17 @@ export function AdminStudentsManager({
                         className="input"
                       />
                     </div>
+                    <div className="sm:col-span-2 lg:col-span-4">
+                      <label className="label">إعادة تعيين كلمة مرور الطالب (اختياري — عند النسيان)</label>
+                      <input
+                        type="text"
+                        name="new_password"
+                        dir="ltr"
+                        minLength={6}
+                        placeholder="اتركه فارغاً للإبقاء على الرمز الحالي، أو اكتب رمزاً جديداً (6 أحرف+)"
+                        className="input text-right"
+                      />
+                    </div>
                     <div className="sm:col-span-2 lg:col-span-4 flex justify-end gap-2">
                       <Button type="button" size="sm" variant="ghost" onClick={() => setEditingId(null)}>إلغاء</Button>
                       <Button type="submit" size="sm" disabled={isPending}>حفظ التعديلات</Button>

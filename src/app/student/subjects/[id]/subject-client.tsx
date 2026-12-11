@@ -225,7 +225,6 @@ export function StudentSubjectClient({
             { key: "grades", label: `الدرجات (${gradeItems.length})`, icon: ChartColumn },
             { key: "tasks", label: `توجيهات وتكليفات الدكتور (${doctorNotes.length + doctorTasks.length})`, icon: ClipboardList },
             { key: "announcements", label: `الإعلانات (${announcements.length})`, icon: Bell },
-            { key: "messages", label: `التواصل مع الدكتور (${messages.length})`, icon: MessageSquare },
           ] as const
         ).map(({ key, label, icon: Icon }) => (
           <button

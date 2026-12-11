@@ -282,14 +282,8 @@ export default async function TeacherHome() {
                     <Bell className="size-4" /> الإعلانات
                   </Link>
                   <Link
-                    href={`/teacher/subjects/${s.id}/messages`}
-                    className="flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 py-2.5 text-slate-700 transition hover:bg-brand-600 hover:text-white dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-brand-600"
-                  >
-                    <MessageSquare className="size-4" /> الرسائل
-                  </Link>
-                  <Link
                     href={`/teacher/students?subject=${s.id}`}
-                    className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-50 py-2.5 text-emerald-700 transition hover:bg-emerald-600 hover:text-white dark:bg-emerald-500/15 dark:text-emerald-200 dark:hover:bg-emerald-600"
+                    className="col-span-2 flex items-center justify-center gap-1.5 rounded-xl bg-emerald-50 py-2.5 text-emerald-700 transition hover:bg-emerald-600 hover:text-white dark:bg-emerald-500/15 dark:text-emerald-200 dark:hover:bg-emerald-600"
                   >
                     <Users className="size-4" /> تخصيص الطلاب
                   </Link>
