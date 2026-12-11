@@ -20,6 +20,7 @@ import { ensureStudentStageEnrollments, touchStudyPresence } from "@/lib/supabas
 import { getAbsenceThresholds, getAbsenceWarning } from "@/lib/absence";
 import { accountStatusMeta, doctorBadgeMeta } from "@/lib/college";
 import { AppShell } from "@/components/app-shell";
+import { LiveAiSearch } from "@/components/live-ai-search";
 import { StudentSubjectsGrid, type StudentSubjectCardItem } from "@/components/student-subjects-grid";
 import { TimetableBoard } from "@/components/timetable-board";
 import { ExamCountdown, type StageExamItem } from "@/components/exam-countdown";
@@ -389,6 +390,10 @@ export default async function StudentHome() {
             <img src="/images/dental-hero.jpg" alt="" className="h-36 w-full rounded-xl object-cover" />
           </div>
         </div>
+      </div>
+
+      <div className="mb-6">
+        <LiveAiSearch variant="inline" />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

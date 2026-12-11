@@ -6,6 +6,7 @@ import Image from "next/image";
 import { ArrowLeft, BookOpen, FlaskConical, Layers, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/card";
 import { buttonClass } from "@/components/ui/button";
+import { LiveAiSearch } from "@/components/live-ai-search";
 import { TimetableBoard } from "@/components/timetable-board";
 import { getSubjectVisual } from "@/lib/subject-covers";
 import { cn } from "@/lib/utils";
@@ -66,6 +67,11 @@ export function StageExplorer({
         <p className="mt-2.5 text-slate-500 dark:text-slate-300">
           المواد النظرية والمختبرات/العيادات العملية مفصولة كمواد مستقلة باللغتين العربية والإنكليزية
         </p>
+      </div>
+
+      {/* البحث الحي المدعوم بالذكاء الاصطناعي (+224 مهارة) */}
+      <div className="mt-7">
+        <LiveAiSearch variant="inline" />
       </div>
 
       {/* بطاقة بصرية تفاعلية للتعريف بالمختبرات والنظري + زر جدول المرحلة الثانية */}

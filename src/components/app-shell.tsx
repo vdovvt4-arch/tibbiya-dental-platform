@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LogOut } from "lucide-react";
 import { Logo } from "@/components/brand";
+import { LiveAiSearch } from "@/components/live-ai-search";
 import { NotificationsBell } from "@/components/notifications-bell";
 import { RealtimeStatusPill } from "@/components/realtime-status-pill";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -92,6 +93,7 @@ export async function AppShell({
             <div className="hidden lg:block" />
 
             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+              <LiveAiSearch variant="header" />
               <RealtimeStatusPill userId={profile.id} role={profile.role} />
               <ThemeToggle />
               <NotificationsBell notifications={notifications} userId={profile.id} />
