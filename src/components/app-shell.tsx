@@ -92,7 +92,7 @@ export async function AppShell({
             <div className="hidden lg:block" />
 
             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-              <LiveAiSearch variant="header" />
+              {profile.role === "student" && <LiveAiSearch variant="header" />}
               <ThemeToggle />
               <NotificationsBell notifications={notifications} userId={profile.id} />
 

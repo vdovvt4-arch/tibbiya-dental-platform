@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { safeNext } from "@/lib/utils";
 import { createGoogleResetProofToken, GOOGLE_RESET_COOKIE } from "@/lib/google-reset-proof";
 
@@ -18,11 +19,29 @@ export async function GET(request: Request) {
   if (code) {
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
-      if (intent === "google-reset" && data.user?.email) {
-        const token = createGoogleResetProofToken(data.user.email, data.user.id);
+      if ((intent === "google-reset" || intent === "google-signup") && data.user?.email) {
+        const purpose = intent === "google-signup" ? "signup" : "reset";
+        const token = createGoogleResetProofToken(data.user.email, data.user.id, 15 * 60 * 1000, purpose);
+
+        // إذا أُنشئ سجل مؤقت لحظياً عبر Google فقط لغرض التحقق من الهوية ولم يُكمل الإعداد، نحذفه لمنع ترك حسابات فارغة
+        const admin = createAdminClient();
+        if (admin && intent === "google-signup") {
+          const { data: prof } = await admin
+            .from("profiles")
+            .select("onboarded, created_at")
+            .eq("id", data.user.id)
+            .maybeSingle();
+          const createdRecently =
+            data.user.created_at && Date.now() - new Date(data.user.created_at).getTime() < 2 * 60 * 1000;
+          if (prof && !prof.onboarded && createdRecently) {
+            await admin.auth.admin.deleteUser(data.user.id).catch(() => {});
+          }
+        }
+
         await supabase.auth.signOut({ scope: "local" }).catch(() => {});
 
-        const res = NextResponse.redirect(`${origin}/login?tab=card&card_mode=reset&g_verified=1`);
+        const cardMode = intent === "google-signup" ? "signup" : "reset";
+        const res = NextResponse.redirect(`${origin}/login?tab=card&card_mode=${cardMode}&g_verified=1`);
         const cookieStore = await cookies();
         for (const c of cookieStore.getAll()) {
           if (c.name.startsWith("sb-")) {
@@ -35,7 +54,7 @@ export async function GET(request: Request) {
             sameSite: "lax",
             secure: process.env.NODE_ENV === "production",
             path: "/",
-            maxAge: 600,
+            maxAge: 900,
           });
         }
         return res;

@@ -30,6 +30,14 @@ export default async function OnboardingPage() {
           </div>
         </div>
         <Card className="mt-10 p-8">
+          {(user.email || ("app_metadata" in user && user.app_metadata?.provider === "google")) && (
+            <div className="mb-5 inline-flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800">
+              <span>✓ تم تأكيد تسجيلك رسمياً</span>
+              {user.email && !user.email.endsWith("@card.tibbiya.app") && !user.email.endsWith("@phone.tibbiya.app") && (
+                <span dir="ltr" className="font-mono text-emerald-700">({user.email})</span>
+              )}
+            </div>
+          )}
           <h1 className="text-2xl font-bold text-slate-900">لنكمل حسابك</h1>
           <p className="mt-2 mb-8 text-slate-500">خطوة واحدة فقط وتبدأ.</p>
           <OnboardingForm

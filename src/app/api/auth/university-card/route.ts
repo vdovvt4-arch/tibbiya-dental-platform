@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { evaluateLoginAttempt, recordAuthOutcome } from "@/lib/local-ai-engine";
 import { validateStrongPassword } from "@/lib/password-policy";
+import { GOOGLE_RESET_COOKIE, verifyGoogleResetProofToken } from "@/lib/google-reset-proof";
 
 function normalizeCardId(raw: string): string {
   return raw.replace(/[\s\-]/g, "").trim();
@@ -30,7 +31,6 @@ export async function POST(request: NextRequest) {
       studyType?: string;
       birthYear?: number | null;
       avatarDataUrl?: string | null;
-      googleRecoveryEmail?: string | null;
     };
 
     const mode = body.mode === "signup" ? "signup" : "signin";
@@ -39,9 +39,6 @@ export async function POST(request: NextRequest) {
     const fullName = String(body.fullName ?? "").trim().slice(0, 80);
     const stageId = Number(body.stageId ?? 0) || null;
     const studyType = body.studyType === "مسائي" ? "مسائي" : "صباحي";
-    const rawGoogleEmail = String(body.googleRecoveryEmail ?? "").trim().toLowerCase();
-    const googleRecoveryEmail =
-      rawGoogleEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawGoogleEmail) ? rawGoogleEmail : null;
     const currentYear = new Date().getFullYear();
     const rawBirth = Number(body.birthYear ?? 0);
     const birthYear =
@@ -68,19 +65,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (mode === "signup") {
-      const pwCheck = validateStrongPassword(password, {
-        universityId: cardId,
-        fullName,
-        email: googleRecoveryEmail,
-      });
-      if (!pwCheck.valid) {
-        return NextResponse.json(
-          { error: pwCheck.firstError ?? "كلمة المرور لا تستوفي شروط الحماية" },
-          { status: 400 },
-        );
-      }
-    } else if (password.length < 1 || password.length > 128) {
+    if (password.length < 1 || password.length > 128) {
       return NextResponse.json(
         { error: "يرجى إدخال كلمة المرور" },
         { status: 400 },
@@ -113,6 +98,28 @@ export async function POST(request: NextRequest) {
     }
 
     if (mode === "signup") {
+      const cookieStore = await cookies();
+      const googleProof = verifyGoogleResetProofToken(cookieStore.get(GOOGLE_RESET_COOKIE)?.value);
+      if (!googleProof.valid) {
+        return NextResponse.json(
+          { error: "لتأكيد التسجيل بشكل رسمي وحماية حسابك: يرجى تأكيد حسابك عبر Google أولاً." },
+          { status: 403 },
+        );
+      }
+
+      const verifiedEmail = googleProof.email;
+      const pwCheck = validateStrongPassword(password, {
+        universityId: cardId,
+        fullName,
+        email: verifiedEmail,
+      });
+      if (!pwCheck.valid) {
+        return NextResponse.json(
+          { error: pwCheck.firstError ?? "كلمة المرور لا تستوفي شروط الحماية" },
+          { status: 400 },
+        );
+      }
+
       const { data: existingProfile } = await admin
         .from("profiles")
         .select("id")
@@ -126,6 +133,19 @@ export async function POST(request: NextRequest) {
         );
       }
 
+      const { data: existingEmailProfile } = await admin
+        .from("profiles")
+        .select("id, onboarded")
+        .eq("email", verifiedEmail)
+        .maybeSingle();
+
+      if (existingEmailProfile?.onboarded) {
+        return NextResponse.json(
+          { error: "حساب Google هذا مرتبط مسبقاً بحساب فعّال في المنصة — يمكنك تسجيل الدخول به مباشرة." },
+          { status: 409 },
+        );
+      }
+
       const { data: created, error: createErr } = await admin.auth.admin.createUser({
         email: syntheticEmail,
         password,
@@ -134,7 +154,9 @@ export async function POST(request: NextRequest) {
           university_id: cardId,
           ...(fullName ? { full_name: fullName } : {}),
           ...(birthYear ? { birth_year: birthYear } : {}),
-          ...(googleRecoveryEmail ? { google_recovery_email: googleRecoveryEmail } : {}),
+          google_recovery_email: verifiedEmail,
+          google_verified_official: true,
+          google_verified_at: new Date().toISOString(),
         },
       });
 
@@ -188,6 +210,13 @@ export async function POST(request: NextRequest) {
         } else {
           await admin.from("profiles").update(baseUpdate).eq("id", created.user.id);
         }
+
+        await admin.from("notifications").insert({
+          user_id: created.user.id,
+          title: "تم تأكيد تسجيلك رسمياً عبر Google ✓",
+          body: `تم توثيق بطاقتك الجامعية وربطها رسمياً ببريد Google (${verifiedEmail}).`,
+          link: "/settings",
+        });
       }
     } else {
       // البحث عن البريد داخلياً على الخادم دون كشفه أبداً للمتصفح (منع ثغرة User Enumeration)
@@ -251,6 +280,9 @@ export async function POST(request: NextRequest) {
     const res = NextResponse.json({ ok: true });
     for (const c of pendingCookies) {
       res.cookies.set(c.name, c.value, c.options);
+    }
+    if (mode === "signup") {
+      res.cookies.delete(GOOGLE_RESET_COOKIE);
     }
     return res;
   } catch {

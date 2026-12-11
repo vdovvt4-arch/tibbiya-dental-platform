@@ -15,10 +15,16 @@ function getSigningSecret(): string | null {
 interface ResetProofPayload {
   email: string;
   uid: string;
+  purpose?: "signup" | "reset";
   exp: number;
 }
 
-export function createGoogleResetProofToken(email: string, uid: string, ttlMs = 10 * 60 * 1000): string | null {
+export function createGoogleResetProofToken(
+  email: string,
+  uid: string,
+  ttlMs = 15 * 60 * 1000,
+  purpose: "signup" | "reset" = "reset",
+): string | null {
   const secret = getSigningSecret();
   const cleanEmail = email.trim().toLowerCase();
   if (!secret || !cleanEmail || !uid) return null;
@@ -26,6 +32,7 @@ export function createGoogleResetProofToken(email: string, uid: string, ttlMs = 
   const payload: ResetProofPayload = {
     email: cleanEmail,
     uid,
+    purpose,
     exp: Date.now() + ttlMs,
   };
   const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
@@ -35,7 +42,7 @@ export function createGoogleResetProofToken(email: string, uid: string, ttlMs = 
 
 export function verifyGoogleResetProofToken(
   token: string | undefined | null,
-): { valid: true; email: string; uid: string } | { valid: false } {
+): { valid: true; email: string; uid: string; purpose: "signup" | "reset" } | { valid: false } {
   const secret = getSigningSecret();
   if (!secret || !token || !token.includes(".")) return { valid: false };
 
@@ -52,7 +59,12 @@ export function verifyGoogleResetProofToken(
     if (!parsed.email || !parsed.uid || typeof parsed.exp !== "number") return { valid: false };
     if (parsed.exp < Date.now()) return { valid: false };
 
-    return { valid: true, email: parsed.email.toLowerCase(), uid: parsed.uid };
+    return {
+      valid: true,
+      email: parsed.email.toLowerCase(),
+      uid: parsed.uid,
+      purpose: parsed.purpose === "signup" ? "signup" : "reset",
+    };
   } catch {
     return { valid: false };
   }

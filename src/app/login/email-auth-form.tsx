@@ -413,6 +413,29 @@ export function EmailAuthForm({ next = "/dashboard" }: { next?: string }) {
                   ? "إنشاء حساب وإرسال رمز تأكيد"
                   : "تسجيل الدخول"}
           </Button>
+          {!deanRecognized && isSignup && (
+            <Button
+              type="button"
+              variant="white"
+              size="md"
+              className="w-full text-xs font-bold text-slate-800"
+              disabled={loading}
+              onClick={async () => {
+                setLoading(true);
+                const supabase = createClient();
+                await supabase.auth.signInWithOAuth({
+                  provider: "google",
+                  options: {
+                    redirectTo: `${window.location.origin}/auth/callback?next=/onboarding`,
+                    queryParams: { prompt: "select_account" },
+                  },
+                });
+              }}
+            >
+              <ShieldCheck className="size-4 text-emerald-600" />
+              تأكيد التسجيل فوراً ورسمياً عبر Google
+            </Button>
+          )}
           {!deanRecognized && (
             <div className="flex items-center justify-between text-xs">
               <button

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BrowserMultiFormatReader } from "@zxing/browser";
-import { Calendar, CheckCircle2, CreditCard, ImagePlus, KeyRound, Lock, Mail, ShieldCheck, Sparkles, User } from "lucide-react";
+import { Calendar, CheckCircle2, CreditCard, ImagePlus, KeyRound, Lock, ShieldCheck, Sparkles, User } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { CardBarcodeScanner } from "@/components/card-barcode-scanner";
@@ -75,7 +75,6 @@ export function UniversityCardLoginForm({
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [birthYear, setBirthYear] = useState<string>("");
-  const [googleRecoveryEmail, setGoogleRecoveryEmail] = useState("");
   const [googleVerifiedEmail, setGoogleVerifiedEmail] = useState<string | null>(null);
   const [checkingGoogle, setCheckingGoogle] = useState(false);
   const [stageId, setStageId] = useState<number>(1);
@@ -87,7 +86,29 @@ export function UniversityCardLoginForm({
   const [info, setInfo] = useState<string | null>(null);
 
   useEffect(() => {
-    if (mode !== "reset") return;
+    try {
+      const rawDraft = sessionStorage.getItem("tibbiya_card_draft");
+      if (rawDraft) {
+        const d = JSON.parse(rawDraft) as {
+          universityId?: string;
+          fullName?: string;
+          birthYear?: string;
+          stageId?: number;
+          studyType?: "صباحي" | "مسائي";
+        };
+        if (d.universityId) setUniversityId(d.universityId);
+        if (d.fullName) setFullName(d.fullName);
+        if (d.birthYear) setBirthYear(d.birthYear);
+        if (d.stageId) setStageId(d.stageId);
+        if (d.studyType) setStudyType(d.studyType);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  useEffect(() => {
+    if (mode !== "reset" && mode !== "signup") return;
     let cancelled = false;
     setCheckingGoogle(true);
     fetch("/api/auth/google-reset-status")
@@ -106,14 +127,22 @@ export function UniversityCardLoginForm({
     };
   }, [mode]);
 
-  async function startGoogleVerification() {
+  async function startGoogleVerification(intent: "google-reset" | "google-signup") {
     setError(null);
     setCheckingGoogle(true);
+    try {
+      sessionStorage.setItem(
+        "tibbiya_card_draft",
+        JSON.stringify({ universityId, fullName, birthYear, stageId, studyType }),
+      );
+    } catch {
+      // ignore storage errors
+    }
     const supabase = createClient();
     const { error: oauthErr } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/auth/callback?intent=google-reset`,
+        redirectTo: `${window.location.origin}/auth/callback?intent=${intent}`,
         queryParams: { prompt: "select_account" },
       },
     });
@@ -258,10 +287,15 @@ export function UniversityCardLoginForm({
       }
 
       if (mode === "signup") {
+        if (!googleVerifiedEmail) {
+          setLoading(false);
+          setError("لتأكيد التسجيل رسمياً: يرجى تأكيد حسابك عبر Google أولاً.");
+          return;
+        }
         const pwCheck = validateStrongPassword(password, {
           universityId: universityId.trim(),
           fullName: fullName.trim(),
-          email: googleRecoveryEmail.trim(),
+          email: googleVerifiedEmail,
         });
         if (!pwCheck.valid) {
           setLoading(false);
@@ -284,7 +318,6 @@ export function UniversityCardLoginForm({
                 studyType,
                 birthYear: parsedBirth || null,
                 avatarDataUrl,
-                googleRecoveryEmail: googleRecoveryEmail.trim() || null,
               }
             : {}),
         }),
@@ -296,6 +329,10 @@ export function UniversityCardLoginForm({
         setLoading(false);
         return;
       }
+
+      try {
+        sessionStorage.removeItem("tibbiya_card_draft");
+      } catch {}
 
       router.push(next);
       router.refresh();
@@ -493,40 +530,25 @@ export function UniversityCardLoginForm({
               </div>
             )}
           </div>
-
-          {mode === "signup" && (
-            <div>
-              <label className="label text-xs">بريد Google للاستعادة والحماية (موصى به)</label>
-              <div className="relative">
-                <Mail className="pointer-events-none absolute top-3 right-3 size-4 text-slate-400" />
-                <input
-                  type="email"
-                  dir="ltr"
-                  value={googleRecoveryEmail}
-                  onChange={(e) => setGoogleRecoveryEmail(e.target.value)}
-                  placeholder="name@gmail.com"
-                  className="input pr-9 text-right text-xs"
-                />
-              </div>
-            </div>
-          )}
         </div>
       )}
 
-      {mode === "reset" && (
+      {(mode === "reset" || mode === "signup") && (
         <div className="rounded-2xl border border-brand-200 bg-brand-50/70 p-3.5">
           {googleVerifiedEmail ? (
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="flex items-center gap-1.5 font-bold text-emerald-700">
                 <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
-                تم التحقق من هويتك عبر Google ({googleVerifiedEmail})
+                {mode === "signup"
+                  ? `تم تأكيد التسجيل رسمياً عبر Google (${googleVerifiedEmail})`
+                  : `تم التحقق من هويتك عبر Google (${googleVerifiedEmail})`}
               </span>
               <button
                 type="button"
                 onClick={async () => {
                   await fetch("/api/auth/google-reset-status", { method: "DELETE" });
                   setGoogleVerifiedEmail(null);
-                  void startGoogleVerification();
+                  void startGoogleVerification(mode === "signup" ? "google-signup" : "google-reset");
                 }}
                 className="cursor-pointer font-semibold text-brand-700 underline"
               >
@@ -537,10 +559,14 @@ export function UniversityCardLoginForm({
             <div className="space-y-2.5">
               <p className="flex items-center gap-1.5 text-xs font-extrabold text-brand-900">
                 <ShieldCheck className="size-4 shrink-0 text-brand-600" />
-                الخطوة 1: الحماية الإلزامية عبر حساب Google
+                {mode === "signup"
+                  ? "الخطوة 1: تأكيد التسجيل الرسمي عبر حساب Google"
+                  : "الخطوة 1: الحماية الإلزامية عبر حساب Google"}
               </p>
               <p className="text-[11px] leading-5 text-slate-600">
-                لحماية حسابك ومنع أي شخص يحمل صورة بطاقتك من تغيير الرمز، يجب تأكيد هويتك بحساب Google أولاً.
+                {mode === "signup"
+                  ? "لتوثيق تسجيلك بشكل رسمي وحماية هويتك الجامعية ومنع الحسابات الوهمية، أكّد بريدك عبر Google."
+                  : "لحماية حسابك ومنع أي شخص يحمل صورة بطاقتك من تغيير الرمز، يجب تأكيد هويتك بحساب Google أولاً."}
               </p>
               <Button
                 type="button"
@@ -548,10 +574,14 @@ export function UniversityCardLoginForm({
                 size="sm"
                 className="w-full font-bold text-slate-800"
                 disabled={checkingGoogle}
-                onClick={() => void startGoogleVerification()}
+                onClick={() => void startGoogleVerification(mode === "signup" ? "google-signup" : "google-reset")}
               >
                 <ShieldCheck className="size-4 text-emerald-600" />
-                {checkingGoogle ? "جارٍ التحويل إلى Google..." : "تأكيد الهوية عبر حساب Google الآن"}
+                {checkingGoogle
+                  ? "جارٍ التحويل إلى Google..."
+                  : mode === "signup"
+                    ? "تأكيد التسجيل بحساب Google الرسمي الآن"
+                    : "تأكيد الهوية عبر حساب Google الآن"}
               </Button>
             </div>
           )}
