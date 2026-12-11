@@ -122,3 +122,19 @@ export async function toggleLocalAiAction(formData: FormData) {
   );
   revalidatePath("/admin/settings");
 }
+
+export async function toggleOnlineWebLearningAction(formData: FormData) {
+  await requireUser("admin");
+  const admin = createAdminClient();
+  if (!admin) return;
+  const nextOnline = formData.get("online_enabled") === "true";
+  const mem = await getLocalAiMemory(admin);
+  await admin.from("app_settings").upsert(
+    {
+      key: "local_ai_memory",
+      value: { ...mem, onlineLearningEnabled: nextOnline },
+    },
+    { onConflict: "key" },
+  );
+  revalidatePath("/admin/settings");
+}

@@ -94,8 +94,8 @@ function isUsefulLine(line: string): boolean {
   return wordCount >= 4 && wordCount <= 42;
 }
 
-/** استخراج ذكي للأسئلة من نصوص الملازم (عربي وإنجليزي) بدون الحاجة لـ API خارجي */
-function extractMcqsDeterministically(
+/** استخراج ذكي للأسئلة من نصوص الملازم والمصادر العلمية (عربي وإنجليزي) بدون الحاجة لـ API خارجي */
+export function extractMcqsDeterministically(
   rawText: string,
   lectureTitle: string,
   subjectName: string,
@@ -224,7 +224,7 @@ function extractMcqsDeterministically(
   return mcqs;
 }
 
-async function generateWithGeminiIfConfigured(
+export async function generateWithGeminiIfConfigured(
   text: string,
   lectureTitle: string,
   subjectName: string,
