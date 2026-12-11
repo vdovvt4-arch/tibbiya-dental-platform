@@ -322,7 +322,7 @@ export function UniversityCardLoginForm({
             : {}),
         }),
       });
-      const json = (await res.json()) as { ok?: boolean; error?: string };
+      const json = (await res.json()) as { ok?: boolean; redirectTo?: string; error?: string };
 
       if (!res.ok || !json.ok) {
         setError(json.error ?? "تعذر التحقق من البطاقة الجامعية");
@@ -334,7 +334,7 @@ export function UniversityCardLoginForm({
         sessionStorage.removeItem("tibbiya_card_draft");
       } catch {}
 
-      router.push(next);
+      router.push(json.redirectTo ?? next);
       router.refresh();
     } catch {
       setError("حدث خطأ بالاتصال، حاول مرة أخرى.");

@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
@@ -6,9 +7,15 @@ import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { evaluateLoginAttempt, recordAuthOutcome } from "@/lib/local-ai-engine";
 import { validateStrongPassword } from "@/lib/password-policy";
 import { GOOGLE_RESET_COOKIE, verifyGoogleResetProofToken } from "@/lib/google-reset-proof";
+import { verifyEncryptedDeanToken } from "@/lib/dean-token";
 
 function normalizeCardId(raw: string): string {
   return raw.replace(/[\s\-]/g, "").trim();
+}
+
+function maskTargetKey(rawKey: string): string {
+  if (rawKey.length <= 12) return rawKey;
+  return `tok:${crypto.createHash("sha256").update(rawKey.toUpperCase()).digest("hex").slice(0, 12)}`;
 }
 
 export async function POST(request: NextRequest) {
@@ -34,7 +41,9 @@ export async function POST(request: NextRequest) {
     };
 
     const mode = body.mode === "signup" ? "signup" : "signin";
-    const cardId = normalizeCardId(String(body.universityId ?? ""));
+    const rawCardInput = String(body.universityId ?? "").trim();
+    const cardId = normalizeCardId(rawCardInput);
+    const safeTargetKey = maskTargetKey(cardId);
     const password = String(body.password ?? "");
     const fullName = String(body.fullName ?? "").trim().slice(0, 80);
     const stageId = Number(body.stageId ?? 0) || null;
@@ -47,14 +56,19 @@ export async function POST(request: NextRequest) {
         : null;
     const avatarDataUrl = typeof body.avatarDataUrl === "string" ? body.avatarDataUrl : null;
 
-    if (!/^[A-Za-z0-9]{4,24}$/.test(cardId)) {
+    const validCardPattern =
+      mode === "signup"
+        ? /^[A-Za-z0-9]{4,24}$/.test(cardId)
+        : /^[A-Za-z0-9_]{4,64}$/.test(cardId);
+
+    if (!validCardPattern) {
       return NextResponse.json(
         { error: "أدخل رقم البطاقة الجامعية بشكل صحيح (أرقام أو أحرف بطول 4 إلى 24)" },
         { status: 400 },
       );
     }
 
-    const cardLimit = checkRateLimit(`card-id:${cardId.toLowerCase()}`, {
+    const cardLimit = checkRateLimit(`card-id:${safeTargetKey.toLowerCase()}`, {
       limit: 8,
       windowMs: 10 * 60 * 1000,
     });
@@ -82,11 +96,12 @@ export async function POST(request: NextRequest) {
     const syntheticEmail = `u${cardId.toLowerCase()}@card.tibbiya.app`;
     let targetEmail = syntheticEmail;
     let studentProfileId: string | null = null;
+    let redirectTo: string | null = null;
     const ua = request.headers.get("user-agent");
 
     const aiRisk = await evaluateLoginAttempt(admin, {
       ip,
-      targetKey: cardId,
+      targetKey: safeTargetKey,
       actionType: mode === "signup" ? "card-signup" : "card-login",
       userAgent: ua,
     });
@@ -219,17 +234,42 @@ export async function POST(request: NextRequest) {
         });
       }
     } else {
-      // البحث عن البريد داخلياً على الخادم دون كشفه أبداً للمتصفح (منع ثغرة User Enumeration)
-      const { data: prof } = await admin
-        .from("profiles")
-        .select("id, email")
-        .eq("university_id", cardId)
-        .maybeSingle();
+      // 1) التحقق أولاً إن كان المُدخل توكن دخول مشفر خاص بالعمادة المعزولة (scrypt + AES-256-GCM)
+      let matchedDean = false;
+      if (cardId.length >= 12) {
+        const { data: adminProfiles } = await admin
+          .from("profiles")
+          .select("id, email")
+          .eq("role", "admin")
+          .is("university_id", null)
+          .limit(5);
 
-      if (prof?.id) {
-        studentProfileId = prof.id;
-        const { data: userRes } = await admin.auth.admin.getUserById(prof.id);
-        targetEmail = userRes?.user?.email ?? prof.email ?? syntheticEmail;
+        for (const adm of adminProfiles ?? []) {
+          const { data: admUser } = await admin.auth.admin.getUserById(adm.id);
+          const meta = admUser?.user?.app_metadata as Record<string, unknown> | undefined;
+          if (admUser?.user && verifyEncryptedDeanToken(rawCardInput, adm.id, meta)) {
+            studentProfileId = adm.id;
+            targetEmail = admUser.user.email ?? adm.email ?? targetEmail;
+            redirectTo = "/admin";
+            matchedDean = true;
+            break;
+          }
+        }
+      }
+
+      // 2) في حال لم يطابق توكن عمادة، نبحث عن البطاقة الجامعية للطالب على الخادم
+      if (!matchedDean) {
+        const { data: prof } = await admin
+          .from("profiles")
+          .select("id, email")
+          .eq("university_id", cardId)
+          .maybeSingle();
+
+        if (prof?.id) {
+          studentProfileId = prof.id;
+          const { data: userRes } = await admin.auth.admin.getUserById(prof.id);
+          targetEmail = userRes?.user?.email ?? prof.email ?? syntheticEmail;
+        }
       }
     }
 
@@ -256,7 +296,7 @@ export async function POST(request: NextRequest) {
     if (signErr) {
       void recordAuthOutcome(admin, {
         ip,
-        targetKey: cardId,
+        targetKey: safeTargetKey,
         actionType: mode === "signup" ? "card-signup" : "card-login",
         success: false,
         studentProfileId,
@@ -270,14 +310,14 @@ export async function POST(request: NextRequest) {
 
     void recordAuthOutcome(admin, {
       ip,
-      targetKey: cardId,
+      targetKey: safeTargetKey,
       actionType: mode === "signup" ? "card-signup" : "card-login",
       success: true,
       studentProfileId,
       userAgent: ua,
     });
 
-    const res = NextResponse.json({ ok: true });
+    const res = NextResponse.json(redirectTo ? { ok: true, redirectTo } : { ok: true });
     for (const c of pendingCookies) {
       res.cookies.set(c.name, c.value, c.options);
     }

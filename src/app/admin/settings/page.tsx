@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { Building2, History, KeyRound, Settings, ShieldCheck } from "lucide-react";
+import { Building2, History, Settings } from "lucide-react";
 import { requireUser } from "@/lib/auth";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getAbsenceThresholds } from "@/lib/absence";
 import { getCollegeConfig } from "@/lib/college";
 import { AppShell, PageTitle } from "@/components/app-shell";
@@ -11,15 +12,16 @@ import { sections as defaultSections } from "@/lib/site";
 import {
   updateAbsenceThresholds,
   updateCollegeConfig,
-  updateDeanQuickPin,
 } from "./actions";
+import { DeanTokenPanel } from "./dean-token-panel";
 
 export const metadata: Metadata = { title: "تخصيصات العمادة وسجل التدقيق" };
 
 export default async function AdminSettingsPage() {
-  const { supabase, profile, isDemo } = await requireUser("admin");
+  const { supabase, user, profile, isDemo } = await requireUser("admin");
+  const admin = !isDemo ? createAdminClient() : null;
 
-  const [thresholds, collegeCfg, { data: secRow }, { data: quickRow }, { data: logs }] = isDemo
+  const [thresholds, collegeCfg, { data: secRow }, authMetaRes, { data: logs }] = isDemo
     ? [
         demoThresholds,
         await getCollegeConfig(supabase).catch(() => ({
@@ -34,7 +36,7 @@ export default async function AdminSettingsPage() {
           dean_message: "مرحباً بكم في منصة طبية",
         })),
         { data: { value: defaultSections } },
-        { data: { value: { enabled: true, requires_pin: false } } },
+        null,
         {
           data: [
             {
@@ -53,7 +55,7 @@ export default async function AdminSettingsPage() {
         getAbsenceThresholds(supabase),
         getCollegeConfig(supabase),
         supabase.from("app_settings").select("value").eq("key", "sections").maybeSingle(),
-        supabase.from("app_settings").select("value").eq("key", "dean_quick_login").maybeSingle(),
+        admin ? admin.auth.admin.getUserById(user.id).catch(() => null) : Promise.resolve(null),
         supabase
           .from("audit_logs")
           .select("id, actor_id, action, table_name, record, old_record, created_at")
@@ -64,7 +66,10 @@ export default async function AdminSettingsPage() {
   const sectionsList = Array.isArray(secRow?.value)
     ? (secRow.value as string[])
     : [...defaultSections];
-  const requiresPin = Boolean((quickRow?.value as { requires_pin?: boolean } | null)?.requires_pin);
+  const deanTokenUpdatedAt =
+    typeof authMetaRes?.data?.user?.app_metadata?.dean_token_updated_at === "string"
+      ? authMetaRes.data.user.app_metadata.dean_token_updated_at
+      : null;
 
   const actorIds = Array.from(
     new Set((logs ?? []).map((l) => l.actor_id).filter((id): id is string => !!id)),
@@ -181,39 +186,7 @@ export default async function AdminSettingsPage() {
           </form>
         </Card>
 
-        {/* أمان الدخول المباشر لـ vdovvt4 */}
-        <Card>
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
-              <KeyRound className="size-5 text-brand-600" />
-              أمان حساب العمادة المباشر (vdovvt4)
-            </h2>
-            <Badge tone={requiresPin ? "green" : "amber"}>
-              {requiresPin ? "محمي برمز PIN" : "دخول مباشر فوري"}
-            </Badge>
-          </div>
-          <p className="mt-1 text-xs leading-5 text-slate-500">
-            حالياً كتابة <code className="rounded bg-slate-100 px-1.5 font-mono">vdovvt4</code> في البريد الإلكتروني تدخلك مباشرة لحساب العمادة. يمكنك إضافة رمز PIN لحمايته لاحقاً.
-          </p>
-
-          <form action={updateDeanQuickPin} className="mt-4 flex flex-wrap items-end gap-2">
-            <input type="hidden" name="mode" value="set" />
-            <div className="min-w-44 flex-1">
-              <label className="label">تعيين / تغيير رمز PIN (اختياري)</label>
-              <input name="pin" type="password" minLength={4} placeholder="4 أرقام أو أحرف فأكثر" className="input" />
-            </div>
-            <Button type="submit" variant="primary">حفظ PIN</Button>
-          </form>
-
-          {requiresPin && (
-            <form action={updateDeanQuickPin} className="mt-3">
-              <input type="hidden" name="mode" value="clear" />
-              <Button type="submit" size="sm" variant="white">
-                <ShieldCheck className="size-4" /> إزالة رمز PIN وإعادة الدخول المباشر الفوري
-              </Button>
-            </form>
-          )}
-        </Card>
+        <DeanTokenPanel lastUpdated={deanTokenUpdatedAt} />
       </div>
 
       {/* سجل التدقيق */}

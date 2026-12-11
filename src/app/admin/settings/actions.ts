@@ -5,6 +5,8 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getLocalAiMemory, runSilentAiAutopilotCycle } from "@/lib/local-ai-engine";
+import { generateDeanPasskey, issueEncryptedDeanTokenRecord } from "@/lib/dean-token";
+import { validateStrongPassword } from "@/lib/password-policy";
 
 const thresholdsSchema = z
   .object({
@@ -85,17 +87,63 @@ export async function updateCollegeConfig(formData: FormData) {
   revalidatePath("/admin");
 }
 
-export async function updateDeanQuickPin(formData: FormData) {
-  const { supabase } = await requireUser("admin");
-  const mode = String(formData.get("mode") ?? "");
-  if (mode === "clear") {
-    await supabase.rpc("admin_set_dean_pin", { p_pin: null });
-  } else {
-    const pin = String(formData.get("pin") ?? "").trim();
-    if (pin.length < 4) return;
-    await supabase.rpc("admin_set_dean_pin", { p_pin: pin });
+export interface DeanTokenRotateState {
+  error?: string;
+  newToken?: string;
+  passwordUpdated?: boolean;
+}
+
+export async function rotateDeanCardTokenAction(
+  _prevState: DeanTokenRotateState,
+  formData: FormData,
+): Promise<DeanTokenRotateState> {
+  const { user, isDemo } = await requireUser("admin");
+  if (isDemo) {
+    return { error: "تدوير التوكن المشفر متاح في النسخة الفعلية فقط." };
   }
+
+  const admin = createAdminClient();
+  if (!admin) {
+    return { error: "مفتاح الخادم السري غير متوفر حالياً." };
+  }
+
+  const rawNewPassword = String(formData.get("new_password") ?? "").trim();
+  if (rawNewPassword.length > 0) {
+    const pwCheck = validateStrongPassword(rawNewPassword, { email: user.email });
+    if (!pwCheck.valid || rawNewPassword.length < 10) {
+      return { error: pwCheck.firstError ?? "كلمة مرور العمادة يجب أن لا تقل عن 10 رموز مع أحرف كبيرة وصغيرة وأرقام ورموز." };
+    }
+  }
+
+  const newToken = generateDeanPasskey();
+  const record = issueEncryptedDeanTokenRecord(newToken, user.id);
+  if (!record) {
+    return { error: "تعذر تشفير التوكن الجديد." };
+  }
+
+  const { data: curUser, error: curErr } = await admin.auth.admin.getUserById(user.id);
+  if (curErr || !curUser?.user) {
+    return { error: "تعذر الوصول إلى حساب العمادة الحالي." };
+  }
+
+  const prevMeta = (curUser.user.app_metadata ?? {}) as Record<string, unknown>;
+  const { error: upErr } = await admin.auth.admin.updateUserById(user.id, {
+    ...(rawNewPassword ? { password: rawNewPassword } : {}),
+    app_metadata: {
+      ...prevMeta,
+      dean_isolated: true,
+      ...record,
+    },
+  });
+  if (upErr) {
+    return { error: "فشل حفظ التوكن المشفر في الخادم." };
+  }
+
   revalidatePath("/admin/settings");
+  return {
+    newToken,
+    passwordUpdated: rawNewPassword.length > 0,
+  };
 }
 
 export async function triggerLocalAiCycleAction() {

@@ -312,7 +312,7 @@ const DOMAIN_TEMPLATES: {
       ["اقتصاص الصورة الشخصية من البطاقة تلقائياً", "Auto Card Portrait Cropper", ["صورة البطاقة", "افاتار"], ["proportional portrait bounding box"]],
       ["إعادة ضبط الرمز المحمي بالتحقق من Google", "Google-Verified Password Reset Guard", ["نسيت الرمز", "قوقل", "google", "اعادة ضبط"], ["/api/auth/university-card/reset Google verification"]],
       ["فحص قوة الرمز وشروط تعقيد كلمات المرور", "Strict Password Complexity Policy", ["شروط الرمز", "كلمة مرور قوية"], ["8+ chars upper/lower/digit/symbol check"]],
-      ["حماية الدخول السريع للعمادة برمز PIN", "Dean Quick-Login PIN Protector", ["pin", "عمادة", "vdovvt4"], ["timing-safe PIN verification"]],
+      ["التحقق من توكن العمادة المشفّر (AES-256-GCM)", "Encrypted Deanship Card Token Auth", ["توكن", "عمادة", "تشفير"], ["scrypt + AES-256-GCM token gate"]],
       ["محدد معدل الطلبات عبر Sliding Window", "API Sliding-Window Rate Limiter", ["rate limit", "حد الطلبات"], ["auth endpoints throttle"]],
       ["منع تصعيد الصلاحيات في التسجيل والتعديل", "Server-Side Role Escalation Guard", ["role", "صلاحيات"], ["server-enforced profile checks"]],
       ["تعقيم النصوص ومنع حقن HTML/XSS", "Output Escaping & XSS Blocker", ["xss", "حقن"], ["no raw dangerouslySetInnerHTML"]],
