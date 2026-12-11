@@ -3,16 +3,12 @@ import { Building2, History, KeyRound, Settings, ShieldCheck } from "lucide-reac
 import { requireUser } from "@/lib/auth";
 import { getAbsenceThresholds } from "@/lib/absence";
 import { getCollegeConfig } from "@/lib/college";
-import { defaultLocalAiMemory, getLocalAiMemory } from "@/lib/local-ai-engine";
 import { AppShell, PageTitle } from "@/components/app-shell";
-import { AiLiveConsole } from "@/components/ai-live-console";
 import { Badge, Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { demoThresholds } from "@/lib/demo";
 import { sections as defaultSections } from "@/lib/site";
 import {
-  toggleLocalAiAction,
-  toggleOnlineWebLearningAction,
   updateAbsenceThresholds,
   updateCollegeConfig,
   updateDeanQuickPin,
@@ -23,7 +19,7 @@ export const metadata: Metadata = { title: "تخصيصات العمادة وسج
 export default async function AdminSettingsPage() {
   const { supabase, profile, isDemo } = await requireUser("admin");
 
-  const [thresholds, collegeCfg, { data: secRow }, { data: quickRow }, { data: logs }, aiMemory] = isDemo
+  const [thresholds, collegeCfg, { data: secRow }, { data: quickRow }, { data: logs }] = isDemo
     ? [
         demoThresholds,
         await getCollegeConfig(supabase).catch(() => ({
@@ -52,7 +48,6 @@ export default async function AdminSettingsPage() {
             },
           ],
         },
-        defaultLocalAiMemory(),
       ]
     : await Promise.all([
         getAbsenceThresholds(supabase),
@@ -64,7 +59,6 @@ export default async function AdminSettingsPage() {
           .select("id, actor_id, action, table_name, record, old_record, created_at")
           .order("created_at", { ascending: false })
           .limit(50),
-        getLocalAiMemory(supabase),
       ]);
 
   const sectionsList = Array.isArray(secRow?.value)
@@ -221,13 +215,6 @@ export default async function AdminSettingsPage() {
           )}
         </Card>
       </div>
-
-      {/* نواة الذكاء الاصطناعي الحي المفتوح المصدر (+224 مهارة) */}
-      <AiLiveConsole
-        initialMemory={aiMemory}
-        toggleOnlineAction={toggleOnlineWebLearningAction}
-        toggleEnabledAction={toggleLocalAiAction}
-      />
 
       {/* سجل التدقيق */}
       <Card>

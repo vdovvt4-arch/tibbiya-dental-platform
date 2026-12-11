@@ -385,7 +385,7 @@ export default async function StudentHome() {
                 <ClipboardCheck className="size-4" /> بنك الأسئلة
               </Link>
               <Link href="/student/study" className="inline-flex h-11 items-center gap-2 rounded-2xl bg-amber-400/25 px-4 text-sm font-bold text-amber-100 ring-1 ring-amber-300/40 transition hover:bg-amber-400/35">
-                <Timer className="size-4 text-amber-300" /> المعلم الذكي · بومودورو
+                <Timer className="size-4 text-amber-300" /> خطة الدراسة · بومودورو
               </Link>
             </div>
           </div>

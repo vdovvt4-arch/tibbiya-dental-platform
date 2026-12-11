@@ -11,7 +11,7 @@ import {
 import { AI_SKILLS } from "@/lib/ai-skills-registry";
 import { PomodoroStudyHub } from "@/components/pomodoro-study-hub";
 
-export const metadata: Metadata = { title: "المعلم الذكي ومؤقت بومودورو" };
+export const metadata: Metadata = { title: "خطة الدراسة ومؤقت بومودورو" };
 
 export default async function StudentStudyPage() {
   const { supabase, user, profile, isDemo } = await requireUser("student");
@@ -79,8 +79,8 @@ export default async function StudentStudyPage() {
   return (
     <AppShell profile={profile}>
       <PageTitle
-        title="المعلم الذكي وبومودورو"
-        subtitle="نظام تركيز بومودورو + قراءة سلوكك واقتراح المواد + تحديات الدراسة + تدريس تفاعلي"
+        title="خطة الدراسة ومؤقت بومودورو"
+        subtitle="نظم وقتك بنظام بومودورو، تابع أولويات موادك، أكمل تحديات المذاكرة، واستعن بمساعد شرح الملازم"
       />
       <PomodoroStudyHub initialReport={initialReport} presets={POMODORO_PRESETS} isDemo={isDemo} />
     </AppShell>

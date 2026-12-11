@@ -10,14 +10,10 @@ import {
   CalendarDays,
   CheckCircle2,
   ClipboardCheck,
-  Clock,
-  Cpu,
   FileText,
   FlaskConical,
-  Globe,
   Loader2,
   Search,
-  Sparkles,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -198,11 +194,11 @@ export function LiveAiSearch({
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="hidden h-10 w-64 cursor-pointer items-center justify-between gap-2 rounded-2xl border border-slate-200/90 bg-slate-50/90 px-3 text-xs text-slate-500 transition hover:border-brand-300 hover:bg-white hover:text-slate-700 dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:border-cyan-500/50 lg:flex xl:w-80"
+            className="hidden h-10 w-64 cursor-pointer items-center justify-between gap-2 rounded-2xl border border-slate-200/90 bg-slate-50/90 px-3 text-xs text-slate-500 transition hover:border-brand-300 hover:bg-white hover:text-slate-700 dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:border-cyan-500/50 lg:flex xl:w-72"
           >
             <span className="flex items-center gap-2 truncate">
-              <Sparkles className="size-3.5 shrink-0 text-cyan-600 dark:text-cyan-400" />
-              <span className="truncate">بحث حي بالذكاء الاصطناعي (+220 مهارة)...</span>
+              <Search className="size-3.5 shrink-0 text-slate-400" />
+              <span className="truncate">ابحث عن محاضرة، مادة، أو سؤال...</span>
             </span>
             <kbd className="rounded-md bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-400 ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
               Ctrl K
@@ -213,22 +209,18 @@ export function LiveAiSearch({
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="grid size-9 cursor-pointer place-items-center rounded-xl border border-cyan-200 bg-cyan-50/80 text-cyan-700 transition hover:bg-cyan-100 dark:border-cyan-500/30 dark:bg-cyan-500/15 dark:text-cyan-300 lg:hidden"
-            aria-label="البحث الذكي الحي"
-            title="البحث الذكي الحي (+220 مهارة)"
+            className="grid size-9 cursor-pointer place-items-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 lg:hidden"
+            aria-label="بحث في المنصة"
+            title="بحث في المنصة"
           >
             <Search className="size-4" />
           </button>
         </div>
       ) : (
         <div className="mx-auto w-full max-w-3xl">
-          <div className="relative flex items-center rounded-2xl border border-cyan-200/90 bg-white/95 p-1.5 shadow-lg shadow-cyan-950/5 backdrop-blur-md transition focus-within:border-cyan-500 focus-within:ring-4 focus-within:ring-cyan-500/15 dark:border-cyan-500/30 dark:bg-[#0d1935]/95">
-            <div className="flex items-center gap-1.5 px-3 text-cyan-600 dark:text-cyan-400">
-              <span className="relative flex size-2.5">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex size-2.5 rounded-full bg-emerald-500" />
-              </span>
-              <Sparkles className="size-4" />
+          <div className="relative flex items-center rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-lg shadow-slate-950/5 backdrop-blur-md transition focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-500/15 dark:border-slate-700 dark:bg-[#0d1935]/95">
+            <div className="flex items-center px-3 text-brand-600 dark:text-cyan-400">
+              <Search className="size-4" />
             </div>
             <input
               type="text"
@@ -240,21 +232,21 @@ export function LiveAiSearch({
               }}
               placeholder={
                 placeholder ??
-                "اسأل الذكاء الاصطناعي أو ابحث عن محاضرة، ملخص، جدول، أو مصطلح طبي (+220 مهارة حيّة)..."
+                "ابحث عن محاضرة، ملخص، جدول، سؤال، أو موعد امتحان..."
               }
               className="h-10 min-w-0 flex-1 bg-transparent px-2 text-sm text-slate-900 outline-none placeholder:text-slate-400 dark:text-white"
             />
             <button
               type="button"
               onClick={() => setOpen(true)}
-              className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-l from-brand-600 to-cyan-600 px-4 text-xs font-bold text-white shadow-sm transition hover:opacity-95"
+              className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-brand-600 px-4 text-xs font-bold text-white shadow-sm transition hover:bg-brand-700"
             >
               <Search className="size-3.5" />
-              <span>بحث حي</span>
+              <span>بحث</span>
             </button>
           </div>
           <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5">
-            <span className="text-[11px] font-bold text-slate-400">اقتراحات حية:</span>
+            <span className="text-[11px] font-bold text-slate-400">الأكثر بحثاً:</span>
             {SUGGESTIONS.slice(0, 5).map((s) => (
               <button
                 key={s}
@@ -281,14 +273,14 @@ export function LiveAiSearch({
               {/* شريط الإدخال العلوي */}
               <div className="border-b border-slate-100 bg-gradient-to-l from-slate-50 to-white p-3.5 dark:border-slate-800 dark:from-[#0f1c3a] dark:to-[#0b152c] sm:p-4">
                 <div className="flex items-center gap-2.5">
-                  <div className="grid size-10 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-brand-600 to-cyan-500 text-white shadow-md">
-                    {loading ? <Loader2 className="size-5 animate-spin" /> : <Cpu className="size-5" />}
+                  <div className="grid size-10 shrink-0 place-items-center rounded-2xl bg-brand-600 text-white shadow-sm">
+                    {loading ? <Loader2 className="size-5 animate-spin" /> : <Search className="size-5" />}
                   </div>
                   <input
                     ref={inputRef}
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="اكتب أي موضوع، اسم مادة، محاضرة، سؤال، موعد امتحان، أو اسأل الذكاء الاصطناعي..."
+                    placeholder="اكتب اسم مادة، محاضرة، ملخص، سؤال، أو موعد امتحان..."
                     className="h-10 min-w-0 flex-1 bg-transparent text-sm font-medium text-slate-900 outline-none placeholder:text-slate-400 dark:text-white sm:text-base"
                   />
                   {query && (
@@ -309,45 +301,14 @@ export function LiveAiSearch({
                     إغلاق
                   </button>
                 </div>
-
-                {/* شريط الحالة الحية */}
-                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
-                      <span className="size-2 animate-pulse rounded-full bg-emerald-500" />
-                      محرك بحث حي · {data?.totalSkillsCount ?? 224} مهارة متعلَّمة
-                    </span>
-                    {data && (
-                      <span className="inline-flex items-center gap-1 text-slate-400">
-                        <Clock className="size-3" /> {data.latencyMs}ms
-                      </span>
-                    )}
-                  </div>
-                  {data?.canLearnWeb && query.trim().length >= 3 && (
-                    <button
-                      type="button"
-                      disabled={learningWeb}
-                      onClick={() => void runSearch(query.trim(), true)}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 font-bold text-cyan-800 transition hover:bg-cyan-100 disabled:opacity-60 dark:border-cyan-500/30 dark:bg-cyan-500/15 dark:text-cyan-200"
-                    >
-                      {learningWeb ? (
-                        <Loader2 className="size-3 animate-spin" />
-                      ) : (
-                        <Globe className="size-3" />
-                      )}
-                      تعلّم وبحث حي من PubMed وWikipedia
-                    </button>
-                  )}
-                </div>
               </div>
 
               {/* جسم النتائج */}
               <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
-                {/* ملخص الذكاء الاصطناعي والمهارات المفعّلة */}
+                {/* ملخص النتائج */}
                 {data && (
-                  <div className="rounded-2xl border border-cyan-200/80 bg-gradient-to-l from-cyan-50/80 via-white to-brand-50/70 p-3.5 dark:border-cyan-500/25 dark:from-cyan-950/35 dark:via-[#0f1d3d] dark:to-brand-950/35">
+                  <div className="rounded-2xl border border-brand-200/80 bg-brand-50/50 p-3.5 dark:border-brand-500/25 dark:bg-brand-950/30">
                     <p className="text-xs font-bold leading-6 text-slate-800 dark:text-slate-100">
-                      <Sparkles className="ml-1.5 inline size-4 text-cyan-600 dark:text-cyan-400" />
                       {data.aiSummary}
                     </p>
                     {data.personalInsight && (
@@ -355,27 +316,13 @@ export function LiveAiSearch({
                         {data.personalInsight}
                       </p>
                     )}
-                    {data.activatedSkills.length > 0 && (
-                      <div className="mt-2.5 flex flex-wrap gap-1.5">
-                        {data.activatedSkills.map((sk) => (
-                          <span
-                            key={sk.id}
-                            title={`${sk.domainAr} — ${sk.nameEn}`}
-                            className="inline-flex items-center gap-1 rounded-lg bg-white/90 px-2 py-0.5 text-[10px] font-bold text-brand-700 ring-1 ring-brand-200/70 dark:bg-slate-800/80 dark:text-cyan-300 dark:ring-cyan-500/30"
-                          >
-                            <span className="font-mono text-[9px] text-slate-400">{sk.id}</span>
-                            {sk.nameAr}
-                          </span>
-                        ))}
-                      </div>
-                    )}
                   </div>
                 )}
 
                 {/* اقتراحات سريعة عندما يكون البحث فارغاً */}
                 {!query.trim() && (
                   <div className="space-y-3">
-                    <p className="text-xs font-bold text-slate-500">جرّب البحث الذكي عن:</p>
+                    <p className="text-xs font-bold text-slate-500">مقترحات البحث السريع:</p>
                     <div className="flex flex-wrap gap-2">
                       {SUGGESTIONS.map((s) => (
                         <button
@@ -628,21 +575,16 @@ export function LiveAiSearch({
                 {data && data.medicalKnowledge.length > 0 && (
                   <div className="space-y-2">
                     <h3 className="flex items-center gap-1.5 text-xs font-extrabold text-slate-500">
-                      <Globe className="size-3.5 text-cyan-600" />
-                      المعرفة الطبية المتعلَّمة حيّاً ({data.medicalKnowledge.length})
+                      <BookOpen className="size-3.5 text-cyan-600" />
+                      معلومات طبية مرجعية ({data.medicalKnowledge.length})
                     </h3>
                     {data.medicalKnowledge.map((mk, idx) => (
                       <div
                         key={idx}
-                        className="rounded-2xl border border-cyan-200 bg-cyan-50/50 p-3 text-xs dark:border-cyan-500/30 dark:bg-cyan-950/25"
+                        className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3 text-xs dark:border-slate-800 dark:bg-slate-900/60"
                       >
-                        <div className="flex items-center justify-between gap-2 font-bold text-cyan-900 dark:text-cyan-200">
-                          <span>
-                            {mk.topic} · {mk.subject}
-                          </span>
-                          <span className="text-[10px] text-emerald-700 dark:text-emerald-300">
-                            {mk.source}
-                          </span>
+                        <div className="font-bold text-slate-900 dark:text-white">
+                          {mk.topic} · {mk.subject}
                         </div>
                         <p className="mt-1 text-slate-700 dark:text-slate-300" dir="ltr">
                           {mk.snippet}

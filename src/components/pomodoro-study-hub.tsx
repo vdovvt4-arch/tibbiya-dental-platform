@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   Award,
   BookOpen,
-  BrainCircuit,
   CheckCircle2,
   Flame,
   GraduationCap,
@@ -13,7 +12,6 @@ import {
   Play,
   RotateCcw,
   Send,
-  Sparkles,
   Target,
   Timer,
   Trophy,
@@ -90,8 +88,8 @@ export function PomodoroStudyHub({
       id: "welcome",
       role: "assistant",
       text: initialReport.topPick
-        ? `أهلاً بك! قرأت سلوكك الدراسي ولاحظت أن الأولوية الآن لمادة «${initialReport.topPick.subjectName}».\nشغّل مؤقت بومودورو واضغط «ابدأ» أو اسألني أي سؤال لشرح المفاهيم وتوليد اختبار سريع لك.`
-        : "أهلاً بك! أنا معلمك الذكي — اختر مادة وابدأ مؤقت بومودورو 25 دقيقة أو اسألني في أي محاضرة.",
+        ? `أهلاً بك! نقترح عليك البدء اليوم بمادة «${initialReport.topPick.subjectName}».\nشغّل مؤقت بومودورو واضغط «ابدأ» أو اسألني أي سؤال لشرح المحاضرات واختبار فهمك.`
+        : "أهلاً بك في مساعد الدراسة! اختر مادة وابدأ مؤقت بومودورو 25 دقيقة أو اسألني في أي محاضرة.",
     },
   ]);
   const chatEndRef = useRef<HTMLDivElement>(null);
@@ -253,13 +251,13 @@ export function PomodoroStudyHub({
           <div className="max-w-2xl space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-300/30 bg-cyan-400/15 px-3 py-1 text-xs font-bold text-cyan-200">
-                <BrainCircuit className="size-3.5" /> قارئ سلوك الطالب ({report.skillsCount} مهارة)
+                <GraduationCap className="size-3.5" /> خطة مذاكرتك الشخصية
               </span>
               <Badge tone="amber" className="bg-amber-400/20 text-amber-200 ring-amber-300/30">
                 {report.behaviorProfile}
               </Badge>
             </div>
-            <h2 className="text-xl font-black sm:text-2xl">تحليل الذكاء الاصطناعي لمسارك الدراسي اليوم</h2>
+            <h2 className="text-xl font-black sm:text-2xl">ملخص تقدمك الدراسي اليوم</h2>
             <p className="text-xs leading-6 text-slate-200 sm:text-sm">{report.behaviorSummaryAr}</p>
           </div>
           <div className="grid grid-cols-3 gap-2.5 rounded-2xl border border-white/15 bg-white/10 p-3 text-center backdrop-blur">
@@ -385,13 +383,13 @@ export function PomodoroStudyHub({
           </div>
         </Card>
 
-        {/* مقترحات الذكاء للمواد */}
+        {/* المواد المقترحة */}
         <Card className="lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
             <h3 className="flex items-center gap-2 text-lg font-extrabold text-slate-900 dark:text-white">
-              <Target className="size-5 text-brand-600" /> ماذا تدرس الآن؟ (مرتّب حسب سلوكك)
+              <Target className="size-5 text-brand-600" /> ماذا أدرس الآن؟
             </h3>
-            <span className="text-xs text-slate-500">يجمع الغيابات + الامتحانات + نسبة الملازم</span>
+            <span className="text-xs text-slate-500">مرتّب حسب امتحاناتك ونسبة إنجازك في الملازم</span>
           </div>
 
           <div className="mt-4 space-y-3">
@@ -491,18 +489,18 @@ export function PomodoroStudyHub({
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
           <div>
             <h3 className="flex items-center gap-2 text-lg font-extrabold text-slate-900 dark:text-white">
-              <GraduationCap className="size-5 text-indigo-600" /> المعلم الذكي — يدرّسك ويختبرك مباشرة
+              <GraduationCap className="size-5 text-indigo-600" /> المساعد الدراسي — شرح الملازم واختبار الفهم
             </h3>
             <p className="text-xs text-slate-500">
-              مربوط بملازمك، بنك الأسئلة المعتمد، والـ {report.skillsCount} مهارة طبية مع سؤال تدريبي بعد كل شرح
+              اسأل في أي محاضرة أو مصطلح طبي وسيجهّز لك شرحاً مختصراً مع سؤال مراجعة سريع
             </p>
           </div>
-          {selectedSubject && <Badge tone="brand">السياق الحالي: {selectedSubject.name}</Badge>}
+          {selectedSubject && <Badge tone="brand">المادة المختارة: {selectedSubject.name}</Badge>}
         </div>
 
         <div className="mt-4 flex flex-wrap gap-2">
           {[
-            "شنو أدرس الآن حسب سلوكي؟",
+            "شنو أدرس الآن حسب موادي؟",
             "اشرحلي TMJ وعضلات المضغ",
             "ما الفرق بين Enamel و Dentin؟",
             "اشرحلي زمن النزف والتخثر واختبرني",
@@ -514,7 +512,7 @@ export function PomodoroStudyHub({
               onClick={() => void handleAskTutor(undefined, prompt)}
               className="cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-brand-300 hover:bg-brand-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             >
-              <Sparkles className="mr-1 inline size-3 text-brand-500" /> {prompt}
+              {prompt}
             </button>
           ))}
         </div>
@@ -582,15 +580,6 @@ export function PomodoroStudyHub({
                 </div>
               )}
 
-              {item.activatedSkills && item.activatedSkills.length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-1">
-                  {item.activatedSkills.map((sk) => (
-                    <span key={sk.id} className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-                      {sk.id} · {sk.nameAr}
-                    </span>
-                  ))}
-                </div>
-              )}
             </div>
           ))}
           <div ref={chatEndRef} />
@@ -601,13 +590,13 @@ export function PomodoroStudyHub({
             type="text"
             value={tutorQuestion}
             onChange={(e) => setTutorQuestion(e.target.value)}
-            placeholder="اسأل المعلم الذكي عن أي موضوع أو اطلب خطة دراسة لمادة..."
+            placeholder="اكتب سؤالك حول أي موضوع أو محاضرة أو اطلب خطة دراسة..."
             className="input flex-1"
             required
           />
           <Button type="submit" disabled={tutorLoading}>
             <Send className="size-4" />
-            {tutorLoading ? "يُحضّر..." : "اسأل المعلم"}
+            {tutorLoading ? "جاري التجهيز..." : "إرسال"}
           </Button>
         </form>
       </Card>

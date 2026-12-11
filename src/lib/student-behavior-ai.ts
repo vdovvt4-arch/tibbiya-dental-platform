@@ -407,7 +407,7 @@ export async function buildStudentBehaviorIntelligence(opts: {
 
   let behaviorProfile = "بداية رحلة التركيز";
   let behaviorSummaryAr =
-    "أهلاً بك! الذكاء الاصطناعي جاهز لقراءة تقدمك في الملازم والغيابات ومؤقت بومودورو. ابدأ أول جلسة تركيز الآن.";
+    "أهلاً بك! رتّبنا لك موادك حسب الملازم والغيابات ومواعيد الامتحانات. ابدأ أول جلسة بومودورو الآن.";
 
   if (studyState.pomodorosCompleted > 0 || studyState.studiedLectureIds.length > 0) {
     if (studyState.totalFocusMinutes >= 75 && todayPomodoros >= 2) {
@@ -415,10 +415,10 @@ export async function buildStudentBehaviorIntelligence(opts: {
       behaviorSummaryAr = `أداء رائع! ركّزت ${studyState.totalFocusMinutes} دقيقة إجمالاً (${todayPomodoros} جلسة بومودورو اليوم) وأتممت ${studyState.studiedLectureIds.length} محاضرة.`;
     } else if (recommendations[0] && recommendations[0].priorityScore >= 40) {
       behaviorProfile = "أولوية امتحانية عاجلة 🎯";
-      behaviorSummaryAr = `لاحظنا حاجة مادة «${recommendations[0].subjectName}» إلى تركيز إضافي (${recommendations[0].reasons[0]}). خصّص لها دورتي بومودورو اليوم.`;
+      behaviorSummaryAr = `مادة «${recommendations[0].subjectName}» هي الأولى الآن للمذاكرة (${recommendations[0].reasons[0]}). خصّص لها دورتي بومودورو اليوم.`;
     } else {
       behaviorProfile = "مسار دراسي متوازن ✨";
-      behaviorSummaryAr = `أنجزت ${studyState.studiedLectureIds.length} محاضرة و${studyState.pomodorosCompleted} جلسة بومودورو. واصل الإيقاع اليومي واطلب اختباراً من المعلم الذكي.`;
+      behaviorSummaryAr = `أنجزت ${studyState.studiedLectureIds.length} محاضرة و${studyState.pomodorosCompleted} جلسة بومودورو. واصل الإيقاع اليومي وحل أسئلة المراجعة.`;
     }
   }
 
@@ -572,7 +572,7 @@ export async function answerStudentTutorQuestion(opts: {
     if (behavior.topPick) {
       const top = behavior.topPick;
       parts.push(
-        `🎯 **توصية الذكاء لسلوكك الدراسي الآن (${behavior.behaviorProfile}):**\n` +
+        `🎯 **المادة المقترحة لك الآن (${behavior.behaviorProfile}):**\n` +
           `ابدأ بمادة **${top.subjectName}** — الأسباب: ${top.reasons.join(" · ")}.\n` +
           `🍅 **خطة بومودورو:** ${top.nextAction}.`,
       );
@@ -586,12 +586,12 @@ export async function answerStudentTutorQuestion(opts: {
   } else if (analysis.matchedSkills.length > 0) {
     const topSkill: AiSkillDefinition = analysis.matchedSkills[0];
     parts.push(
-      `🧠 **تحليل المفهوم الطبي (${topSkill.nameAr} — ${topSkill.nameEn}):**\n` +
+      `📘 **ملخص الموضوع الطبي (${topSkill.nameAr} — ${topSkill.nameEn}):**\n` +
         `المرتكزات والمفاهيم الأساسية التي يجب إتقانها:\n• ${topSkill.expandsTo.slice(0, 5).join("\n• ")}`,
     );
   } else {
     parts.push(
-      `👨‍🏫 **توجيه المعلم الذكي:**\n` +
+      `📘 **خطوات المذاكرة السريعة:**\n` +
         `لتثبيت موضوع «${question.slice(0, 70)}» بأسرع وقت: قسّمه إلى 3 مفاهيم أساسية في دورة بومودورو 25 دقيقة، ثم جرّب الإجابة على السؤال التدريبي أدناه.`,
     );
   }

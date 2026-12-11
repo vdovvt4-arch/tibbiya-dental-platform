@@ -402,11 +402,10 @@ export async function runLiveAiSearch(
   }
 
   const totalHits = localTotalHits + medicalKnowledge.length;
-  const topSkillNames = analysis.matchedSkills.slice(0, 4).map((s) => s.nameAr);
 
   let aiSummary = "";
   if (!query) {
-    aiSummary = `البحث الذكي الحي جاهز بأكثر من ${AI_SKILLS.length} مهارة — اكتب اسم مادة، محاضرة، مصطلح طبي، أستاذ، موعد امتحان، أو سؤال.`;
+    aiSummary = "اكتب اسم المادة، عنوان المحاضرة، الموعد الامتحاني، أو أي موضوع طبي للبحث الفوري في المنصة.";
   } else if (totalHits > 0) {
     const buckets: string[] = [];
     if (subjects.length) buckets.push(`${subjects.length} مادة`);
@@ -414,10 +413,10 @@ export async function runLiveAiSearch(
     if (quizzes.length) buckets.push(`${quizzes.length} سؤال في البنك`);
     if (schedules.length) buckets.push(`${schedules.length} حصة جدول`);
     if (exams.length) buckets.push(`${exams.length} موعد امتحان`);
-    if (medicalKnowledge.length) buckets.push(`${medicalKnowledge.length} مرجع طبي حي`);
-    aiSummary = `فعّل الذكاء الاصطناعي ${analysis.matchedSkills.length || 1} مهارة${topSkillNames.length ? ` (${topSkillNames.join("، ")})` : ""} وعثر على ${buckets.join(" + ")}.`;
+    if (medicalKnowledge.length) buckets.push(`${medicalKnowledge.length} مرجع طبي`);
+    aiSummary = `تم العثور على ${buckets.join(" و ")}.`;
   } else {
-    aiSummary = `لم نجد تطابقاً محلياً لـ «${query}» — اضغط زر «تعلّم وبحث حي من المصادر الطبية» لجلب ملخص علمي من PubMed وWikipedia فوراً.`;
+    aiSummary = `لم يتم العثور على نتائج مطابقة لـ «${query}» في المنصة حالياً.`;
   }
 
   // تغذية ذاكرة الذكاء الحي بشكل غير معطّل للاستجابة

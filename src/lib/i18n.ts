@@ -21,7 +21,7 @@ export const dict = {
       gradesShort: "الدرجات",
       schedule: "الجدول الأسبوعي",
       quizzes: "بنك الأسئلة",
-      studyHub: "المعلم الذكي وبومودورو",
+      studyHub: "خطة الدراسة وبومودورو",
       studyHubShort: "بومودورو",
       favorites: "المفضلة",
       settings: "إعدادات الحساب",
