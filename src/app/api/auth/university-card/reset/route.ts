@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { evaluateLoginAttempt, recordAuthOutcome } from "@/lib/local-ai-engine";
 import { normalizeArabicName } from "@/lib/text-utils";
 
 function normalizeCardId(raw: string): string {
@@ -89,6 +90,20 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "الخدمة غير مفعلة حالياً" }, { status: 500 });
     }
 
+    const ua = request.headers.get("user-agent");
+    const aiRisk = await evaluateLoginAttempt(admin, {
+      ip,
+      targetKey: cardId,
+      actionType: "card-reset",
+      userAgent: ua,
+    });
+    if (!aiRisk.allowed) {
+      return NextResponse.json(
+        { error: aiRisk.reason ?? "تم إيقاف محاولات الاستعادة مؤقتاً للحماية" },
+        { status: 429, headers: aiRisk.retryAfterSec ? { "Retry-After": String(aiRisk.retryAfterSec) } : {} },
+      );
+    }
+
     const { data: prof } = await admin
       .from("profiles")
       .select("id, role, full_name, stage_id")
@@ -96,6 +111,7 @@ export async function POST(request: NextRequest) {
       .maybeSingle();
 
     if (!prof || prof.role !== "student") {
+      void recordAuthOutcome(admin, { ip, targetKey: cardId, actionType: "card-reset", success: false, userAgent: ua });
       return NextResponse.json(
         { error: "تعذر التحقق من بيانات البطاقة. تأكد من الرقم والاسم والمرحلة أو راجع العمادة." },
         { status: 400 },
@@ -103,6 +119,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (prof.stage_id !== stageId || !namesMatch(fullName, prof.full_name ?? "")) {
+      void recordAuthOutcome(admin, { ip, targetKey: cardId, actionType: "card-reset", success: false, studentProfileId: prof.id, userAgent: ua });
       return NextResponse.json(
         { error: "الاسم الكامل أو المرحلة لا تطابق المسجل في المنصة لهذه البطاقة." },
         { status: 403 },
@@ -117,6 +134,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "تعذر تحديث كلمة المرور، حاول مرة أخرى." }, { status: 500 });
     }
 
+    void recordAuthOutcome(admin, { ip, targetKey: cardId, actionType: "card-reset", success: true, studentProfileId: prof.id, userAgent: ua });
     return NextResponse.json({ ok: true });
   } catch {
     return NextResponse.json({ error: "حدث خطأ غير متوقع" }, { status: 500 });

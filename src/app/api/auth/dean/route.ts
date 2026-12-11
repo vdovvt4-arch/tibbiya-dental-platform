@@ -4,6 +4,7 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
 import { DEMO_COOKIE, isDemoAvailable } from "@/lib/demo";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { evaluateLoginAttempt, recordAuthOutcome } from "@/lib/local-ai-engine";
 
 const DEAN_EMAIL_DEFAULT = "vdovvt4@dean.tibbiya.app";
 const DEAN_ALLOWED_IDENTIFIERS = new Set([
@@ -54,6 +55,20 @@ export async function POST(request: NextRequest) {
       auth: { autoRefreshToken: false, persistSession: false },
     });
 
+    const ua = request.headers.get("user-agent");
+    const aiRisk = await evaluateLoginAttempt(admin, {
+      ip,
+      targetKey: identifier,
+      actionType: "dean-login",
+      userAgent: ua,
+    });
+    if (!aiRisk.allowed) {
+      return NextResponse.json(
+        { error: aiRisk.reason ?? "تم حظر الدخول مؤقتاً للحماية" },
+        { status: 429, headers: aiRisk.retryAfterSec ? { "Retry-After": String(aiRisk.retryAfterSec) } : {} },
+      );
+    }
+
     // التحقق من إعدادات الدخول السريع للعمادة
     const { data: quickSetting } = await admin
       .from("app_settings")
@@ -81,6 +96,7 @@ export async function POST(request: NextRequest) {
       }
       if (envPin) {
         if (providedPin !== envPin) {
+          void recordAuthOutcome(admin, { ip, targetKey: identifier, actionType: "dean-login", success: false, userAgent: ua });
           return NextResponse.json(
             { error: "رمز الدخول السري غير صحيح", requiresPin: true },
             { status: 401 },
@@ -91,6 +107,7 @@ export async function POST(request: NextRequest) {
           p_pin: providedPin,
         });
         if (pinErr || !pinOk) {
+          void recordAuthOutcome(admin, { ip, targetKey: identifier, actionType: "dean-login", success: false, userAgent: ua });
           return NextResponse.json(
             { error: "رمز الدخول السري غير صحيح", requiresPin: true },
             { status: 401 },
@@ -221,6 +238,15 @@ export async function POST(request: NextRequest) {
         { status: 500 },
       );
     }
+
+    void recordAuthOutcome(admin, {
+      ip,
+      targetKey: identifier,
+      actionType: "dean-login",
+      success: true,
+      studentProfileId: userId,
+      userAgent: ua,
+    });
 
     const res = NextResponse.json({ ok: true, redirectTo: "/admin" });
     for (const c of pendingCookies) {

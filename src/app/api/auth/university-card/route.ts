@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { evaluateLoginAttempt, recordAuthOutcome } from "@/lib/local-ai-engine";
 
 function normalizeCardId(raw: string): string {
   return raw.replace(/[\s\-]/g, "").trim();
@@ -78,6 +79,21 @@ export async function POST(request: NextRequest) {
 
     const syntheticEmail = `u${cardId.toLowerCase()}@card.tibbiya.app`;
     let targetEmail = syntheticEmail;
+    let studentProfileId: string | null = null;
+    const ua = request.headers.get("user-agent");
+
+    const aiRisk = await evaluateLoginAttempt(admin, {
+      ip,
+      targetKey: cardId,
+      actionType: mode === "signup" ? "card-signup" : "card-login",
+      userAgent: ua,
+    });
+    if (!aiRisk.allowed) {
+      return NextResponse.json(
+        { error: aiRisk.reason ?? "تم حظر المحاولة مؤقتاً للحماية" },
+        { status: 429, headers: aiRisk.retryAfterSec ? { "Retry-After": String(aiRisk.retryAfterSec) } : {} },
+      );
+    }
 
     if (mode === "signup") {
       const { data: existingProfile } = await admin
@@ -163,6 +179,7 @@ export async function POST(request: NextRequest) {
         .maybeSingle();
 
       if (prof?.id) {
+        studentProfileId = prof.id;
         const { data: userRes } = await admin.auth.admin.getUserById(prof.id);
         targetEmail = userRes?.user?.email ?? prof.email ?? syntheticEmail;
       }
@@ -189,11 +206,28 @@ export async function POST(request: NextRequest) {
     });
 
     if (signErr) {
+      void recordAuthOutcome(admin, {
+        ip,
+        targetKey: cardId,
+        actionType: mode === "signup" ? "card-signup" : "card-login",
+        success: false,
+        studentProfileId,
+        userAgent: ua,
+      });
       return NextResponse.json(
         { error: "رقم البطاقة الجامعية أو كلمة المرور غير صحيحة." },
         { status: 401 },
       );
     }
+
+    void recordAuthOutcome(admin, {
+      ip,
+      targetKey: cardId,
+      actionType: mode === "signup" ? "card-signup" : "card-login",
+      success: true,
+      studentProfileId,
+      userAgent: ua,
+    });
 
     const res = NextResponse.json({ ok: true });
     for (const c of pendingCookies) {
