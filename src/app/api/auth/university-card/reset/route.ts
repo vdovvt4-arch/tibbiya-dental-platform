@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
-import { normalizeArabicName } from "@/lib/smart-absence-parser";
+import { normalizeArabicName } from "@/lib/text-utils";
 
 function normalizeCardId(raw: string): string {
   return raw.replace(/[\s\-]/g, "").trim();

@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getLocalAiMemory, runSilentAiAutopilotCycle } from "@/lib/local-ai-engine";
 
 const thresholdsSchema = z
   .object({
@@ -93,5 +95,30 @@ export async function updateDeanQuickPin(formData: FormData) {
     if (pin.length < 4) return;
     await supabase.rpc("admin_set_dean_pin", { p_pin: pin });
   }
+  revalidatePath("/admin/settings");
+}
+
+export async function triggerLocalAiCycleAction() {
+  await requireUser("admin");
+  const admin = createAdminClient();
+  if (!admin) return;
+  await runSilentAiAutopilotCycle(admin, { force: true });
+  revalidatePath("/admin/settings");
+  revalidatePath("/student/quizzes");
+}
+
+export async function toggleLocalAiAction(formData: FormData) {
+  await requireUser("admin");
+  const admin = createAdminClient();
+  if (!admin) return;
+  const nextEnabled = formData.get("enabled") === "true";
+  const mem = await getLocalAiMemory(admin);
+  await admin.from("app_settings").upsert(
+    {
+      key: "local_ai_memory",
+      value: { ...mem, enabled: nextEnabled },
+    },
+    { onConflict: "key" },
+  );
   revalidatePath("/admin/settings");
 }

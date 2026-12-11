@@ -4,7 +4,11 @@ import JSZip from "jszip";
 import { extractText } from "unpdf";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getAbsenceThresholds, getAbsenceWarning } from "@/lib/absence";
+import { getLocalAiMemory, learnStudentNameAliases } from "@/lib/local-ai-engine";
+import { normalizeArabicName } from "@/lib/text-utils";
 import type { AttendanceStatus } from "@/lib/types";
+
+export { normalizeArabicName };
 
 export interface ParsedAbsenceEntry {
   rawLine: string;
@@ -42,20 +46,6 @@ export interface AbsenceDistributionReport {
     name: string;
     universityId: string | null;
   }[];
-}
-
-export function normalizeArabicName(input: string): string {
-  return input
-    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
-    .replace(/[أإآٱ]/g, "ا")
-    .replace(/ة/g, "ه")
-    .replace(/ى/g, "ي")
-    .replace(/ؤ/g, "و")
-    .replace(/ئ/g, "ي")
-    .replace(/[^\u0600-\u06FFa-zA-Z0-9\s]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .toLowerCase();
 }
 
 function detectStatusFromText(text: string): AttendanceStatus {
@@ -334,13 +324,26 @@ export async function distributeAbsenceList(
   }
 
   const candidates = Array.from(candMap.values());
+  const aiMemory = await getLocalAiMemory(admin).catch(() => null);
+  const learnedAliases = aiMemory?.nameAliases ?? {};
+  const newlyLearnedAliases: { rawName: string; studentId: string }[] = [];
+
   const matchedEntries = new Map<string, { student: StudentCandidate; status: AttendanceStatus }>();
   const unmatched: { rawLine: string; name: string; universityId: string | null }[] = [];
 
   for (const entry of entries) {
-    const match = matchCandidate(entry, candidates);
+    let match = matchCandidate(entry, candidates);
+    if (!match && entry.name) {
+      const aliasedId = learnedAliases[normalizeArabicName(entry.name)];
+      if (aliasedId) {
+        match = candMap.get(aliasedId) ?? null;
+      }
+    }
     if (match) {
       matchedEntries.set(match.id, { student: match, status: entry.status });
+      if (entry.name && normalizeArabicName(entry.name) !== normalizeArabicName(match.full_name ?? "")) {
+        newlyLearnedAliases.push({ rawName: entry.name, studentId: match.id });
+      }
     } else {
       unmatched.push({
         rawLine: entry.rawLine,
@@ -348,6 +351,10 @@ export async function distributeAbsenceList(
         universityId: entry.universityId,
       });
     }
+  }
+
+  if (newlyLearnedAliases.length > 0) {
+    void learnStudentNameAliases(admin, newlyLearnedAliases);
   }
 
   const cleanTitle = opts.sessionTitle.trim() || `قائمة غيابات (${opts.sessionDate})`;

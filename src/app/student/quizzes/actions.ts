@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { generateAndStoreLectureQuestions } from "@/lib/smart-quiz-generator";
+import { recordQuestionLearningSignal } from "@/lib/local-ai-engine";
 import { shuffleArray } from "@/lib/quiz-randomizer";
 import type { DuelAnswerRow, DuelRoom, QuizQuestion } from "./types";
 
@@ -310,6 +311,9 @@ export async function submitDuelAnswerAction(input: {
     },
     { onConflict: "duel_id,player_id,question_index", ignoreDuplicates: true },
   );
+
+  // إشارة تعلّم ذاتي صامتة لتحسين وزن وصعوبة السؤال بدون نت
+  void recordQuestionLearningSignal(admin, qId, isCorrect, clampedMs);
 
   // إعادة احتساب مجاميع اللاعبين بدقة من جدول الإجابات
   const { data: allAnswers } = await admin

@@ -312,6 +312,7 @@ export async function generateAndStoreLectureQuestions(
     stageId?: number | null;
     createdBy?: string | null;
     maxQuestions?: number;
+    offlineOnly?: boolean;
   },
 ): Promise<LectureGenerationReport> {
   const maxQuestions = Math.min(Math.max(opts.maxQuestions ?? 8, 2), 20);
@@ -397,12 +398,9 @@ export async function generateAndStoreLectureQuestions(
     if (combinedText.trim().length < 60) continue;
 
     const perLecLimit = Math.max(2, Math.ceil((maxQuestions - toInsert.length) / 2));
-    const aiMcqs = await generateWithGeminiIfConfigured(
-      combinedText,
-      lec.title,
-      sub.name,
-      perLecLimit,
-    );
+    const aiMcqs = opts.offlineOnly
+      ? null
+      : await generateWithGeminiIfConfigured(combinedText, lec.title, sub.name, perLecLimit);
     const generated =
       aiMcqs ?? extractMcqsDeterministically(combinedText, lec.title, sub.name, perLecLimit);
 
