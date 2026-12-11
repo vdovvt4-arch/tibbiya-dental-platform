@@ -27,6 +27,7 @@ export interface Profile {
   section: string | null;
   university_id?: string | null;
   study_type?: "صباحي" | "مسائي" | null;
+  birth_year?: number | null;
   teacher_status: TeacherStatus | null;
   account_status?: AccountStatus | null;
   dean_note?: string | null;

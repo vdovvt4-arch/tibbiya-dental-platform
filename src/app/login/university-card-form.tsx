@@ -2,10 +2,62 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CreditCard, KeyRound, Lock, User } from "lucide-react";
+import { BrowserMultiFormatReader } from "@zxing/browser";
+import { Calendar, CreditCard, ImagePlus, KeyRound, Lock, Sparkles, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CardBarcodeScanner } from "@/components/card-barcode-scanner";
 import { cn } from "@/lib/utils";
+
+async function cropImageRegionToDataUrl(
+  file: File,
+  box: [number, number, number, number] | null,
+): Promise<string | null> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const img = new window.Image();
+    img.onload = () => {
+      try {
+        const canvas = document.createElement("canvas");
+        const size = 256;
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          URL.revokeObjectURL(url);
+          resolve(null);
+          return;
+        }
+
+        if (box) {
+          const [ymin, xmin, ymax, xmax] = box;
+          const sx = Math.max(0, (xmin / 1000) * img.width);
+          const sy = Math.max(0, (ymin / 1000) * img.height);
+          const sw = Math.max(20, ((xmax - xmin) / 1000) * img.width);
+          const sh = Math.max(20, ((ymax - ymin) / 1000) * img.height);
+          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, size, size);
+        } else {
+          // قص مربع وسطي إذا اختار الطالب صورة شخصية مباشرة
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        }
+
+        const out = canvas.toDataURL("image/jpeg", 0.82);
+        URL.revokeObjectURL(url);
+        resolve(out);
+      } catch {
+        URL.revokeObjectURL(url);
+        resolve(null);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(null);
+    };
+    img.src = url;
+  });
+}
 
 export function UniversityCardLoginForm({ next = "/dashboard" }: { next?: string }) {
   const router = useRouter();
@@ -13,11 +65,100 @@ export function UniversityCardLoginForm({ next = "/dashboard" }: { next?: string
   const [universityId, setUniversityId] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
+  const [birthYear, setBirthYear] = useState<string>("");
   const [stageId, setStageId] = useState<number>(1);
   const [studyType, setStudyType] = useState<"صباحي" | "مسائي">("صباحي");
+  const [avatarDataUrl, setAvatarDataUrl] = useState<string | null>(null);
+  const [scanningCard, setScanningCard] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+
+  const currentYear = new Date().getFullYear();
+  const parsedBirth = Number(birthYear);
+  const calculatedAge =
+    Number.isInteger(parsedBirth) && parsedBirth >= 1970 && parsedBirth <= currentYear - 15
+      ? currentYear - parsedBirth
+      : null;
+
+  async function handleSmartCardPhoto(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setError(null);
+    setInfo(null);
+    setScanningCard(true);
+
+    // 1) محاولة قراءة الباركود محلياً من الصورة
+    const objUrl = URL.createObjectURL(file);
+    try {
+      const reader = new BrowserMultiFormatReader();
+      const decoded = await reader.decodeFromImageUrl(objUrl);
+      const code = decoded?.getText()?.trim().replace(/[\s\-]/g, "");
+      if (code) setUniversityId(code);
+    } catch {
+      // قد يكون الباركود مائلاً أو غير مقروء محلياً — نكمل عبر الخادم
+    } finally {
+      URL.revokeObjectURL(objUrl);
+    }
+
+    // 2) استخراج الاسم والعمر والمرحلة والصورة عبر الخادم
+    try {
+      const fd = new FormData();
+      fd.append("card", file);
+      const res = await fetch("/api/auth/university-card/scan", {
+        method: "POST",
+        body: fd,
+      });
+      const data = (await res.json()) as {
+        aiEnabled?: boolean;
+        universityId?: string | null;
+        fullName?: string | null;
+        birthYear?: number | null;
+        age?: number | null;
+        stageId?: number | null;
+        studyType?: "صباحي" | "مسائي" | null;
+        photoBox?: [number, number, number, number] | null;
+        error?: string;
+      };
+
+      if (data.error) {
+        setError(data.error);
+        setScanningCard(false);
+        return;
+      }
+
+      if (data.universityId) setUniversityId(data.universityId);
+      if (data.fullName) setFullName(data.fullName);
+      if (data.birthYear) setBirthYear(String(data.birthYear));
+      if (data.stageId) setStageId(data.stageId);
+      if (data.studyType) setStudyType(data.studyType);
+
+      if (data.photoBox) {
+        const cropped = await cropImageRegionToDataUrl(file, data.photoBox);
+        if (cropped) setAvatarDataUrl(cropped);
+      }
+
+      if (data.aiEnabled && (data.fullName || data.birthYear || data.universityId)) {
+        setInfo("تم استخراج بيانات البطاقة الجامعية والصورة بنجاح ✓ يمكنك مراجعتها أو تعديلها.");
+      } else {
+        setInfo("تمت قراءة صورة البطاقة — أكمل أو تأكد من الاسم وسنة الولادة وأضف صورتك الشخصية.");
+      }
+    } catch {
+      setError("تعذر تحليل صورة البطاقة، يمكنك كتابة البيانات يدوياً.");
+    } finally {
+      setScanningCard(false);
+    }
+  }
+
+  async function handlePickPersonalAvatar(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    const cropped = await cropImageRegionToDataUrl(file, null);
+    if (cropped) setAvatarDataUrl(cropped);
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -56,7 +197,15 @@ export function UniversityCardLoginForm({ next = "/dashboard" }: { next?: string
           mode,
           universityId: universityId.trim(),
           password,
-          ...(mode === "signup" ? { fullName: fullName.trim(), stageId, studyType } : {}),
+          ...(mode === "signup"
+            ? {
+                fullName: fullName.trim(),
+                stageId,
+                studyType,
+                birthYear: parsedBirth || null,
+                avatarDataUrl,
+              }
+            : {}),
         }),
       });
       const json = (await res.json()) as { ok?: boolean; error?: string };
@@ -122,6 +271,33 @@ export function UniversityCardLoginForm({ next = "/dashboard" }: { next?: string
         </button>
       </div>
 
+      {mode === "signup" && (
+        <div className="rounded-2xl border border-brand-200 bg-brand-50/60 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="flex items-center gap-1.5 text-xs font-extrabold text-brand-900">
+                <Sparkles className="size-3.5 text-brand-600" />
+                قراءة الاسم والعمر والصورة من بطاقتك
+              </p>
+              <p className="text-[11px] text-slate-600">
+                صوّر بطاقتك الجامعية لتعبئة الاسم، رقم الهوية، العمر، والصورة تلقائياً.
+              </p>
+            </div>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-brand-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-brand-700">
+              <ImagePlus className="size-3.5" />
+              <span>{scanningCard ? "جاري القراءة..." : "ارفع صورة البطاقة"}</span>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                disabled={scanningCard}
+                onChange={handleSmartCardPhoto}
+              />
+            </label>
+          </div>
+        </div>
+      )}
+
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <label className="label mb-0">رقم الهوية الجامعية (الباركود)</label>
@@ -144,11 +320,35 @@ export function UniversityCardLoginForm({ next = "/dashboard" }: { next?: string
 
       {(mode === "signup" || mode === "reset") && (
         <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3">
-          <p className="text-[11px] font-bold text-slate-600">
-            {mode === "reset"
-              ? "التحقق من بيانات البطاقة لإعادة ضبط كلمة المرور"
-              : "بيانات البطاقة الجامعية"}
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-bold text-slate-600">
+              {mode === "reset"
+                ? "التحقق من بيانات البطاقة لإعادة ضبط كلمة المرور"
+                : "بيانات البطاقة الجامعية"}
+            </p>
+            {mode === "signup" && (
+              <div className="flex items-center gap-2">
+                {avatarDataUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={avatarDataUrl}
+                    alt="صورة الطالب"
+                    className="size-10 rounded-xl border border-brand-200 object-cover shadow-xs"
+                  />
+                )}
+                <label className="cursor-pointer rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100">
+                  {avatarDataUrl ? "تغيير الصورة" : "+ صورة البطاقة"}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={handlePickPersonalAvatar}
+                  />
+                </label>
+              </div>
+            )}
+          </div>
+
           <div>
             <label className="label text-xs">الاسم الكامل كما في الهوية</label>
             <div className="relative">
@@ -164,7 +364,28 @@ export function UniversityCardLoginForm({ next = "/dashboard" }: { next?: string
               />
             </div>
           </div>
-          <div className={mode === "signup" ? "grid grid-cols-2 gap-2.5" : ""}>
+
+          <div className={mode === "signup" ? "grid grid-cols-3 gap-2" : ""}>
+            {mode === "signup" && (
+              <div>
+                <label className="label text-xs">
+                  سنة الولادة {calculatedAge ? `(${calculatedAge} سنة)` : ""}
+                </label>
+                <div className="relative">
+                  <Calendar className="pointer-events-none absolute top-3 right-2.5 size-3.5 text-slate-400" />
+                  <input
+                    type="number"
+                    dir="ltr"
+                    min={1975}
+                    max={currentYear - 15}
+                    value={birthYear}
+                    onChange={(e) => setBirthYear(e.target.value)}
+                    placeholder="2007"
+                    className="input pr-8 text-xs font-mono"
+                  />
+                </div>
+              </div>
+            )}
             <div>
               <label className="label text-xs">المرحلة</label>
               <select
@@ -247,7 +468,7 @@ export function UniversityCardLoginForm({ next = "/dashboard" }: { next?: string
       <p className="text-center text-[11px] leading-5 text-slate-400">
         {mode === "reset"
           ? "في حال تعذّر التطابق يمكنك مراجعة عمادة الكلية لإعادة تعيين رمزك فوراً."
-          : "امسح باركود البطاقة بالكاميرا أو اختر صورة الهوية من جهازك لقراءة الرقم تلقائياً."}
+          : "امسح باركود البطاقة بالكاميرا أو ارفع صورة البطاقة لقراءة الاسم والعمر والصورة تلقائياً."}
       </p>
     </form>
   );

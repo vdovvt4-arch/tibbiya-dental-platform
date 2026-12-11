@@ -26,6 +26,8 @@ export async function POST(request: NextRequest) {
       fullName?: string;
       stageId?: number;
       studyType?: string;
+      birthYear?: number | null;
+      avatarDataUrl?: string | null;
     };
 
     const mode = body.mode === "signup" ? "signup" : "signin";
@@ -34,6 +36,13 @@ export async function POST(request: NextRequest) {
     const fullName = String(body.fullName ?? "").trim().slice(0, 80);
     const stageId = Number(body.stageId ?? 0) || null;
     const studyType = body.studyType === "مسائي" ? "مسائي" : "صباحي";
+    const currentYear = new Date().getFullYear();
+    const rawBirth = Number(body.birthYear ?? 0);
+    const birthYear =
+      Number.isInteger(rawBirth) && rawBirth >= 1970 && rawBirth <= currentYear - 15
+        ? rawBirth
+        : null;
+    const avatarDataUrl = typeof body.avatarDataUrl === "string" ? body.avatarDataUrl : null;
 
     if (!/^[A-Za-z0-9]{4,24}$/.test(cardId)) {
       return NextResponse.json(
@@ -105,15 +114,45 @@ export async function POST(request: NextRequest) {
       }
 
       if (created.user?.id) {
-        await admin
-          .from("profiles")
-          .update({
-            university_id: cardId,
-            ...(fullName ? { full_name: fullName } : {}),
-            ...(stageId && stageId >= 1 && stageId <= 5 ? { stage_id: stageId } : {}),
-            study_type: studyType,
-          })
-          .eq("id", created.user.id);
+        let uploadedAvatarUrl: string | null = null;
+        if (avatarDataUrl && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(avatarDataUrl)) {
+          const match = avatarDataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
+          if (match) {
+            const mime = match[1];
+            const buf = Buffer.from(match[2], "base64");
+            if (buf.length > 0 && buf.length <= 512 * 1024) {
+              const ext = mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg";
+              const avatarPath = `${created.user.id}/card-avatar.${ext}`;
+              const { error: upErr } = await admin.storage
+                .from("avatars")
+                .upload(avatarPath, buf, { contentType: mime, upsert: true });
+              if (!upErr) {
+                const { data: pub } = admin.storage.from("avatars").getPublicUrl(avatarPath);
+                uploadedAvatarUrl = pub.publicUrl ?? null;
+              }
+            }
+          }
+        }
+
+        const baseUpdate: Record<string, unknown> = {
+          university_id: cardId,
+          ...(fullName ? { full_name: fullName } : {}),
+          ...(stageId && stageId >= 1 && stageId <= 5 ? { stage_id: stageId } : {}),
+          study_type: studyType,
+          ...(uploadedAvatarUrl ? { avatar_url: uploadedAvatarUrl } : {}),
+        };
+
+        if (birthYear) {
+          const { error: withBirthErr } = await admin
+            .from("profiles")
+            .update({ ...baseUpdate, birth_year: birthYear })
+            .eq("id", created.user.id);
+          if (withBirthErr) {
+            await admin.from("profiles").update(baseUpdate).eq("id", created.user.id);
+          }
+        } else {
+          await admin.from("profiles").update(baseUpdate).eq("id", created.user.id);
+        }
       }
     } else {
       // البحث عن البريد داخلياً على الخادم دون كشفه أبداً للمتصفح (منع ثغرة User Enumeration)
