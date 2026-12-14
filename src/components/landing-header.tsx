@@ -8,6 +8,7 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
+  Download,
   Languages,
   Layers,
   Menu,
@@ -38,6 +39,7 @@ export function LandingHeader({ signedIn, lang = "ar" }: { signedIn: boolean; la
     { href: "/#features", label: t.features, Icon: Sparkles },
     { href: "/#roles", label: t.roles, Icon: Users },
     { href: "/#stages", label: t.stages, Icon: Layers },
+    { href: "/install", label: isEn ? "Install App" : "تحميل التطبيق", Icon: Download },
     { href: "/policy", label: t.policy, Icon: ShieldCheck },
   ];
 

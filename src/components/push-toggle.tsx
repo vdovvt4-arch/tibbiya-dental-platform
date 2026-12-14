@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Bell, BellOff, BellRing, Check, Loader2, Send, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -190,7 +191,13 @@ export function PushToggle({
         {isIosBrowser ? (
           <p className="flex items-start gap-2 text-[11px] leading-5 text-slate-600">
             <Smartphone className="mt-0.5 size-3.5 shrink-0 text-brand-600" />
-            لتصلك إشعارات الآيفون على شاشة القفل: اضغط زر المشاركة ثم <strong>إضافة للشاشة الرئيسية</strong>.
+            <span>
+              لتصلك إشعارات الآيفون على شاشة القفل: اضغط المشاركة ثم <strong>إضافة للشاشة الرئيسية</strong> (
+              <Link href="/install" className="font-bold text-brand-700 underline">
+                عرض الخطوات
+              </Link>
+              ).
+            </span>
           </p>
         ) : (
           <div className="flex items-center justify-between gap-2">
@@ -256,10 +263,13 @@ export function PushToggle({
         </div>
 
         {isIosBrowser ? (
-          <span className="inline-flex items-center gap-1.5 rounded-xl bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 ring-1 ring-amber-200">
+          <Link
+            href="/install"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100"
+          >
             <Smartphone className="size-4 shrink-0" />
-            في iPhone: أضف التطبيق للشاشة الرئيسية أولاً لتعمل الإشعارات
-          </span>
+            في iPhone: أضف التطبيق للشاشة الرئيسية أولاً — عرض الخطوات ←
+          </Link>
         ) : !supported ? (
           <span className="text-xs font-semibold text-slate-500">المتصفح الحالي لا يدعم إشعارات الخلفية</span>
         ) : subscribed ? (

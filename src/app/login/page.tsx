@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Eye, GraduationCap, Presentation, ShieldCheck } from "lucide-react";
+import { Eye, GraduationCap, Presentation, ShieldCheck, Smartphone } from "lucide-react";
 import { Logo, FrdBadge } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { AuthTabs } from "./auth-tabs";
@@ -66,7 +66,17 @@ export default async function LoginPage({
               </div>
             )}
 
-            <p className="mt-6 text-center text-xs leading-6 text-slate-400">
+            <div className="mt-5 text-center">
+              <Link
+                href="/install"
+                className="inline-flex items-center gap-2 rounded-2xl border border-brand-200/90 bg-brand-50/70 px-4 py-2 text-xs font-bold text-brand-800 transition hover:bg-brand-100 dark:border-brand-500/30 dark:bg-brand-500/15 dark:text-brand-200"
+              >
+                <Smartphone className="size-4 text-brand-600 dark:text-brand-300" />
+                طريقة تحميل التطبيق (iPhone · Android · Windows · Mac)
+              </Link>
+            </div>
+
+            <p className="mt-5 text-center text-xs leading-6 text-slate-400">
               بالمتابعة فإنك توافق على{" "}
               <Link href="/policy" className="font-medium text-brand-600 hover:underline">
                 سياسة الاستخدام والخصوصية

@@ -22,6 +22,7 @@ import {
   Menu,
   QrCode,
   Settings,
+  Smartphone,
   Star,
   Upload,
   UserCog,
@@ -55,7 +56,8 @@ type IconName =
   | "cog"
   | "policy"
   | "star"
-  | "graduation";
+  | "graduation"
+  | "install";
 
 const iconMap: Record<IconName, React.ComponentType<{ className?: string }>> = {
   dashboard: LayoutDashboard,
@@ -75,6 +77,7 @@ const iconMap: Record<IconName, React.ComponentType<{ className?: string }>> = {
   policy: FileText,
   star: Star,
   graduation: GraduationCap,
+  install: Smartphone,
 };
 
 export interface NavEntry {
@@ -100,6 +103,7 @@ function getRoleNavItems(role: UserRole, lang: Lang, isStageRep = false): NavEnt
       { href: "/student/quizzes", label: t.quizzes, icon: "quizzes", group: "tools" },
       { href: "/student/offline", label: lang === "en" ? "Offline Lectures" : "ملازمي بدون نت", icon: "library", group: "tools" },
       { href: "/student/rep", label: lang === "en" ? "Stage Rep Chat" : "مراسلة ممثل المرحلة", icon: "bell", group: "tools" },
+      { href: "/install", label: lang === "en" ? "Install App" : "تحميل التطبيق", icon: "install", group: "tools" },
       { href: "/settings", label: t.settings, icon: "settings", group: "tools" },
     ];
     if (isStageRep) {
@@ -122,6 +126,7 @@ function getRoleNavItems(role: UserRole, lang: Lang, isStageRep = false): NavEnt
       { href: "/teacher/attendance", label: t.teacherAttendance, shortLabel: t.qrShort, icon: "absences", group: "main", bottom: true },
       { href: "/teacher/grades", label: t.teacherGrades, shortLabel: t.teacherGrades, icon: "grades", group: "main", bottom: true },
       { href: "/favorites", label: t.favorites, shortLabel: t.favorites, icon: "star", group: "tools" },
+      { href: "/install", label: lang === "en" ? "Install App" : "تحميل التطبيق", icon: "install", group: "tools" },
       { href: "/settings", label: t.settings, icon: "settings", group: "tools" },
     ];
   }
@@ -135,6 +140,7 @@ function getRoleNavItems(role: UserRole, lang: Lang, isStageRep = false): NavEnt
     { href: "/admin/import", label: t.adminImport, shortLabel: t.adminImportShort, icon: "import", group: "main" },
     { href: "/admin/announcements", label: t.adminAnnouncements, shortLabel: t.adminAnnouncements, icon: "bell", group: "main", bottom: true },
     { href: "/favorites", label: t.favorites, shortLabel: t.favorites, icon: "star", group: "tools" },
+    { href: "/install", label: lang === "en" ? "Install App" : "تحميل التطبيق", icon: "install", group: "tools" },
     { href: "/admin/settings", label: t.adminSettings, icon: "cog", group: "tools" },
     { href: "/settings", label: t.adminMySettings, icon: "settings", group: "tools" },
     { href: "/policy", label: t.policy, icon: "policy", group: "tools" },

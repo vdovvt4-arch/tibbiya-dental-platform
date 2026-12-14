@@ -22,6 +22,7 @@ import { FrdBadge, ToothIcon } from "@/components/brand";
 import { SiteFooter } from "@/components/site-footer";
 import { LandingHeader } from "@/components/landing-header";
 import { StageExplorer } from "@/components/stage-explorer";
+import { InstallGuide } from "@/components/install-guide";
 import { buttonClass } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth";
 import { getPublicLandingData } from "@/lib/supabase/public";
@@ -361,6 +362,23 @@ export default async function HomePage() {
               </Link>
             </div>
           </div>
+        </section>
+
+        {/* دليل تثبيت التطبيق لكل الأجهزة */}
+        <section id="install" className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-16">
+          <div className="mb-8 text-center">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3.5 py-1 text-xs font-bold text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
+              <Smartphone className="size-3.5" />
+              تطبيق سريع لكل الأجهزة بدون متجر
+            </span>
+            <h2 className="mt-3 text-3xl font-extrabold text-slate-900 dark:text-white">
+              طريقة تحميل تطبيق طبية على جهازك
+            </h2>
+            <p className="mt-2 text-sm text-slate-500 dark:text-slate-300">
+              اختر نوع جهازك لتظهر لك خطوات التثبيت مع دعم إشعارات شاشة القفل والقراءة بدون نت
+            </p>
+          </div>
+          <InstallGuide compact />
         </section>
 
         {/* دعوة أخيرة */}

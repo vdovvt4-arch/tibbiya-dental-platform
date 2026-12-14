@@ -10,6 +10,7 @@ export function SiteFooter() {
         <nav className="flex flex-wrap items-center justify-center gap-5 text-sm font-medium text-slate-500 dark:text-slate-400">
           <Link href="/#stages" className="transition hover:text-brand-600 dark:hover:text-brand-300">المراحل والجدول</Link>
           <Link href="/#features" className="transition hover:text-brand-600 dark:hover:text-brand-300">المميزات</Link>
+          <Link href="/install" className="transition hover:text-brand-600 dark:hover:text-brand-300">تحميل التطبيق</Link>
           <Link href="/policy" className="transition hover:text-brand-600 dark:hover:text-brand-300">سياسة الاستخدام والخصوصية</Link>
           <Link href="/login" className="transition hover:text-brand-600 dark:hover:text-brand-300">تسجيل الدخول</Link>
         </nav>
