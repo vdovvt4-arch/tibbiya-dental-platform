@@ -1,10 +1,10 @@
 import "server-only";
-import * as XLSX from "xlsx";
 import JSZip from "jszip";
 import { extractText } from "unpdf";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getAbsenceThresholds, getAbsenceWarning } from "@/lib/absence";
 import { getLocalAiMemory, learnStudentNameAliases } from "@/lib/local-ai-engine";
+import { sendPushToUsers } from "@/lib/push-notifications";
 import { normalizeArabicName } from "@/lib/text-utils";
 import type { AttendanceStatus } from "@/lib/types";
 
@@ -95,71 +95,205 @@ function parseLineToEntry(line: string): ParsedAbsenceEntry | null {
   };
 }
 
-function parseSpreadsheetBuffer(buffer: ArrayBuffer): ParsedAbsenceEntry[] {
-  const wb = XLSX.read(buffer, { type: "array" });
-  const entries: ParsedAbsenceEntry[] = [];
+function decodeXmlEntities(raw: string): string {
+  return raw
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number(dec)))
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16)));
+}
 
-  for (const sheetName of wb.SheetNames.slice(0, 3)) {
-    const sheet = wb.Sheets[sheetName];
-    if (!sheet) continue;
-    const rows = XLSX.utils.sheet_to_json<(string | number | boolean | null)[]>(sheet, {
-      header: 1,
-      defval: "",
-    });
-    if (rows.length === 0) continue;
+function colLettersToIndex(letters: string): number {
+  let idx = 0;
+  for (let i = 0; i < letters.length; i += 1) {
+    idx = idx * 26 + (letters.charCodeAt(i) - 64);
+  }
+  return Math.max(0, idx - 1);
+}
 
-    // البحث عن صف العناوين في أول 5 صفوف
-    let headerIdx = -1;
-    let nameCol = -1;
-    let idCol = -1;
-    let statusCol = -1;
+function parseCsvRows(text: string): string[][] {
+  const clean = text.replace(/^\uFEFF/, "");
+  const lines = clean.split(/\r?\n/).slice(0, 2500);
+  const firstNonEmpty = lines.find((l) => l.trim().length > 0) ?? "";
+  const sep =
+    (firstNonEmpty.match(/;/g)?.length ?? 0) > (firstNonEmpty.match(/,/g)?.length ?? 0)
+      ? ";"
+      : firstNonEmpty.includes("\t")
+        ? "\t"
+        : ",";
 
-    for (let r = 0; r < Math.min(rows.length, 5); r++) {
-      const row = rows[r].map((c) => normalizeArabicName(String(c ?? "")));
-      const foundName = row.findIndex((c) => /(الاسم|اسم الطالب|اسم|student|name)/.test(c));
-      const foundId = row.findIndex((c) => /(الرقم الجامعي|رقم الهويه|باركود|university|id|barcode)/.test(c));
-      const foundStatus = row.findIndex((c) => /(الحاله|غياب|الحضور|status|absence)/.test(c));
-
-      if (foundName !== -1 || foundId !== -1) {
-        headerIdx = r;
-        nameCol = foundName;
-        idCol = foundId;
-        statusCol = foundStatus;
-        break;
+  const rows: string[][] = [];
+  for (const line of lines) {
+    if (!line.trim()) continue;
+    const cells: string[] = [];
+    let cur = "";
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i += 1) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (inQuotes && line[i + 1] === '"') {
+          cur += '"';
+          i += 1;
+        } else {
+          inQuotes = !inQuotes;
+        }
+      } else if (ch === sep && !inQuotes) {
+        cells.push(cur.trim());
+        cur = "";
+      } else {
+        cur += ch;
       }
     }
+    cells.push(cur.trim());
+    rows.push(cells);
+  }
+  return rows;
+}
 
-    const startRow = headerIdx >= 0 ? headerIdx + 1 : 0;
-    for (let r = startRow; r < rows.length; r++) {
-      const cells = rows[r].map((c) => String(c ?? "").trim()).filter(Boolean);
-      if (cells.length === 0) continue;
+function parseRowsToEntries(rows: string[][], entries: ParsedAbsenceEntry[]) {
+  if (rows.length === 0) return;
 
-      if (headerIdx >= 0) {
-        const rawRow = rows[r];
-        const nameVal = nameCol >= 0 ? String(rawRow[nameCol] ?? "").trim() : "";
-        const idRaw = idCol >= 0 ? String(rawRow[idCol] ?? "").trim() : "";
-        const statusRaw = statusCol >= 0 ? String(rawRow[statusCol] ?? "").trim() : "";
+  let headerIdx = -1;
+  let nameCol = -1;
+  let idCol = -1;
+  let statusCol = -1;
 
-        const idMatch = idRaw.match(/\d{5,14}/);
-        const universityId = idMatch ? idMatch[0] : null;
-        const cleanName = nameVal.replace(/^\d+\s*[-.)]\s*/, "").trim();
+  for (let r = 0; r < Math.min(rows.length, 5); r++) {
+    const row = rows[r].map((c) => normalizeArabicName(String(c ?? "")));
+    const foundName = row.findIndex((c) => /(الاسم|اسم الطالب|اسم|student|name)/.test(c));
+    const foundId = row.findIndex((c) => /(الرقم الجامعي|رقم الهويه|باركود|university|id|barcode)/.test(c));
+    const foundStatus = row.findIndex((c) => /(الحاله|غياب|الحضور|status|absence)/.test(c));
 
-        if (!cleanName && !universityId) continue;
-        if (isHeaderOrNoise(cleanName)) continue;
-
-        entries.push({
-          rawLine: cells.join(" | "),
-          name: cleanName,
-          universityId,
-          status: statusRaw ? detectStatusFromText(statusRaw) : "absent",
-        });
-      } else {
-        const parsed = parseLineToEntry(cells.join(" "));
-        if (parsed) entries.push(parsed);
-      }
+    if (foundName !== -1 || foundId !== -1) {
+      headerIdx = r;
+      nameCol = foundName;
+      idCol = foundId;
+      statusCol = foundStatus;
+      break;
     }
   }
 
+  const startRow = headerIdx >= 0 ? headerIdx + 1 : 0;
+  for (let r = startRow; r < rows.length; r++) {
+    const rawRow = rows[r];
+    const cells = rawRow.map((c) => String(c ?? "").trim()).filter(Boolean);
+    if (cells.length === 0) continue;
+
+    if (headerIdx >= 0) {
+      const nameVal = nameCol >= 0 ? String(rawRow[nameCol] ?? "").trim() : "";
+      const idRaw = idCol >= 0 ? String(rawRow[idCol] ?? "").trim() : "";
+      const statusRaw = statusCol >= 0 ? String(rawRow[statusCol] ?? "").trim() : "";
+
+      const idMatch = idRaw.match(/\d{5,14}/);
+      const universityId = idMatch ? idMatch[0] : null;
+      const cleanName = nameVal.replace(/^\d+\s*[-.)]\s*/, "").trim();
+
+      if (!cleanName && !universityId) continue;
+      if (isHeaderOrNoise(cleanName)) continue;
+
+      entries.push({
+        rawLine: cells.join(" | "),
+        name: cleanName,
+        universityId,
+        status: statusRaw ? detectStatusFromText(statusRaw) : "absent",
+      });
+    } else {
+      const parsed = parseLineToEntry(cells.join(" "));
+      if (parsed) entries.push(parsed);
+    }
+  }
+}
+
+async function parseXlsxRowsWithZip(buffer: ArrayBuffer): Promise<string[][][]> {
+  const zip = await JSZip.loadAsync(buffer);
+  const fileNames = Object.keys(zip.files);
+  if (fileNames.length > 250) {
+    throw new Error("الملف يتجاوز الحد الآمن لعدد العناصر الداخلية.");
+  }
+
+  const sharedStrings: string[] = [];
+  const ssFile = zip.file("xl/sharedStrings.xml");
+  if (ssFile) {
+    const ssXml = await ssFile.async("string");
+    const siMatches = ssXml.match(/<si\b[^>]*>[\s\S]*?<\/si>/gi) ?? [];
+    for (const si of siMatches.slice(0, 15000)) {
+      const tMatches = si.match(/<t\b[^>]*>([\s\S]*?)<\/t>/gi) ?? [];
+      const joined = tMatches
+        .map((t) => decodeXmlEntities(t.replace(/<t\b[^>]*>|<\/t>/gi, "")))
+        .join("");
+      sharedStrings.push(joined);
+    }
+  }
+
+  const sheetPaths = fileNames
+    .filter((f) => /^xl\/worksheets\/sheet\d+\.xml$/i.test(f))
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+    .slice(0, 3);
+
+  const sheets: string[][][] = [];
+  for (const path of sheetPaths) {
+    const file = zip.file(path);
+    if (!file) continue;
+    const xml = await file.async("string");
+    if (xml.length > 15 * 1024 * 1024) continue;
+
+    const rows: string[][] = [];
+    const rowMatches = xml.match(/<row\b[^>]*>[\s\S]*?<\/row>/gi) ?? [];
+    for (const rowXml of rowMatches.slice(0, 2500)) {
+      const rowArr: string[] = [];
+      const cellMatches = rowXml.match(/<c\b[^>]*(?:\/>|>[\s\S]*?<\/c>)/gi) ?? [];
+      for (const cellXml of cellMatches) {
+        const refMatch = cellXml.match(/\br="([A-Z]+)\d+"/i);
+        const typeMatch = cellXml.match(/\bt="([^"]+)"/i);
+        const colIdx = refMatch ? colLettersToIndex(refMatch[1].toUpperCase()) : rowArr.length;
+        if (colIdx > 50) continue;
+
+        const cType = typeMatch ? typeMatch[1] : "";
+        let value = "";
+        if (cType === "inlineStr") {
+          const tParts = cellXml.match(/<t\b[^>]*>([\s\S]*?)<\/t>/gi) ?? [];
+          value = tParts.map((t) => decodeXmlEntities(t.replace(/<t\b[^>]*>|<\/t>/gi, ""))).join("");
+        } else {
+          const vMatch = cellXml.match(/<v\b[^>]*>([\s\S]*?)<\/v>/i);
+          const rawVal = vMatch ? decodeXmlEntities(vMatch[1]) : "";
+          if (cType === "s") {
+            const idx = Number(rawVal);
+            value = Number.isInteger(idx) && idx >= 0 && idx < sharedStrings.length ? sharedStrings[idx] : "";
+          } else {
+            value = rawVal;
+          }
+        }
+        rowArr[colIdx] = value.trim();
+      }
+      if (rowArr.some((c) => Boolean(c))) rows.push(rowArr);
+    }
+    sheets.push(rows);
+  }
+  return sheets;
+}
+
+async function parseSpreadsheetBuffer(buffer: ArrayBuffer, lowerName: string, mime: string): Promise<ParsedAbsenceEntry[]> {
+  const entries: ParsedAbsenceEntry[] = [];
+
+  if (lowerName.endsWith(".csv") || mime.includes("csv")) {
+    const csvText = new TextDecoder("utf-8").decode(buffer);
+    parseRowsToEntries(parseCsvRows(csvText), entries);
+    return entries;
+  }
+
+  // التحقق من ترويسة ملفات ZIP (.xlsx الحديثة) ورفض ملفات .xls الثنائية القديمة لأسباب أمنية
+  const sig = new Uint8Array(buffer.slice(0, 2));
+  if (sig[0] !== 0x50 || sig[1] !== 0x4b) {
+    throw new Error("صيغة .xls الثنائية القديمة غير مدعومة لأسباب أمنية؛ يرجى حفظ الملف بصيغة .xlsx الحديثة أو .csv أو PDF.");
+  }
+
+  const sheets = await parseXlsxRowsWithZip(buffer);
+  for (const sheetRows of sheets) {
+    parseRowsToEntries(sheetRows, entries);
+  }
   return entries;
 }
 
@@ -179,7 +313,7 @@ export async function parseAbsenceFile(
     mime.includes("excel") ||
     mime.includes("csv")
   ) {
-    return parseSpreadsheetBuffer(buffer);
+    return await parseSpreadsheetBuffer(buffer, lower, mime);
   }
 
   let text = "";
@@ -459,6 +593,17 @@ export async function distributeAbsenceList(
 
   if (notificationsToInsert.length > 0) {
     await admin.from("notifications").insert(notificationsToInsert);
+    await Promise.allSettled(
+      notificationsToInsert.map((n) =>
+        sendPushToUsers(admin, [n.user_id], {
+          title: n.title,
+          body: n.body,
+          url: n.link,
+          tag: `absence-${opts.subjectId}`,
+          category: "attendance",
+        }),
+      ),
+    );
   }
 
   return {

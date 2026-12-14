@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
-import { uploadAnnouncementImage } from "@/lib/supabase/admin";
+import { createAdminClient, uploadAnnouncementImage } from "@/lib/supabase/admin";
+import { sendPushToUsers } from "@/lib/push-notifications";
 
 const schema = z.object({
   title: z.string().trim().min(2).max(160),
@@ -24,7 +25,7 @@ export async function adminCreateAnnouncement(formData: FormData) {
   const imageFile = formData.get("image") as File | null;
   const imageUrl = await uploadAnnouncementImage(imageFile, "dean");
 
-  await supabase.from("announcements").insert({
+  const { error } = await supabase.from("announcements").insert({
     author_id: profile.id,
     subject_id: null,
     stage_id: parsed.data.stage_id,
@@ -32,6 +33,25 @@ export async function adminCreateAnnouncement(formData: FormData) {
     body: parsed.data.body,
     image_url: imageUrl,
   });
+
+  if (!error) {
+    const admin = createAdminClient();
+    if (admin) {
+      let query = admin.from("profiles").select("id").eq("role", "student");
+      if (parsed.data.stage_id) query = query.eq("stage_id", parsed.data.stage_id);
+      const { data: students } = await query;
+      const ids = (students ?? []).map((s) => s.id as string);
+      if (ids.length > 0) {
+        await sendPushToUsers(admin, ids, {
+          title: `🏛️ إعلان العمادة: ${parsed.data.title}`,
+          body: parsed.data.body.slice(0, 140),
+          url: "/student",
+          tag: "ann-dean",
+          category: "announcements",
+        });
+      }
+    }
+  }
 
   revalidatePath("/admin/announcements");
   revalidatePath("/student");

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { createAdminClient, uploadAnnouncementImage } from "@/lib/supabase/admin";
+import { sendPushToUsers } from "@/lib/push-notifications";
 import { distributeAbsenceList, type AbsenceDistributionReport } from "@/lib/smart-absence-parser";
 
 async function requireStageRep() {
@@ -58,6 +59,17 @@ export async function repCreateAnnouncement(
           body: body.slice(0, 180),
           link: "/student",
         })),
+      );
+      await sendPushToUsers(
+        admin,
+        stageStudents.map((st) => st.id as string),
+        {
+          title: `📢 تبليغ ممثل المرحلة: ${title}`,
+          body: body.slice(0, 140),
+          url: "/student",
+          tag: `rep-stage-${profile.stage_id}`,
+          category: "announcements",
+        },
       );
     }
 

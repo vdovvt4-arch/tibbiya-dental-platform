@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getAbsenceThresholds } from "@/lib/absence";
+import { notifyStudentsOfAttendanceAndWarnings } from "@/lib/push-notifications";
 import { distributeAbsenceList, type AbsenceDistributionReport } from "@/lib/smart-absence-parser";
 import type { AttendanceStatus } from "@/lib/types";
 
@@ -126,6 +128,23 @@ export async function saveAttendanceRecords(
       .upsert(rows, { onConflict: "session_id,student_id" });
 
     if (error) return { error: error.message };
+
+    const absentList = parsed.data.filter((r) => r.status === "absent");
+    if (absentList.length > 0) {
+      const admin = createAdminClient();
+      if (admin) {
+        const [{ data: ses }, thresholds] = await Promise.all([
+          admin.from("attendance_sessions").select("title").eq("id", sessionId).maybeSingle(),
+          getAbsenceThresholds(admin),
+        ]);
+        await notifyStudentsOfAttendanceAndWarnings(admin, {
+          subjectId,
+          sessionTitle: ses?.title ?? "جلسة حضور",
+          thresholds,
+          records: absentList.map((r) => ({ studentId: r.student_id, status: r.status })),
+        });
+      }
+    }
 
     revalidatePath(`/teacher/subjects/${subjectId}/attendance`);
     revalidatePath(`/student/subjects/${subjectId}`);

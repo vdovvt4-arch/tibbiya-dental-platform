@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getAbsenceThresholds } from "@/lib/absence";
+import { checkRateLimit } from "@/lib/rate-limit";
 import {
   extractMcqsDeterministically,
   generateAndStoreLectureQuestions,
@@ -73,9 +74,28 @@ export interface LocalAiMemory {
   recentLogs: AiDecisionLog[];
 }
 
-const MEMORY_KEY = "local_ai_memory";
+const LEGACY_MEMORY_KEY = "local_ai_memory";
+const PRIVATE_AI_BUCKET = "internal-ai-state";
+const PRIVATE_MEMORY_PATH = "memory.json";
 const AUTOPILOT_INTERVAL_MS = 3 * 60 * 1000;
 let lastInProcessRun = 0;
+let bucketEnsured = false;
+
+async function ensurePrivateAiBucket(admin: SupabaseClient): Promise<void> {
+  if (bucketEnsured) return;
+  try {
+    const { data } = await admin.storage.getBucket(PRIVATE_AI_BUCKET);
+    if (!data) {
+      await admin.storage.createBucket(PRIVATE_AI_BUCKET, { public: false });
+    }
+    bucketEnsured = true;
+  } catch {
+    try {
+      await admin.storage.createBucket(PRIVATE_AI_BUCKET, { public: false });
+      bucketEnsured = true;
+    } catch {}
+  }
+}
 
 const DENTAL_WEB_TOPICS: { topic: string; wikiTitle: string; pubmedQuery: string; subjectAr: string; stageId: number }[] = [
   { topic: "Dental anatomy", wikiTitle: "Dental_anatomy", pubmedQuery: "dental+anatomy+morphology", subjectAr: "تشريح الأسنان", stageId: 1 },
@@ -139,13 +159,41 @@ export function defaultLocalAiMemory(): LocalAiMemory {
 }
 
 export async function getLocalAiMemory(client: SupabaseClient): Promise<LocalAiMemory> {
-  const { data } = await client
-    .from("app_settings")
-    .select("value")
-    .eq("key", MEMORY_KEY)
-    .maybeSingle();
+  let raw: Partial<LocalAiMemory> = {};
 
-  const raw = (data?.value ?? {}) as Partial<LocalAiMemory>;
+  try {
+    const { data: blob, error } = await client.storage
+      .from(PRIVATE_AI_BUCKET)
+      .download(PRIVATE_MEMORY_PATH);
+
+    if (!error && blob) {
+      const txt = await blob.text();
+      raw = JSON.parse(txt) as Partial<LocalAiMemory>;
+    } else {
+      // ترحيل لمرة واحدة من السجل القديم إن وُجد ثم حذفه نهائياً من app_settings
+      const { data: legacy } = await client
+        .from("app_settings")
+        .select("value")
+        .eq("key", LEGACY_MEMORY_KEY)
+        .maybeSingle();
+
+      if (legacy?.value) {
+        raw = legacy.value as Partial<LocalAiMemory>;
+        await ensurePrivateAiBucket(client);
+        await client.storage
+          .from(PRIVATE_AI_BUCKET)
+          .upload(PRIVATE_MEMORY_PATH, Buffer.from(JSON.stringify(raw)), {
+            contentType: "application/json",
+            upsert: true,
+          })
+          .catch(() => {});
+        await client.from("app_settings").delete().eq("key", LEGACY_MEMORY_KEY);
+      }
+    }
+  } catch {
+    raw = {};
+  }
+
   const def = defaultLocalAiMemory();
 
   return {
@@ -198,13 +246,13 @@ export async function saveLocalAiMemory(admin: SupabaseClient, mem: LocalAiMemor
     recentLogs: mem.recentLogs.slice(0, 15),
   };
 
-  await admin.from("app_settings").upsert(
-    {
-      key: MEMORY_KEY,
-      value: compact,
-    },
-    { onConflict: "key" },
-  );
+  await ensurePrivateAiBucket(admin);
+  await admin.storage
+    .from(PRIVATE_AI_BUCKET)
+    .upload(PRIVATE_MEMORY_PATH, Buffer.from(JSON.stringify(compact), "utf8"), {
+      contentType: "application/json",
+      upsert: true,
+    });
 }
 
 /**
@@ -618,7 +666,20 @@ export async function evaluateLoginAttempt(
     const baseRisk = Math.min(80, (targetEntry?.failStreak ?? 0) * 18 + (ipEntry?.failStreak ?? 0) * 10);
     return { allowed: true, riskScore: baseRisk };
   } catch {
-    return { allowed: true, riskScore: 0 };
+    // مسار احتياطي محافظ بدلاً من السماح الأعمى عند تعطل التخزين الخادمي
+    const fallback = checkRateLimit(`ai-guard-err:${opts.ip}`, {
+      limit: 4,
+      windowMs: 5 * 60 * 1000,
+    });
+    if (!fallback.allowed) {
+      return {
+        allowed: false,
+        riskScore: 90,
+        retryAfterSec: fallback.retryAfterSec,
+        reason: `محاولات متكررة أثناء تحديث الحماية. يرجى الانتظار ${fallback.retryAfterSec} ثانية.`,
+      };
+    }
+    return { allowed: true, riskScore: 25 };
   }
 }
 

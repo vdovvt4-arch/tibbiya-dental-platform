@@ -98,6 +98,7 @@ function getRoleNavItems(role: UserRole, lang: Lang, isStageRep = false): NavEnt
       { href: "/student/grades", label: t.grades, shortLabel: t.gradesShort, icon: "grades", group: "main", bottom: true },
       { href: "/student/schedule", label: t.schedule, icon: "schedule", group: "tools" },
       { href: "/student/quizzes", label: t.quizzes, icon: "quizzes", group: "tools" },
+      { href: "/student/offline", label: lang === "en" ? "Offline Lectures" : "ملازمي بدون نت", icon: "library", group: "tools" },
       { href: "/student/rep", label: lang === "en" ? "Stage Rep Chat" : "مراسلة ممثل المرحلة", icon: "bell", group: "tools" },
       { href: "/settings", label: t.settings, icon: "settings", group: "tools" },
     ];

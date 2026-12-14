@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { sendPushToUsers } from "@/lib/push-notifications";
 
 export async function createStageExamAction(
   formData: FormData,
@@ -67,6 +68,17 @@ export async function createStageExamAction(
         body: `${subjectName}${location ? ` · ${location}` : ""}`,
         link: "/student",
       })),
+    );
+    await sendPushToUsers(
+      admin,
+      students.map((st) => st.id as string),
+      {
+        title: `🗓️ موعد امتحان جديد: ${title}`,
+        body: `${subjectName}${location ? ` · ${location}` : ""}`,
+        url: "/student",
+        tag: `exam-stage-${stageId}`,
+        category: "announcements",
+      },
     );
   }
 

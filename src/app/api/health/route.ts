@@ -1,11 +1,24 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { isDemoAvailable } from "@/lib/demo";
 import { site } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
 /** فحص صحة الخادم وقاعدة البيانات */
 export async function GET() {
+  if (isDemoAvailable()) {
+    return NextResponse.json({
+      status: "ok",
+      mode: "demo",
+      app: site.nameEn,
+      version: site.version,
+      company: site.company,
+      db: "demo",
+      timestamp: new Date().toISOString(),
+    });
+  }
+
   try {
     const supabase = await createClient();
     const { data, error } = await supabase.rpc("get_platform_stats");

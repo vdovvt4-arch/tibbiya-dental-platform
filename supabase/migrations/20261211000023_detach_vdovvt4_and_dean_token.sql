@@ -39,8 +39,6 @@ where lower(coalesce(email, '')) = 'vdovvt4@dean.tibbiya.app';
 
 -- 4) إزالة إعدادات ودوال الدخول السريع القديمة
 delete from public.app_settings where key = 'dean_quick_login';
-revoke execute on function public.admin_set_dean_pin(text) from authenticated;
-revoke execute on function public.verify_dean_quick_pin(text) from service_role;
 drop function if exists public.admin_set_dean_pin(text);
 drop function if exists public.verify_dean_quick_pin(text);
 delete from private.admin_config where key = 'dean_pin_hash';

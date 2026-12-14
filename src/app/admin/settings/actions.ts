@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getLocalAiMemory, runSilentAiAutopilotCycle } from "@/lib/local-ai-engine";
+import { getLocalAiMemory, runSilentAiAutopilotCycle, saveLocalAiMemory } from "@/lib/local-ai-engine";
 import { generateDeanPasskey, issueEncryptedDeanTokenRecord } from "@/lib/dean-token";
 import { validateStrongPassword } from "@/lib/password-policy";
 
@@ -161,13 +161,7 @@ export async function toggleLocalAiAction(formData: FormData) {
   if (!admin) return;
   const nextEnabled = formData.get("enabled") === "true";
   const mem = await getLocalAiMemory(admin);
-  await admin.from("app_settings").upsert(
-    {
-      key: "local_ai_memory",
-      value: { ...mem, enabled: nextEnabled },
-    },
-    { onConflict: "key" },
-  );
+  await saveLocalAiMemory(admin, { ...mem, enabled: nextEnabled });
   revalidatePath("/admin/settings");
 }
 
@@ -177,12 +171,6 @@ export async function toggleOnlineWebLearningAction(formData: FormData) {
   if (!admin) return;
   const nextOnline = formData.get("online_enabled") === "true";
   const mem = await getLocalAiMemory(admin);
-  await admin.from("app_settings").upsert(
-    {
-      key: "local_ai_memory",
-      value: { ...mem, onlineLearningEnabled: nextOnline },
-    },
-    { onConflict: "key" },
-  );
+  await saveLocalAiMemory(admin, { ...mem, onlineLearningEnabled: nextOnline });
   revalidatePath("/admin/settings");
 }

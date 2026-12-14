@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { notifyStudentsOfPublishedGrades } from "@/lib/push-notifications";
 import type { GradeCategory } from "@/lib/types";
 
 async function assertTeacherSubject(subjectId: string) {
@@ -62,11 +64,36 @@ export async function toggleGradeItemPublished(
   published: boolean,
 ) {
   const { supabase } = await assertTeacherSubject(subjectId);
-  await supabase
+  const { data: item } = await supabase
     .from("grade_items")
     .update({ published })
     .eq("id", itemId)
-    .eq("subject_id", subjectId);
+    .eq("subject_id", subjectId)
+    .select("title, max_score")
+    .maybeSingle();
+
+  if (published && item) {
+    const admin = createAdminClient();
+    if (admin) {
+      const { data: savedGrades } = await admin
+        .from("grades")
+        .select("student_id, score")
+        .eq("grade_item_id", itemId)
+        .not("score", "is", null);
+
+      if (savedGrades && savedGrades.length > 0) {
+        await notifyStudentsOfPublishedGrades(admin, {
+          subjectId,
+          itemTitle: item.title,
+          maxScore: Number(item.max_score),
+          entries: savedGrades.map((g) => ({
+            studentId: g.student_id as string,
+            score: Number(g.score),
+          })),
+        });
+      }
+    }
+  }
 
   revalidatePath(`/teacher/subjects/${subjectId}/grades`);
   revalidatePath(`/student/subjects/${subjectId}`);
@@ -102,14 +129,15 @@ export async function saveGradesBulk(
 
     const { data: items } = await supabase
       .from("grade_items")
-      .select("id, max_score")
+      .select("id, title, max_score, published")
       .eq("subject_id", subjectId);
 
-    const maxByItem = new Map((items ?? []).map((it) => [it.id, Number(it.max_score)]));
+    const itemById = new Map((items ?? []).map((it) => [it.id, it]));
 
     for (const row of parsed.data) {
-      const max = maxByItem.get(row.grade_item_id);
-      if (max === undefined) return { error: "بند تقييم غير صالح" };
+      const item = itemById.get(row.grade_item_id);
+      if (!item) return { error: "بند تقييم غير صالح" };
+      const max = Number(item.max_score);
       if (row.score !== null && row.score > max) {
         return { error: `درجة تتجاوز الحد الأعلى (${max})` };
       }
@@ -129,6 +157,29 @@ export async function saveGradesBulk(
       .upsert(rows, { onConflict: "grade_item_id,student_id" });
 
     if (error) return { error: error.message };
+
+    const admin = createAdminClient();
+    if (admin) {
+      const byItem = new Map<string, { studentId: string; score: number | null }[]>();
+      for (const r of parsed.data) {
+        const meta = itemById.get(r.grade_item_id);
+        if (!meta?.published || r.score === null) continue;
+        const arr = byItem.get(r.grade_item_id) ?? [];
+        arr.push({ studentId: r.student_id, score: r.score });
+        byItem.set(r.grade_item_id, arr);
+      }
+      for (const [itemId, entriesList] of byItem.entries()) {
+        const meta = itemById.get(itemId);
+        if (meta && entriesList.length > 0) {
+          await notifyStudentsOfPublishedGrades(admin, {
+            subjectId,
+            itemTitle: meta.title,
+            maxScore: Number(meta.max_score),
+            entries: entriesList,
+          });
+        }
+      }
+    }
 
     revalidatePath(`/teacher/subjects/${subjectId}/grades`);
     revalidatePath(`/student/subjects/${subjectId}`);

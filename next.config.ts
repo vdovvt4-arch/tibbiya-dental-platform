@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   compress: true,
   poweredByHeader: false,
+  serverExternalPackages: ["web-push"],
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [

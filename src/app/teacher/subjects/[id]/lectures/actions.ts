@@ -3,7 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { isAllowedLectureFileName, MAX_LECTURE_FILE_BYTES } from "@/lib/file-validation";
+import { notifyStudentsOfLecturePublish } from "@/lib/push-notifications";
 
 async function assertTeacherSubject(subjectId: string) {
   const ctx = await requireUser("teacher");
@@ -118,6 +120,25 @@ export async function saveLectureFiles(
     if (rows.length > 0) {
       const { error } = await supabase.from("lecture_files").insert(rows);
       if (error) return { error: error.message };
+
+      const { data: lec } = await supabase
+        .from("lectures")
+        .select("title, visibility, published")
+        .eq("id", lectureId)
+        .eq("subject_id", subjectId)
+        .maybeSingle();
+
+      if (lec?.published) {
+        const admin = createAdminClient();
+        if (admin) {
+          await notifyStudentsOfLecturePublish(admin, {
+            subjectId,
+            lectureId,
+            lectureTitle: lec.title,
+            visibility: lec.visibility as "public" | "private",
+          });
+        }
+      }
     }
 
     revalidatePath(`/teacher/subjects/${subjectId}/lectures`);
@@ -130,7 +151,25 @@ export async function saveLectureFiles(
 
 export async function toggleLecturePublished(subjectId: string, lectureId: string, published: boolean) {
   const { supabase } = await assertTeacherSubject(subjectId);
-  await supabase.from("lectures").update({ published }).eq("id", lectureId).eq("subject_id", subjectId);
+  const { data: lec } = await supabase
+    .from("lectures")
+    .update({ published })
+    .eq("id", lectureId)
+    .eq("subject_id", subjectId)
+    .select("title, visibility")
+    .maybeSingle();
+
+  if (published && lec) {
+    const admin = createAdminClient();
+    if (admin) {
+      await notifyStudentsOfLecturePublish(admin, {
+        subjectId,
+        lectureId,
+        lectureTitle: lec.title,
+        visibility: lec.visibility as "public" | "private",
+      });
+    }
+  }
   revalidatePath(`/teacher/subjects/${subjectId}/lectures`);
   revalidatePath(`/student/subjects/${subjectId}`);
 }

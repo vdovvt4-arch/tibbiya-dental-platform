@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { checkSharedRateLimit, getClientIp } from "@/lib/rate-limit";
 import { evaluateLoginAttempt, recordAuthOutcome } from "@/lib/local-ai-engine";
 import { normalizeArabicName } from "@/lib/text-utils";
 import { validateStrongPassword } from "@/lib/password-policy";
@@ -31,8 +31,9 @@ function namesMatch(inputName: string, storedName: string): boolean {
 
 export async function POST(request: NextRequest) {
   try {
+    const adminClient = createAdminClient();
     const ip = getClientIp(request);
-    const ipLimit = checkRateLimit(`card-reset-ip:${ip}`, {
+    const ipLimit = await checkSharedRateLimit(adminClient, `card-reset-ip:${ip}`, {
       limit: 6,
       windowMs: 15 * 60 * 1000,
     });
@@ -73,7 +74,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "أدخل رقم البطاقة الجامعية بشكل صحيح." }, { status: 400 });
     }
 
-    const cardLimit = checkRateLimit(`card-reset-id:${cardId.toLowerCase()}`, {
+    const cardLimit = await checkSharedRateLimit(adminClient, `card-reset-id:${cardId.toLowerCase()}`, {
       limit: 5,
       windowMs: 15 * 60 * 1000,
     });

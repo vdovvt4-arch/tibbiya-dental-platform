@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -12,9 +13,12 @@ import {
   CheckCircle2,
   Circle,
   ClipboardList,
+  CloudDownload,
   Download,
   Eye,
   FileText,
+  FolderCheck,
+  Loader2,
   Lock,
   Mail,
   MessageSquare,
@@ -22,12 +26,22 @@ import {
   Search,
   Send,
   Star,
+  Trash2,
+  WifiOff,
   X,
 } from "lucide-react";
 import { Badge, Card, StatCard } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { FavoriteButton } from "@/components/favorite-button";
 import { doctorBadgeMeta } from "@/lib/college";
+import {
+  getOfflineLectureFile,
+  listOfflineLectureIds,
+  rememberOfflineUserId,
+  removeOfflineLectureFile,
+  saveLectureFileOffline,
+  warmOfflineReaderShell,
+} from "@/lib/offline-lectures";
 import { cn } from "@/lib/utils";
 import { getAbsenceWarning } from "@/lib/absence";
 import type {
@@ -95,6 +109,7 @@ export interface SubjectTeacherInfo {
 
 export function StudentSubjectClient({
   subjectId,
+  subjectName = "المادة",
   studentId,
   teachers,
   lectures,
@@ -111,6 +126,7 @@ export function StudentSubjectClient({
   doctorTaskStatuses = [],
 }: {
   subjectId: string;
+  subjectName?: string;
   studentId: string;
   teachers: SubjectTeacherInfo[];
   lectures: StudentLectureItem[];
@@ -131,8 +147,12 @@ export function StudentSubjectClient({
   const [tab, setTab] = useState<"lectures" | "attendance" | "grades" | "tasks" | "announcements" | "messages">("lectures");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "favorites" | "private">("all");
-  const [preview, setPreview] = useState<{ url: string; name: string; kind: "pdf" | "image" | "video" } | null>(null);
+  const [preview, setPreview] = useState<{ url: string; name: string; kind: "pdf" | "image" | "video"; isBlob?: boolean } | null>(null);
   const [loadingFileId, setLoadingFileId] = useState<string | null>(null);
+  const [savedOfflineIds, setSavedOfflineIds] = useState<Set<string>>(new Set());
+  const [savingOfflineId, setSavingOfflineId] = useState<string | null>(null);
+  const [offlineMsg, setOfflineMsg] = useState<string | null>(null);
+  const [isOnline, setIsOnline] = useState(true);
   const [msgText, setMsgText] = useState("");
   const [msgError, setMsgError] = useState<string | null>(null);
   const [studiedIds, setStudiedIds] = useState<string[]>([]);
@@ -141,11 +161,36 @@ export function StudentSubjectClient({
   const taskStatusMap = new Map(doctorTaskStatuses.map((s) => [s.task_id, s]));
 
   useEffect(() => {
+    rememberOfflineUserId(studentId);
+    setIsOnline(typeof navigator !== "undefined" ? navigator.onLine : true);
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+
+    void listOfflineLectureIds(studentId).then((ids) => {
+      setSavedOfflineIds(ids);
+      if (ids.size > 0) void warmOfflineReaderShell();
+    });
+
     try {
       const saved = localStorage.getItem(`tibbiya_studied_${subjectId}`);
       if (saved) setStudiedIds(JSON.parse(saved));
     } catch {}
-  }, [subjectId]);
+
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, [subjectId, studentId]);
+
+  useEffect(() => {
+    return () => {
+      if (preview?.isBlob && preview.url) {
+        URL.revokeObjectURL(preview.url);
+      }
+    };
+  }, [preview]);
 
   function toggleStudied(lectureId: string) {
     setStudiedIds((prev) => {
@@ -184,6 +229,33 @@ export function StudentSubjectClient({
       window.open(file.external_url, "_blank", "noopener,noreferrer");
       return;
     }
+
+    setOfflineMsg(null);
+    const kind = previewKind(file.file_name, file.mime_type);
+
+    // التحقق أولاً من النسخة المحفوظة محلياً (تعمل بدون إنترنت تماماً)
+    const offlineRec = await getOfflineLectureFile(file.id, studentId);
+    if (offlineRec) {
+      const blobUrl = URL.createObjectURL(offlineRec.blob);
+      if (mode === "preview" && kind) {
+        setPreview({ url: blobUrl, name: file.file_name, kind, isBlob: true });
+      } else {
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = file.file_name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
+      }
+      return;
+    }
+
+    if (!navigator.onLine) {
+      setOfflineMsg("أنت غير متصل بالإنترنت — اضغط «حفظ بدون نت» عند توفر الشبكة لقراءة هذه الملزمة لاحقاً.");
+      return;
+    }
+
     if (!file.storage_path) return;
     setLoadingFileId(file.id);
     const res = await getStudentFileUrl(file.storage_path);
@@ -192,12 +264,52 @@ export function StudentSubjectClient({
       alert(res.error ?? "تعذر فتح الملف");
       return;
     }
-    const kind = previewKind(file.file_name, file.mime_type);
     if (mode === "preview" && kind) {
       setPreview({ url: res.url, name: file.file_name, kind });
     } else {
       window.open(res.url, "_blank", "noopener,noreferrer");
     }
+  }
+
+  async function handleSaveOffline(lecture: StudentLectureItem, file: LectureFile) {
+    if (!file.storage_path || file.external_url) return;
+    setOfflineMsg(null);
+    setSavingOfflineId(file.id);
+    try {
+      const res = await getStudentFileUrl(file.storage_path);
+      if (!res.url) {
+        setOfflineMsg(res.error ?? "تعذر جلب رابط الملف للحفظ المحلي");
+        setSavingOfflineId(null);
+        return;
+      }
+      await saveLectureFileOffline({
+        fileId: file.id,
+        userId: studentId,
+        subjectId,
+        subjectName,
+        lectureId: lecture.id,
+        lectureTitle: lecture.title,
+        week: lecture.week,
+        fileName: file.file_name,
+        mimeType: file.mime_type,
+        signedUrl: res.url,
+      });
+      setSavedOfflineIds((prev) => new Set(prev).add(file.id));
+      setOfflineMsg(`تم حفظ «${file.file_name}» للقراءة بدون إنترنت ✓`);
+    } catch {
+      setOfflineMsg("تعذر حفظ الملزمة محلياً، حاول مجدداً عند توفر الشبكة.");
+    }
+    setSavingOfflineId(null);
+  }
+
+  async function handleRemoveOffline(file: LectureFile) {
+    await removeOfflineLectureFile(file.id);
+    setSavedOfflineIds((prev) => {
+      const next = new Set(prev);
+      next.delete(file.id);
+      return next;
+    });
+    setOfflineMsg(`أُزيلت «${file.file_name}» من الحفظ المحلي.`);
   }
 
   const filteredLectures = lectures.filter((l) => {
@@ -247,6 +359,27 @@ export function StudentSubjectClient({
       {/* المحاضرات — مساحة تعلّم تفاعلية بأسلوب أبواب */}
       {tab === "lectures" && (
         <div className="space-y-5">
+          {!isOnline && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-bold text-amber-900">
+              <span className="flex items-center gap-2">
+                <WifiOff className="size-4 shrink-0 text-amber-700" />
+                أنت حالياً بدون اتصال بالإنترنت — الملفات المحفوظة مسبقاً تعمل هنا وفي مكتبة القراءة بدون نت.
+              </span>
+              <Link href="/student/offline" className="underline">
+                افتح ملازمي بدون نت ←
+              </Link>
+            </div>
+          )}
+
+          {offlineMsg && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-800">
+              <span>{offlineMsg}</span>
+              <Link href="/student/offline" className="font-bold underline">
+                إدارة الملازم المحفوظة ({savedOfflineIds.size})
+              </Link>
+            </div>
+          )}
+
           {lectures.length > 0 && (
             <Card className="flex flex-wrap items-center justify-between gap-4 bg-gradient-to-l from-brand-50 to-white p-5">
               <div className="min-w-48 flex-1">
@@ -263,6 +396,13 @@ export function StudentSubjectClient({
                   />
                 </div>
               </div>
+              <Link
+                href="/student/offline"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100"
+              >
+                <FolderCheck className="size-4 text-emerald-600" />
+                ملازمي بدون نت ({savedOfflineIds.size})
+              </Link>
             </Card>
           )}
 
@@ -440,7 +580,7 @@ export function StudentSubjectClient({
                                 <span className="text-xs text-slate-400">({formatBytes(f.size_bytes)})</span>
                               )}
                             </div>
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
                               {canPreview && (
                                 <Button
                                   size="sm"
@@ -448,7 +588,8 @@ export function StudentSubjectClient({
                                   disabled={loadingFileId === f.id}
                                   onClick={() => handleFileAction(f, "preview")}
                                 >
-                                  <Eye className="size-3.5" /> معاينة داخل الموقع
+                                  <Eye className="size-3.5" />
+                                  {savedOfflineIds.has(f.id) ? "قراءة (جاهز بدون نت)" : "معاينة داخل الموقع"}
                                 </Button>
                               )}
                               <Button
@@ -459,6 +600,37 @@ export function StudentSubjectClient({
                               >
                                 <Download className="size-3.5" /> {f.external_url ? "فتح الرابط" : "تحميل"}
                               </Button>
+                              {!f.external_url && f.storage_path && (
+                                savedOfflineIds.has(f.id) ? (
+                                  <div className="inline-flex items-center gap-1">
+                                    <span className="inline-flex items-center gap-1 rounded-xl bg-emerald-50 px-2.5 py-1.5 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-200">
+                                      <FolderCheck className="size-3.5" /> محفوظة بدون نت ✓
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => void handleRemoveOffline(f)}
+                                      className="cursor-pointer rounded-xl border border-slate-200 p-1.5 text-slate-400 hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                                      title="حذف النسخة المحفوظة بدون نت"
+                                    >
+                                      <Trash2 className="size-3.5" />
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <Button
+                                    size="sm"
+                                    variant="secondary"
+                                    disabled={savingOfflineId === f.id}
+                                    onClick={() => void handleSaveOffline(activeLecture, f)}
+                                  >
+                                    {savingOfflineId === f.id ? (
+                                      <Loader2 className="size-3.5 animate-spin" />
+                                    ) : (
+                                      <CloudDownload className="size-3.5" />
+                                    )}
+                                    {savingOfflineId === f.id ? "جارٍ الحفظ..." : "حفظ بدون نت"}
+                                  </Button>
+                                )
+                              )}
                             </div>
                           </div>
                         );

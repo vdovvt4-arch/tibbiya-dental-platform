@@ -78,6 +78,7 @@ export default async function StudentSubjectPage({
 
         <StudentSubjectClient
           subjectId={sub.id}
+          subjectName={sub.name}
           studentId={profile.id}
           teachers={[{ full_name: sub.teacherName, academic_title: null, phone: null, email: null }]}
           lectures={subLectures as unknown as StudentLectureItem[]}
@@ -276,6 +277,7 @@ export default async function StudentSubjectPage({
 
       <StudentSubjectClient
         subjectId={subject.id}
+        subjectName={subject.name}
         studentId={profile.id}
         teachers={teachers.map((t) => ({
           full_name: t!.full_name,

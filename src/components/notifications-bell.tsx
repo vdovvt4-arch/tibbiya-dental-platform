@@ -7,6 +7,7 @@ import { createClient as createBrowserSupabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import type { NotificationItem } from "@/lib/types";
 import { markAllNotificationsRead, markNotificationRead } from "@/app/notifications/actions";
+import { PushToggle } from "@/components/push-toggle";
 
 export function NotificationsBell({
   notifications,
@@ -110,6 +111,7 @@ export function NotificationsBell({
                 </button>
               )}
             </div>
+            <PushToggle variant="compact" isDemo={!userId || userId.startsWith("demo-")} />
             <div className="max-h-96 divide-y divide-slate-100 overflow-y-auto">
               {items.length === 0 ? (
                 <p className="py-10 text-center text-sm text-slate-400">لا توجد إشعارات حالياً</p>

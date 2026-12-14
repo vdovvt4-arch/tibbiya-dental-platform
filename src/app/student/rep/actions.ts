@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { sendPushToUsers } from "@/lib/push-notifications";
 
 export async function studentSendRepMessage(
   formData: FormData,
@@ -44,6 +45,17 @@ export async function studentSendRepMessage(
         body: body.slice(0, 150),
         link: "/rep",
       })),
+    );
+    await sendPushToUsers(
+      admin,
+      reps.map((r) => r.id as string),
+      {
+        title: `💬 رسالة طالب: ${profile.full_name ?? "طالب"}`,
+        body: body.slice(0, 140),
+        url: "/rep",
+        tag: "rep-msg",
+        category: "announcements",
+      },
     );
   }
 

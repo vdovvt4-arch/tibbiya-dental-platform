@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { checkSharedRateLimit, getClientIp } from "@/lib/rate-limit";
 import { evaluateLoginAttempt, recordAuthOutcome } from "@/lib/local-ai-engine";
 import { validateStrongPassword } from "@/lib/password-policy";
 import { GOOGLE_RESET_COOKIE, verifyGoogleResetProofToken } from "@/lib/google-reset-proof";
@@ -20,8 +20,12 @@ function maskTargetKey(rawKey: string): string {
 
 export async function POST(request: NextRequest) {
   try {
+    const admin = createAdminClient();
     const ip = getClientIp(request);
-    const ipLimit = checkRateLimit(`card-ip:${ip}`, { limit: 12, windowMs: 10 * 60 * 1000 });
+    const ipLimit = await checkSharedRateLimit(admin, `card-ip:${ip}`, {
+      limit: 12,
+      windowMs: 10 * 60 * 1000,
+    });
     if (!ipLimit.allowed) {
       return NextResponse.json(
         { error: `تم تجاوز الحد المسموح لمحاولات الدخول. يرجى الانتظار ${ipLimit.retryAfterSec} ثانية.` },
@@ -68,7 +72,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const cardLimit = checkRateLimit(`card-id:${safeTargetKey.toLowerCase()}`, {
+    const cardLimit = await checkSharedRateLimit(admin, `card-id:${safeTargetKey.toLowerCase()}`, {
       limit: 8,
       windowMs: 10 * 60 * 1000,
     });
@@ -86,7 +90,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const admin = createAdminClient();
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!admin || !url || !anonKey) {

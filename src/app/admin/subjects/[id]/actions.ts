@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { notifyStudentsOfLecturePublish } from "@/lib/push-notifications";
 
 export async function getAdminLectureFileUrl(
   storagePath: string,
@@ -16,7 +18,24 @@ export async function getAdminLectureFileUrl(
 
 export async function adminToggleLecturePublish(subjectId: string, lectureId: string, published: boolean) {
   const { supabase } = await requireUser("admin");
-  await supabase.from("lectures").update({ published }).eq("id", lectureId);
+  const { data: lec } = await supabase
+    .from("lectures")
+    .update({ published })
+    .eq("id", lectureId)
+    .select("title, visibility")
+    .maybeSingle();
+
+  if (published && lec) {
+    const admin = createAdminClient();
+    if (admin) {
+      await notifyStudentsOfLecturePublish(admin, {
+        subjectId,
+        lectureId,
+        lectureTitle: lec.title,
+        visibility: lec.visibility as "public" | "private",
+      });
+    }
+  }
   revalidatePath(`/admin/subjects/${subjectId}`);
   revalidatePath(`/student/subjects/${subjectId}`);
   revalidatePath("/");

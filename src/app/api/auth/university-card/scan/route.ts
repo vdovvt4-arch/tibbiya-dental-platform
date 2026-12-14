@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { checkSharedRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const ALLOWED_MIMES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_IMAGE_BYTES = 6 * 1024 * 1024;
@@ -18,7 +19,10 @@ export interface ScannedCardData {
 export async function POST(request: NextRequest) {
   try {
     const ip = getClientIp(request);
-    const limit = checkRateLimit(`card-scan:${ip}`, { limit: 15, windowMs: 10 * 60 * 1000 });
+    const limit = await checkSharedRateLimit(createAdminClient(), `card-scan:${ip}`, {
+      limit: 15,
+      windowMs: 10 * 60 * 1000,
+    });
     if (!limit.allowed) {
       return NextResponse.json(
         { error: `محاولات فحص متكررة. انتظر ${limit.retryAfterSec} ثانية.` },

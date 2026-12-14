@@ -32,6 +32,7 @@ import type { NotificationPrefs, Profile, Stage, UserRole } from "@/lib/types";
 import type { Lang } from "@/lib/i18n";
 import { updateAvatarUrl, updateGoogleRecoveryEmail, updateProfileSettings } from "./actions";
 import { setLanguage } from "./lang-actions";
+import { PushToggle } from "@/components/push-toggle";
 
 export function SettingsClient({
   profile,
@@ -444,6 +445,7 @@ export function SettingsClient({
                 </label>
               ))}
             </div>
+            <PushToggle variant="card" isDemo={isDemo} />
           </div>
 
           {profileMsg && (

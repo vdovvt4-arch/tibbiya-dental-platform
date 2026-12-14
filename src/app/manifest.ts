@@ -42,6 +42,11 @@ export default function manifest(): MetadataRoute.Manifest {
         url: "/student/grades",
       },
       {
+        name: "الملازم بدون نت",
+        short_name: "بدون نت",
+        url: "/student/offline",
+      },
+      {
         name: "إعدادات الحساب",
         short_name: "الإعدادات",
         url: "/settings",
